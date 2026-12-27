@@ -1,0 +1,57 @@
+{
+  "source_id": "ICA_1872_OFFICIAL_EN",
+  "title": "The Indian Contract Act, 1872 — official English text",
+  "instrument_id": "IN_CEN_1872_09",
+  "india_code_handle": "123456789/496413",
+  "act_identifier": "AC_CEN_3_20_00035_187209_1523268996428",
+  "act_number": "9",
+  "act_year": 1872,
+  "enactment_date": "1872-04-25",
+  "enforcement_date": "1872-09-01",
+  "source_authority": "OFFICIAL_GOVERNMENT",
+  "provenance": "OFFICIAL_TEXT",
+  "licence": "Government of India — India Code official Act text",
+  "retrieved_at": "2026-12-27T03:56:00Z",
+  "source_url": "https://indiacode.gov.in/server/api/core/items/0e782442-f035-4d53-aace-81b1552a8cf2",
+  "handle_url": "https://indiacode.gov.in/handle/123456789/496413",
+  "item_api_url": "https://indiacode.gov.in/server/api/core/items/0e782442-f035-4d53-aace-81b1552a8cf2",
+  "bundles_api_url": "https://indiacode.gov.in/server/api/core/items/0e782442-f035-4d53-aace-81b1552a8cf2/bundles?embed=bitstreams",
+  "files": [
+    {
+      "file": "a1872-9.pdf",
+      "language": "EN",
+      "bitstream_uuid": "e7571d39-11a7-4a2c-86e3-c515ae43e617",
+      "download_url": "https://indiacode.gov.in/server/api/core/bitstreams/e7571d39-11a7-4a2c-86e3-c515ae43e617/content",
+      "bytes": 712769,
+      "page_count": 53,
+      "sha256": "85a7a066098255c93001d678aeaf483f91d3080918363c03b78d40c3eeb8b386"
+    },
+    {
+      "file": "H1872-09.pdf",
+      "language": "HI",
+      "bitstream_uuid": "b8516d55-a010-4616-91b3-954251074b2c",
+      "download_url": "https://indiacode.gov.in/server/api/core/bitstreams/b8516d55-a010-4616-91b3-954251074b2c/content",
+      "bytes": 1844543,
+      "page_count": 41,
+      "sha256": "99f550c80981edcd063bc82d2a4fcb434e3257a435ed76bdda7ca1115752b74e"
+    }
+  ],
+  "extraction": {
+    "file": "a1872-9.pages.json",
+    "tool": "PyMuPDF 2.3 (venv)",
+    "pages": 53,
+    "sha256": "8430c009ad6c1bc178560ed2978f66d3bbf82ff37b4f764ec50bf2992c801dae"
+  },
+  "item_metadata_file": "india_code_item.json",
+  "item_metadata_sha256": "641bb4cbfbd6414f73c743df4c337da8d5ab11aa914efb89c8c11fe6544bc650",
+  "case_source": {
+    "source_id": "MOHORI_1903_MANUPATRA_ARCHIVE",
+    "file": "mohori_manupatra.pdf",
+    "file_bytes": 64989,
+    "file_sha256": "034ee37b92e4b6f1da5242372745300f44b8bb05df71b2d5dd361fcd7b1351df",
+    "extracted_file": "mohori_manupatra.txt",
+    "extracted_sha256": "baeb69c44e0b562e4991e68f9f33306e95ed003bb834de4e36d096457dc0ea02",
+    "source_url": "https://student.manupatra.com/Academic/Studentmodules/Judgments/2022/June/MANU_PR_0049_1903.pdf",
+    "retrieved_at": "2026-12-27T04:00:00Z"
+  }
+}

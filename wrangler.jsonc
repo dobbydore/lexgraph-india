@@ -1,0 +1,49 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lexgraph-india",
+
+  // Official @astrojs/cloudflare@^14 server entrypoint.
+  // Mount Hono inside src/pages/api/[...path].ts and read bindings via `import { env } from "cloudflare:workers"`.
+  "main": "@astrojs/cloudflare/entrypoints/server",
+
+  "compatibility_date": "2026-12-26",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
+
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "lexgraph-index",
+      "database_id": "REPLACE_WITH_WRANGLER_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  "r2_buckets": [
+    {
+      "binding": "CONTENT_BUCKET",
+      "bucket_name": "lexgraph-content",
+      "preview_bucket_name": "lexgraph-content-preview"
+    }
+  ],
+
+  "vars": {
+    "ENVIRONMENT": "pilot",
+    "PUBLIC_SITE_URL": "https://lexgraph.in",
+    "MAX_GRAPH_NODES": "60",
+    "PUBLIC_ENRICHMENT_ENABLED": "false",
+    "ENRICHMENT_MODEL": "gemini-3.1-flash-lite-preview"
+  },
+
+  "observability": {
+    "enabled": true
+  }
+}

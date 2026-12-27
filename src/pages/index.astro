@@ -1,0 +1,53 @@
+---
+import "../styles/global.css";
+
+const siteUrl = "https://lexgraph.in";
+const disclaimer =
+  "Educational reference only. LexGraph India is a read-only pilot and is not legal advice.";
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="description" content="LexGraph India — read-only 8-node Indian Contract Act, 1872 pilot." />
+    <title>LexGraph India — Indian Contract Act, 1872 Pilot</title>
+  </head>
+  <body class="min-h-screen bg-[#111624] text-[#f5f0e8]">
+    <main class="mx-auto max-w-3xl px-6 py-16">
+      <badge class="inline-block rounded-full border border-[#C9A96E]/60 px-3 py-1 text-xs uppercase tracking-widest text-[#C9A96E]">
+        Pilot · Partial coverage
+      </badge>
+      <h1 class="mt-6 text-3xl font-semibold sm:text-4xl">LexGraph India</h1>
+      <p class="mt-4 text-base leading-relaxed text-[#f5f0e8]/80">
+        A read-only graph of the Indian Contract Act, 1872. This pilot publishes
+        a deliberately small, verified slice (8 nodes) of the Bare Act before
+        national rollout.
+      </p>
+
+      <section class="mt-10 rounded-xl border border-[#1A2135] bg-[#1A2135] p-6">
+        <h2 class="text-lg font-medium text-[#C9A96E]">Pilot coverage</h2>
+        <ul class="mt-3 list-disc space-y-2 pl-5 text-sm text-[#f5f0e8]/80">
+          <li>Preliminary + Chapter II divisions</li>
+          <li>Sections 2, 11, and 25 (including all Section 25 illustrations)</li>
+          <li>Section 2(d) Consideration</li>
+          <li>Mohori Bibee v. Dharmodas Ghose (1903, PC) as a historic archive</li>
+        </ul>
+        <p class="mt-4 text-sm text-[#f5f0e8]/60">
+          Chapters VIII onward are not yet covered. Public AI generation is disabled.
+        </p>
+      </section>
+
+      <footer class="mt-12 border-t border-[#f5f0e8]/10 pt-6 text-xs text-[#f5f0e8]/60">
+        <p>{disclaimer}</p>
+        <p class="mt-2">
+          <a class="underline decoration-[#C9A96E] underline-offset-2" href="/api/health">API health</a>
+          · <a class="underline decoration-[#C9A96E] underline-offset-2" href="/api/search?q=Section%2025%20ICA">Try search</a>
+          · <span>{siteUrl}</span>
+        </p>
+      </footer>
+    </main>
+  </body>
+</html>
