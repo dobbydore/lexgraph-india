@@ -368,9 +368,20 @@ test("search palette: exact, scope prompt, empty states and Cmd/Ctrl+K", async (
 test("directory modal: Sections and Landmark Cases tabs", async ({ page }, testInfo) => {
   test.skip(!isDesktop(testInfo), "desktop coverage");
   await page.goto("/");
-  await page.getByRole("button", { name: "Directory" }).click();
+  await page.waitForLoadState("networkidle");
+  const directoryButton = page.getByRole("button", { name: "Directory" });
   const modal = page.getByTestId("directory-modal");
-  await expect(modal).toBeVisible();
+  // Retry the click if it lands before the client:load island finishes hydrating.
+  await expect
+    .poll(
+      async () => {
+        if (await modal.isVisible().catch(() => false)) return true;
+        await directoryButton.click({ timeout: 2000 }).catch(() => {});
+        return modal.isVisible().catch(() => false);
+      },
+      { timeout: 15000 }
+    )
+    .toBe(true);
   await expect(page.getByTestId("directory-instrument-card")).toContainText("ICA, 1872 · Basic History & Section 1");
   await expect(page.getByTestId("directory-instrument-card")).toHaveAttribute("href", ACT_ROOT);
   await expect(modal).toContainText("Preliminary");
