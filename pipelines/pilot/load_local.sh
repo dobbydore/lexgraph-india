@@ -23,7 +23,8 @@ while IFS= read -r file; do
   key="${file#build/pilot/r2/}"
   for bucket in lexgraph-content lexgraph-content-preview; do
     npx wrangler r2 object put "${bucket}/${key}" --file "$file" --local \
-      --content-type "application/json" --force >/dev/null
+      --content-type "application/json" \
+      --cache-control "public, max-age=31536000, immutable" --force >/dev/null
   done
 done < <(find build/pilot/r2 -type f | sort)
 

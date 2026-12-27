@@ -97,7 +97,9 @@ def main() -> int:
 
     # 5. manifest
     st, d = req("/api/acts/IN_CEN_1872_09/manifest")
+    expected_manifest_key = f"acts/IN_CEN_1872_09/manifests/{d.get('meta', {}).get('manifest_hash', '')}.json"
     checks.append(("manifest REL_PILOT_1 baseline hash + 8 nodes", st == 200 and d["release_id"] == "REL_PILOT_1" and d["meta"]["manifest_hash"].startswith("9f6a06eb0440") and len(d["manifest"]["nodes"]) == 8))
+    checks.append(("manifest uses immutable content-addressed key", d.get("meta", {}).get("r2_key") == expected_manifest_key and "/manifest.json" not in d.get("meta", {}).get("r2_key", "")))
     st, _ = req("/api/acts/not-an-act/manifest")
     checks.append(("manifest invalid instrument -> 400", st == 400))
     st, _ = req("/api/acts/IN_CEN_9999_00/manifest")

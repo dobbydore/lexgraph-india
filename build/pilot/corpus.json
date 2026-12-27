@@ -133,11 +133,11 @@
     }
   ],
   "r2_files": {
-    "acts/IN_CEN_1872_09/manifest.00b16fbf9e874684470ec4daccbbda65b33bcce759c9f2c2a5eaf06d698596cc.json": {
+    "acts/IN_CEN_1872_09/manifests/00b16fbf9e874684470ec4daccbbda65b33bcce759c9f2c2a5eaf06d698596cc.json": {
       "bytes": 4608,
       "sha256": "00b16fbf9e874684470ec4daccbbda65b33bcce759c9f2c2a5eaf06d698596cc"
     },
-    "acts/IN_CEN_1872_09/manifest.json": {
+    "acts/IN_CEN_1872_09/manifests/9f6a06eb0440e91801a342a227021a18e11440c03025efa6c490f89413b77ec4.json": {
       "bytes": 4608,
       "sha256": "9f6a06eb0440e91801a342a227021a18e11440c03025efa6c490f89413b77ec4"
     },
@@ -313,7 +313,7 @@
       "manifest": {
         "instrument_id": "IN_CEN_1872_09",
         "manifest_hash": "9f6a06eb0440e91801a342a227021a18e11440c03025efa6c490f89413b77ec4",
-        "r2_key": "acts/IN_CEN_1872_09/manifest.json",
+        "r2_key": "acts/IN_CEN_1872_09/manifests/9f6a06eb0440e91801a342a227021a18e11440c03025efa6c490f89413b77ec4.json",
         "release_id": "REL_PILOT_1"
       },
       "nodes": [
@@ -714,7 +714,7 @@
       "manifest": {
         "instrument_id": "IN_CEN_1872_09",
         "manifest_hash": "00b16fbf9e874684470ec4daccbbda65b33bcce759c9f2c2a5eaf06d698596cc",
-        "r2_key": "acts/IN_CEN_1872_09/manifest.00b16fbf9e874684470ec4daccbbda65b33bcce759c9f2c2a5eaf06d698596cc.json",
+        "r2_key": "acts/IN_CEN_1872_09/manifests/00b16fbf9e874684470ec4daccbbda65b33bcce759c9f2c2a5eaf06d698596cc.json",
         "release_id": "REL_PILOT_2"
       },
       "nodes": [

@@ -86,8 +86,8 @@ const { title, description, canonical, jsonLd } = Astro.props;
             area.style.opacity = "0";
             document.body.appendChild(area);
             area.select();
-            var exec = document.execCommand ? document.execCommand.bind(document) : null;
-            var ok = exec ? exec("copy") : false;
+            var legacyExec = Reflect.get(document, "execCommand");
+            var ok = typeof legacyExec === "function" ? legacyExec.call(document, "copy") : false;
             document.body.removeChild(area);
             return ok;
           } catch (error) {

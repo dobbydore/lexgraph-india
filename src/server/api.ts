@@ -5,11 +5,12 @@ import {
   routeExactQuery,
   sanitizeFtsQuery,
 } from "../lib/search";
+import { setActiveReleaseTelemetry } from "../lib/server/telemetry";
 import {
   MAX_GRAPH_NODES,
   deriveCanonicalPath,
   getActiveRelease,
-  getBindings,
+  getDb,
   getGraphEgo,
   getManifestForInstrument,
   getNodeContent,
@@ -26,6 +27,7 @@ type SearchRow = {
   authority_score: number;
   rank_score?: number;
   canonical_path?: string | null;
+  release_id?: string;
 };
 
 const app = new Hono();
@@ -54,7 +56,7 @@ app.get("/api/search", async (c) => {
     return c.json({ query: raw, mode: "empty", results: [], message: "Provide ?q=" });
   }
 
-  const db = getBindings().DB;
+  const db = getDb();
 
   // 1. Deterministic exact-identifier router runs BEFORE FTS5.
   const exact = routeExactQuery(raw);
@@ -71,6 +73,7 @@ app.get("/api/search", async (c) => {
     // Exactly one indexed active_release -> release_nodes lookup (LIMIT 1); no FTS5 call.
     const row = await db.prepare(EXACT_NODE_SQL).bind(exact.nodeId).first<SearchRow>();
     if (row) {
+      if (row.release_id) setActiveReleaseTelemetry(row.release_id);
       row.canonical_path = deriveCanonicalPath(row);
     }
     return c.json({
@@ -106,6 +109,8 @@ app.get("/api/search", async (c) => {
     row.canonical_path = deriveCanonicalPath(row);
   }
 
+  c.header("Cache-Control", "no-cache, must-revalidate");
+  c.header("X-Lexgraph-Release", active.release_id);
   return c.json({ query: raw, mode: "fts", release_id: active.release_id, results });
 });
 
@@ -130,6 +135,7 @@ app.get("/api/graph/ego/:nodeId", async (c) => {
   if (!result) {
     return c.json({ error: "Node not found in active release" }, 404);
   }
+  c.header("Cache-Control", "no-cache, must-revalidate");
   return c.json(result);
 });
 
@@ -144,6 +150,10 @@ app.get("/api/node/:nodeId", async (c) => {
     if (!result) {
       return c.json({ error: "Node not found in active release" }, 404);
     }
+    c.header("Cache-Control", "no-cache, must-revalidate");
+    c.header("X-Lexgraph-Release", result.release_id);
+    c.header("X-Lexgraph-R2-Key", result.meta.r2_key);
+    c.header("ETag", `"${result.meta.source_hash}"`);
     return c.json({
       release_id: result.release_id,
       data: result.data,
@@ -169,6 +179,10 @@ app.get("/api/acts/:instrumentId/manifest", async (c) => {
     if (!result) {
       return c.json({ error: "Manifest not found in active release" }, 404);
     }
+    c.header("Cache-Control", "no-cache, must-revalidate");
+    c.header("X-Lexgraph-Release", result.release_id);
+    c.header("X-Lexgraph-R2-Key", result.meta.r2_key);
+    c.header("ETag", `"${result.meta.manifest_hash}"`);
     return c.json({
       release_id: result.release_id,
       instrument_id: result.instrument_id,

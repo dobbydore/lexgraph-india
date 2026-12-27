@@ -37,7 +37,7 @@
   4. Rank order: exact ID → citations/identifiers → BM25 → authority tie-breaker → stable `node_id`.
 * **Graph & Node Endpoints:**
   * `GET /api/graph/ego/:nodeId`: Hard cap `60` nodes (center counted once); return `400` on negative offsets or invalid filter parameters; serve precomputed R2 snapshots for high-degree parents to protect D1's 5M daily free row-read cap.
-  * `GET /api/node/:nodeId` & `GET /api/acts/:instrumentId/manifest`: Versioned immutable R2 URLs with long-lived edge cache; revalidate only the lightweight active release pointer on publish/rollback.
+  * `GET /api/node/:nodeId` & `GET /api/acts/:instrumentId/manifest`: Every release manifest is an immutable content-addressed R2 object at `acts/<instrumentId>/manifests/<sha256>.json`, resolved dynamically through `active_release -> release_manifests`; no release ever depends on a mutable fixed manifest path. Immutable R2 objects carry long-lived edge cache headers while active-release lookups and dynamic SSR/JSON/manifest responses revalidate so publish and rollback never serve stale content across PoPs.
   * `POST /api/enrich/:nodeId`: **Disabled publicly for pilot/v1.** Uses `sql/queries_enrichment_lease.sql` (guarded completion requiring matching `owner_token`, unexpired lease, active `revision_id` in `active_release`, retry backoff, and `EXHAUSTED` sweep) once gated behind auth, spend caps, and a kill switch.
 * **Benchmarking Gate:** Measure real staging `rows_read`, `rows_written`, 10 ms Worker CPU usage, and warm/cold p50/p95 India latency before publishing cost or performance claims.
 

@@ -11,6 +11,15 @@ const page = actSlug && provisionSlug
 if (!page) {
   Astro.response.status = 404;
 }
+const requestedPath = `/acts/${actSlug}/${provisionSlug}`;
+const resolvedCanonicalPath = page
+  ? (typeof (page.content.data as Record<string, unknown>).canonical_path === "string"
+      ? String((page.content.data as Record<string, unknown>).canonical_path)
+      : `/acts/${actSlug}/${provisionSlug}`)
+  : requestedPath;
+if (page && resolvedCanonicalPath !== requestedPath) {
+  return Astro.redirect(resolvedCanonicalPath, 301);
+}
 const data = (page?.content.data ?? {}) as Record<string, unknown>;
 const title = typeof data.title === "string" ? data.title : "Provision";
 const codeLabel = typeof data.code_label === "string" ? data.code_label : "";

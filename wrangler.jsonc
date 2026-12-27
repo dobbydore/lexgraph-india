@@ -22,7 +22,7 @@
     {
       "binding": "DB",
       "database_name": "lexgraph-index",
-      "database_id": "REPLACE_WITH_WRANGLER_D1_DATABASE_ID",
+      "database_id": "27fcd122-3cd6-438b-b849-ce28f846f98f",
       "migrations_dir": "migrations"
     }
   ],

@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { PUBLIC_EDGES_SQL } from "../search";
+import { instrumentDatabase, setActiveReleaseTelemetry } from "./telemetry";
 
 export interface AppBindings {
   DB: D1Database;
@@ -17,6 +18,11 @@ const FILTER_TREATMENT_SQL = TREATMENT_RELS.map((rel) => `'${rel}'`).join(", ");
 
 export function getBindings(): AppBindings {
   return env as unknown as AppBindings;
+}
+
+/** Instrumented D1 handle used by every server loader and API route. */
+export function getDb(): D1Database {
+  return instrumentDatabase(getBindings().DB);
 }
 
 /** Recursively drop any fixture/commentary marked other than VERIFIED. */
@@ -56,7 +62,9 @@ export interface ActiveRelease {
 }
 
 export async function getActiveRelease(db: D1Database): Promise<ActiveRelease | null> {
-  return db.prepare("SELECT release_id FROM active_release WHERE id = 1").first<ActiveRelease>();
+  const active = await db.prepare("SELECT release_id FROM active_release WHERE id = 1").first<ActiveRelease>();
+  if (active) setActiveReleaseTelemetry(active.release_id);
+  return active;
 }
 
 export interface ReleaseNodeRow {
@@ -90,17 +98,21 @@ const RELEASE_NODE_SELECT = `SELECT ar.release_id AS release_id, rn.node_id, rn.
   WHERE ar.id = 1`;
 
 export async function getReleaseNodeById(db: D1Database, nodeId: string): Promise<ReleaseNodeRow | null> {
-  return db
+  const row = await db
     .prepare(`${RELEASE_NODE_SELECT} AND rn.node_id = ?1 LIMIT 1`)
     .bind(nodeId)
     .first<ReleaseNodeRow>();
+  if (row) setActiveReleaseTelemetry(row.release_id);
+  return row;
 }
 
 export async function getReleaseNodeBySlug(db: D1Database, slug: string): Promise<ReleaseNodeRow | null> {
-  return db
+  const row = await db
     .prepare(`${RELEASE_NODE_SELECT} AND rn.slug = ?1 LIMIT 1`)
     .bind(slug)
     .first<ReleaseNodeRow>();
+  if (row) setActiveReleaseTelemetry(row.release_id);
+  return row;
 }
 
 export async function getReleaseNodeBySlugAndType(
@@ -109,10 +121,12 @@ export async function getReleaseNodeBySlugAndType(
   nodeTypes: string[]
 ): Promise<ReleaseNodeRow | null> {
   const placeholders = nodeTypes.map((_, i) => `?${i + 2}`).join(", ");
-  return db
+  const row = await db
     .prepare(`${RELEASE_NODE_SELECT} AND rn.slug = ?1 AND rn.node_type IN (${placeholders}) LIMIT 1`)
     .bind(slug, ...nodeTypes)
     .first<ReleaseNodeRow>();
+  if (row) setActiveReleaseTelemetry(row.release_id);
+  return row;
 }
 
 export const PILOT_INSTRUMENT_SLUGS: Record<string, string> = {
@@ -146,6 +160,7 @@ export interface CanonicalPathMap {
 }
 
 export async function getCanonicalPaths(db: D1Database, releaseId: string): Promise<CanonicalPathMap> {
+  setActiveReleaseTelemetry(releaseId);
   const { results } = await db
     .prepare(
       `SELECT node_id, slug, node_type, parent_id, instrument_id
@@ -311,6 +326,7 @@ export async function getNodeContentForRow(
   row: ReleaseNodeRow,
   paths?: CanonicalPathMap
 ): Promise<NodeContentResult> {
+  setActiveReleaseTelemetry(row.release_id);
   const pathMap = paths ?? (await getCanonicalPaths(db, row.release_id));
   let content: Record<string, unknown>;
   try {
@@ -362,7 +378,7 @@ export async function getNodeContentForRow(
 }
 
 export async function getNodeContent(nodeId: string): Promise<NodeContentResult | null> {
-  const db = getBindings().DB;
+  const db = getDb();
   const row = await getReleaseNodeById(db, nodeId);
   if (!row) return null;
   return getNodeContentForRow(db, row);
@@ -393,7 +409,7 @@ export async function getNodePageDataByRow(db: D1Database, row: ReleaseNodeRow):
 }
 
 export async function getActPageDataBySlug(actSlug: string): Promise<NodePageData | null> {
-  const db = getBindings().DB;
+  const db = getDb();
   const row = await getReleaseNodeBySlugAndType(db, actSlug, ["INSTRUMENT"]);
   if (!row) return null;
   return getNodePageDataByRow(db, row);
@@ -404,7 +420,7 @@ export async function getActChildPageData(
   nodeSlug: string,
   nodeTypes: string[]
 ): Promise<NodePageData | null> {
-  const db = getBindings().DB;
+  const db = getDb();
   const act = await getReleaseNodeBySlugAndType(db, actSlug, ["INSTRUMENT"]);
   if (!act) return null;
   const candidates = [nodeSlug, `${actSlug}-${nodeSlug}`];
@@ -422,7 +438,7 @@ export async function getActSubPageData(
   provisionSlug: string,
   subSlug: string
 ): Promise<NodePageData | null> {
-  const db = getBindings().DB;
+  const db = getDb();
   const act = await getReleaseNodeBySlugAndType(db, actSlug, ["INSTRUMENT"]);
   if (!act) return null;
   let provision: ReleaseNodeRow | null = null;
@@ -458,7 +474,7 @@ export async function getActSubPageData(
 }
 
 export async function getCasePageDataBySlug(caseSlug: string): Promise<NodePageData | null> {
-  const db = getBindings().DB;
+  const db = getDb();
   const row = await getReleaseNodeBySlugAndType(db, caseSlug, ["CASE"]);
   if (!row) return null;
   return getNodePageDataByRow(db, row);
@@ -494,7 +510,7 @@ export interface PublicGraph {
 }
 
 export async function getPublicGraph(): Promise<PublicGraph> {
-  const db = getBindings().DB;
+  const db = getDb();
   const active = await getActiveRelease(db);
   if (!active) return { release_id: null, nodes: [], edges: [] };
   const paths = await getCanonicalPaths(db, active.release_id);
@@ -546,7 +562,7 @@ export interface GraphEgoResult {
 }
 
 export async function getGraphEgo(nodeId: string, limit: number, offset: number): Promise<GraphEgoResult | null> {
-  const db = getBindings().DB;
+  const db = getDb();
   const active = await getActiveRelease(db);
   if (!active) return null;
   const center = await db
@@ -607,7 +623,7 @@ export interface ManifestResult {
 }
 
 export async function getManifestForInstrument(instrumentId: string): Promise<ManifestResult | null> {
-  const db = getBindings().DB;
+  const db = getDb();
   const row = await db
     .prepare(
       `SELECT rm.release_id, rm.instrument_id, rm.r2_key, rm.manifest_hash
@@ -619,6 +635,7 @@ export async function getManifestForInstrument(instrumentId: string): Promise<Ma
     .bind(instrumentId)
     .first<{ release_id: string; instrument_id: string; r2_key: string; manifest_hash: string }>();
   if (!row) return null;
+  setActiveReleaseTelemetry(row.release_id);
   const manifest = await readR2Json(row.r2_key);
   if (!manifest) throw new Error("Manifest content is not available");
   const edges = Array.isArray(manifest.edges) ? (manifest.edges as Array<Record<string, unknown>>) : [];

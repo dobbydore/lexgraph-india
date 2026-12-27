@@ -163,6 +163,7 @@ ORDER BY rank_score ASC, rn.authority_score DESC, rn.node_id ASC
 LIMIT ?3;`;
 
 export const EXACT_NODE_SQL = `SELECT
+  ar.release_id AS release_id,
   rn.node_id,
   rn.slug,
   rn.node_type,

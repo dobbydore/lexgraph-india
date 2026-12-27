@@ -790,12 +790,9 @@ def build_release(
     manifest.update(manifest_extra)
     manifest_bytes = canonical_json_bytes(manifest)
     manifest_hash = sha256_hex(manifest_bytes)
-    # Baseline manifest uses the canonical key named in SPEC; later releases use
-    # immutable content-addressed keys so published objects are never overwritten.
-    if release_id == "REL_PILOT_1":
-        manifest_key = f"acts/{INSTRUMENT_ID}/manifest.json"
-    else:
-        manifest_key = f"acts/{INSTRUMENT_ID}/manifest.{manifest_hash}.json"
+    # Every release manifest is immutable and content-addressed; there is no
+    # mutable fixed manifest path. Resolution goes active_release -> release_manifests.
+    manifest_key = f"acts/{INSTRUMENT_ID}/manifests/{manifest_hash}.json"
     r2_records.append({"r2_key": manifest_key, "bytes": manifest_bytes, "sha256": manifest_hash})
 
     release = {

@@ -120,6 +120,10 @@ test("root Act page and Section 1 redirect", async ({ page, request }, testInfo)
 
 test("case law rules: citation, 6-cell grid, 5 drop boxes, verified S.11 only", async ({ page }, testInfo) => {
   test.skip(!isDesktop(testInfo), "desktop coverage");
+  const raw = await page.request.get(CASE_PATH);
+  expect(raw.status()).toBe(200);
+  const rawHtml = await raw.text();
+  expect((rawHtml.match(/<details class="rp-dropbox"/g) ?? []).length).toBe(5);
   await page.goto(CASE_PATH);
   await expect(page.getByTestId("case-primary-citation")).toHaveText("(1903) 30 IA 114");
   expect(await page.locator(".case-metadata-grid .case-metadata-cell").count()).toBe(6);
@@ -137,6 +141,71 @@ test("case law rules: citation, 6-cell grid, 5 drop boxes, verified S.11 only", 
   expect(html).not.toContain("UNREVIEWED");
   await page.getByRole("button", { name: "Expand All" }).click();
   await expect(page.locator("body")).toContainText("A minor is not competent to contract under Section 11");
+
+  // ReadingPanel renders exactly the same 5 approved CASE drop boxes.
+  await page.goto("/");
+  await page.locator("#graph-node-list button", { hasText: "Mohori" }).click();
+  const panel = page.locator("#reading-panel");
+  await expect(panel.locator("h2")).toContainText("Mohori");
+  expect(await panel.locator("details.rp-dropbox").count()).toBe(5);
+});
+
+test("alias and legacy slug URLs return 301 to the single canonical short URL", async ({ request }, testInfo) => {
+  test.skip(!isDesktop(testInfo), "desktop coverage");
+  const cases: Array<[string, string]> = [
+    [`${S2_PATH}/2d`, CL_D_PATH],
+    [`${S2_PATH}/2(d)`, CL_D_PATH],
+    ["/acts/indian-contract-act-1872/section-2/indian-contract-act-1872-section-2-clause-d", CL_D_PATH],
+    ["/acts/indian-contract-act-1872/indian-contract-act-1872-section-2", S2_PATH],
+  ];
+  for (const [from, to] of cases) {
+    const response = await request.get(from, { maxRedirects: 0, failOnStatusCode: false });
+    expect(response.status(), `status for ${from}`).toBe(301);
+    expect(response.headers()["location"], `location for ${from}`).toBe(to);
+  }
+});
+
+test("60-node cap banner renders when ego API returns truncated: true", async ({ page }, testInfo) => {
+  test.skip(!isDesktop(testInfo), "desktop coverage");
+  await page.goto("/");
+  await page.route("**/api/graph/ego/**", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        center: "IN_CEN_1872_09",
+        nodes: [
+          {
+            node_id: "IN_CEN_1872_09",
+            slug: "indian-contract-act-1872",
+            node_type: "INSTRUMENT",
+            code_label: "ICA, 1872",
+            title: "The Indian Contract Act, 1872",
+            citation: null,
+            status: "IN_FORCE",
+            authority_score: 100,
+          },
+          {
+            node_id: "IN_CEN_1872_09:S11",
+            slug: "indian-contract-act-1872-section-11",
+            node_type: "PROVISION",
+            code_label: "S. 11",
+            title: "Agreement to do impossible act",
+            citation: null,
+            status: "IN_FORCE",
+            authority_score: 80,
+          },
+        ],
+        edges: [],
+        capped_at: 60,
+        truncated: true,
+      }),
+    });
+  });
+  await page.locator("#graph-node-list button", { hasText: "s. 11" }).dblclick();
+  const indicator = page.locator("#graph-paged-indicator");
+  await expect(indicator).toBeVisible();
+  await expect(indicator).toContainText("60-node cap");
 });
 
 test("drop boxes closed by default, Expand All / Collapse All, Copy Bare Act", async ({ page, context }, testInfo) => {
