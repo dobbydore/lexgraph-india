@@ -26,6 +26,17 @@ function isDesktop(testInfo: { project: { name: string } }): boolean {
   return testInfo.project.name === "desktop-chromium";
 }
 
+async function waitForHydration(page: Page) {
+  await page.waitForFunction(
+    () => {
+      const islands = Array.from(document.querySelectorAll("astro-island"));
+      return islands.length > 0 && islands.every((island) => !island.hasAttribute("ssr"));
+    },
+    undefined,
+    { timeout: 15000 }
+  );
+}
+
 async function expectNoHorizontalOverflow(page: Page, maxWidth = 390) {
   const metrics = await page.evaluate(() => ({
     documentWidth: document.documentElement.scrollWidth,
@@ -144,6 +155,7 @@ test("case law rules: citation, 6-cell grid, 5 drop boxes, verified S.11 only", 
 
   // ReadingPanel renders exactly the same 5 approved CASE drop boxes.
   await page.goto("/");
+  await waitForHydration(page);
   await page.locator("#graph-node-list button", { hasText: "Mohori" }).click();
   const panel = page.locator("#reading-panel");
   await expect(panel.locator("h2")).toContainText("Mohori");
@@ -168,6 +180,7 @@ test("alias and legacy slug URLs return 301 to the single canonical short URL", 
 test("60-node cap banner renders when ego API returns truncated: true", async ({ page }, testInfo) => {
   test.skip(!isDesktop(testInfo), "desktop coverage");
   await page.goto("/");
+  await waitForHydration(page);
   await page.route("**/api/graph/ego/**", async (route) => {
     await route.fulfill({
       status: 200,
@@ -232,6 +245,7 @@ test("drop boxes closed by default, Expand All / Collapse All, Copy Bare Act", a
 
   // Reading panel on landing uses the same collapsed-by-default behaviour.
   await page.goto("/");
+  await waitForHydration(page);
   const panel = page.locator("#reading-panel");
   await expect(panel.locator("h2")).toBeVisible();
   const panelDetails = panel.locator("details.rp-dropbox");
@@ -246,6 +260,7 @@ test("drop boxes closed by default, Expand All / Collapse All, Copy Bare Act", a
 test("graph sub-clause bloom, reading panel, breadcrumbs, history sync and ego focus", async ({ page }, testInfo) => {
   test.skip(!isDesktop(testInfo), "desktop coverage");
   await page.goto("/");
+  await waitForHydration(page);
   const counter = page.getByTestId("graph-counter");
   await expect(counter).toHaveText("7 nodes · 7 edges");
   await expect(page.locator("#graph-node-list")).not.toContainText("s. 2(d)");
@@ -285,6 +300,7 @@ test("graph sub-clause bloom, reading panel, breadcrumbs, history sync and ego f
 test("resizer drag, localStorage persistence, double-click reset and width toggle", async ({ page }, testInfo) => {
   test.skip(!isDesktop(testInfo), "desktop coverage");
   await page.goto("/");
+  await waitForHydration(page);
   const panel = page.locator("#reading-panel");
   await expect(panel.locator("h2")).toBeVisible();
   const initialBox = await panel.boundingBox();
@@ -333,6 +349,7 @@ test("resizer drag, localStorage persistence, double-click reset and width toggl
 test("search palette: exact, scope prompt, empty states and Cmd/Ctrl+K", async ({ page }, testInfo) => {
   test.skip(!isDesktop(testInfo), "desktop coverage");
   await page.goto("/");
+  await waitForHydration(page);
   await page.keyboard.press("Control+K");
   await expect(page.getByTestId("search-dialog")).toBeVisible();
   const input = page.locator("#global-search-input");
@@ -368,6 +385,7 @@ test("search palette: exact, scope prompt, empty states and Cmd/Ctrl+K", async (
 test("directory modal: Sections and Landmark Cases tabs", async ({ page }, testInfo) => {
   test.skip(!isDesktop(testInfo), "desktop coverage");
   await page.goto("/");
+  await waitForHydration(page);
   await page.waitForLoadState("networkidle");
   const directoryButton = page.getByRole("button", { name: "Directory" });
   const modal = page.getByTestId("directory-modal");
@@ -403,6 +421,7 @@ test("mobile: Graph/Reader switch, reopen active node, keyboard list, focus rest
   test.skip(testInfo.project.name !== "mobile-chromium", "mobile only");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  await waitForHydration(page);
   await expectNoHorizontalOverflow(page);
 
   const graphTab = page.locator("#mobile-graph-tab");
