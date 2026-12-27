@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { assertCanonicalId, NODE_TYPES } from "../lib/ids";
 import {
   EXACT_NODE_SQL,
   SEARCH_SQL,
@@ -31,6 +32,7 @@ type SearchRow = {
 };
 
 const app = new Hono();
+const GRAPH_FLAGS = ["includeCases", "includeCross", "expandSubclauses"] as const;
 
 app.get("/api/health", (c) => {
   return c.json({
@@ -130,14 +132,29 @@ app.get("/api/graph/ego/:nodeId", async (c) => {
   if (!Number.isInteger(limit) || limit < 1) {
     return c.json({ error: "limit must be a positive integer" }, 400);
   }
-  if (!Number.isInteger(offset) || offset < 0) {
-    return c.json({ error: "offset must be a non-negative integer" }, 400);
+  if (!Number.isSafeInteger(offset) || offset < 0) {
+    return c.json({ error: "offset must be a non-negative safe integer" }, 400);
   }
-  if (!/^[A-Z0-9:_]+$/.test(nodeId)) {
+  if (!/^[A-Z0-9:_]+$/.test(nodeId) || !NODE_TYPES.some((type) => {
+    try {
+      return assertCanonicalId(type, nodeId) === nodeId;
+    } catch {
+      return false;
+    }
+  })) {
     return c.json({ error: "Invalid node identifier" }, 400);
   }
+  const flags: Partial<Record<(typeof GRAPH_FLAGS)[number], boolean>> = {};
+  for (const flag of GRAPH_FLAGS) {
+    const values = c.req.queries(flag);
+    if (!values) continue;
+    if (values.length !== 1 || (values[0] !== "0" && values[0] !== "1")) {
+      return c.json({ error: `${flag} must be a single 0 or 1` }, 400);
+    }
+    flags[flag] = values[0] === "1";
+  }
 
-  const result = await getGraphEgo(nodeId, limit, offset);
+  const result = await getGraphEgo(nodeId, limit, offset, flags);
   if (!result) {
     return c.json({ error: "Node not found in active release" }, 404);
   }

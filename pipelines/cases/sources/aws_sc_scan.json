@@ -1,0 +1,30 @@
+{
+  "attribution": "Indian Supreme Court Judgments, managed by Dattam Labs",
+  "bucket": "indian-supreme-court-judgments",
+  "coverage_years": [
+    1950,
+    2026
+  ],
+  "dataset_page": "https://registry.opendata.aws/indian-supreme-court-judgments/",
+  "duplicate_note": "duplicate rows across adjacent annual partitions are identical except scraped_at/partition",
+  "duplicate_row_count_same_key": 5181,
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "match_counts": {
+    "AMBIGUOUS": 1,
+    "MATCHED": 36,
+    "NON_SC": 12,
+    "NOT_IN_AWS": 1,
+    "manifest_decision_year_differs_from_index": 12,
+    "matched_sc": 36,
+    "non_sc_total": 12,
+    "sc_total": 38,
+    "total": 50
+  },
+  "row_count": 43620,
+  "s3_base": "https://indian-supreme-court-judgments.s3.amazonaws.com",
+  "snapshot_utc": "2026-12-27T12:45:47Z",
+  "transformation_notice": "Targeted English judgment PDFs downloaded for 36 curated ICA seed cases; private PyMuPDF extraction preserves page boundaries and can contain SCR reporter headnotes and adjacent cases. No extraction was published. See the Phase 5B acquisition addendum for the subsequent PDF listing and reconciliation.",
+  "unique_key_count": 38439,
+  "year_partition_count": 77
+}

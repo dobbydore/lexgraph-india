@@ -52,7 +52,7 @@ def run(args: list[str], cwd: Path) -> None:
 
 
 def apply_scripts(persist_dir: Path, scripts: list[tuple[str, str]]) -> None:
-    base = ["npx", "wrangler", "d1"]
+    base = ["node_modules/.bin/wrangler", "d1"]
     local = ["--local", "--persist-to", str(persist_dir)]
     for root_kind, script in scripts:
         sql_dir = PILOT_SQL_DIR if root_kind == "pilot" else SEED_SQL_DIR
@@ -60,14 +60,14 @@ def apply_scripts(persist_dir: Path, scripts: list[tuple[str, str]]) -> None:
 
 
 def import_pilot_into(persist_dir: Path) -> None:
-    base = ["npx", "wrangler", "d1"]
+    base = ["node_modules/.bin/wrangler", "d1"]
     local = ["--local", "--persist-to", str(persist_dir)]
     run(base + ["migrations", "apply", "lexgraph-index"] + local, ROOT)
     apply_scripts(persist_dir, PILOT_LOAD_SCRIPTS)
 
 
 def import_seed_into(persist_dir: Path) -> None:
-    base = ["npx", "wrangler", "d1"]
+    base = ["node_modules/.bin/wrangler", "d1"]
     local = ["--local", "--persist-to", str(persist_dir)]
     run(base + ["migrations", "apply", "lexgraph-index"] + local, ROOT)
     apply_scripts(persist_dir, PILOT_LOAD_SCRIPTS + SEED_LOAD_SCRIPTS)

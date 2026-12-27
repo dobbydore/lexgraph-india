@@ -1,0 +1,2252 @@
+{
+  "cases": [
+    {
+      "best_index": null,
+      "case_id": "CASE_1903_PC_MOHORI_BIBEE",
+      "citation": "(1903) 30 IA 114",
+      "confidence": "HIGH",
+      "court": "Privy Council",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S11",
+        "IN_CEN_1872_09:S2",
+        "IN_CEN_1872_09:S10"
+      ],
+      "manifest_decision_year": 1903,
+      "manifest_decision_year_matches_index": null,
+      "manifest_review_state": "VERIFIED",
+      "match_status": "NON_SC",
+      "metadata_question_flags": [],
+      "rationale": "Manifest court is Privy Council; the AWS index covers Supreme Court of India judgments (1950–2026 partitions). Out of scope for AWS matching; identity/source must be resolved from the named court/archival repository.",
+      "source_authority": "HISTORIC_ARCHIVE",
+      "source_plan": {
+        "authority": "HISTORIC_ARCHIVE",
+        "route": "Privy Council historic archive; existing Phase 5A frozen source and reviewed record. Preserve; no acquisition required.",
+        "status": "PRIMARY_SOURCE_FROZEN",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Mohori Bibee v. Dharmodas Ghose"
+    },
+    {
+      "best_index": null,
+      "case_id": "CASE_1900_CAL_RAJLUKHY_DABEE",
+      "citation": "(1900) 4 CWN 488",
+      "confidence": "HIGH",
+      "court": "Calcutta High Court",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S11",
+        "IN_CEN_1872_09:S2"
+      ],
+      "manifest_decision_year": 1900,
+      "manifest_decision_year_matches_index": null,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "NON_SC",
+      "metadata_question_flags": [
+        "RAJLUKHY_SECTION_25_LINK"
+      ],
+      "rationale": "Manifest court is Calcutta High Court; the AWS index covers Supreme Court of India judgments (1950–2026 partitions). Out of scope for AWS matching; identity/source must be resolved from the named court/archival repository.",
+      "source_authority": "HISTORIC_ARCHIVE",
+      "source_plan": {
+        "authority": "HISTORIC_ARCHIVE",
+        "route": "Calcutta High Court / historic CWN law-report archive. Verify authoritative reproduction, licence and page-level citation before freeze.",
+        "status": "PENDING_PRIMARY_SOURCE_FREEZE",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Rajlukhy Dabee v. Bhootnath Mookerjee"
+    },
+    {
+      "best_index": null,
+      "case_id": "CASE_1913_ALL_LALMAN_SHUKLA",
+      "citation": "(1913) ILR 40 All 313",
+      "confidence": "HIGH",
+      "court": "Allahabad High Court",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S2",
+        "IN_CEN_1872_09:S4",
+        "IN_CEN_1872_09:S8"
+      ],
+      "manifest_decision_year": 1913,
+      "manifest_decision_year_matches_index": null,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "NON_SC",
+      "metadata_question_flags": [],
+      "rationale": "Manifest court is Allahabad High Court; the AWS index covers Supreme Court of India judgments (1950–2026 partitions). Out of scope for AWS matching; identity/source must be resolved from the named court/archival repository.",
+      "source_authority": "COURT_PORTAL",
+      "source_plan": {
+        "authority": "COURT_PORTAL",
+        "route": "Allahabad High Court official judgment portal; verify archival ILR 40 All 313 coverage and certified/primary status.",
+        "status": "PENDING_PRIMARY_SOURCE_FREEZE",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Lalman Shukla v. Gauri Datt"
+    },
+    {
+      "best_index": {
+        "citation_year": "1951",
+        "coram": "Coram : BIJAN KUMAR MUKHERJEA * , SIR SYED FAZL ALI, N. CHANDRASEKHARA AIYAR",
+        "decision_date": "1951-02-09",
+        "decision_year": 1951,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "1951_1_161_167",
+        "nc_display": "1951INSC8",
+        "partition": "metadata/tar/year=1951/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=1951/metadata.tar"
+        ],
+        "path": "1951_1_161_167",
+        "sc_citation": "[1951] 1 S.C.R. 161",
+        "title": "COL. D.I. MAC PHERSON v. M. N. APPANNA AND ANOTHER"
+      },
+      "case_id": "CASE_1951_SC_MACPHERSON_APPANNA",
+      "citation": "AIR 1951 SC 184",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year matches index decision_year.",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S2"
+      ],
+      "manifest_decision_year": 1951,
+      "manifest_decision_year_matches_index": true,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Unique strong party-name match in 1951; title OCR/spacing variant 'COL. D.I. MAC PHERSON v. M. N. APPANNA'; court/year and citation year align.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "1951_1_161_167",
+        "partitions": [
+          "metadata/tar/year=1951/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "MacPherson v. Appanna"
+    },
+    {
+      "best_index": null,
+      "case_id": "CASE_1925_ALL_HARBHAJAN_LAL",
+      "citation": "AIR 1925 All 539",
+      "confidence": "HIGH",
+      "court": "Allahabad High Court",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S2",
+        "IN_CEN_1872_09:S8"
+      ],
+      "manifest_decision_year": 1925,
+      "manifest_decision_year_matches_index": null,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "NON_SC",
+      "metadata_question_flags": [],
+      "rationale": "Manifest court is Allahabad High Court; the AWS index covers Supreme Court of India judgments (1950–2026 partitions). Out of scope for AWS matching; identity/source must be resolved from the named court/archival repository.",
+      "source_authority": "COURT_PORTAL",
+      "source_plan": {
+        "authority": "COURT_PORTAL",
+        "route": "Allahabad High Court official judgment portal; verify AIR 1925 All 539 archival coverage and primary status.",
+        "status": "PENDING_PRIMARY_SOURCE_FREEZE",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Har Bhajan Lal v. Har Charan Lal"
+    },
+    {
+      "best_index": {
+        "citation_year": "1966",
+        "coram": "Coram : K.N. WANCHOO * , M. HIDAYATULLAH * , J.C. SHAH",
+        "decision_date": "1965-08-30",
+        "decision_year": 1965,
+        "duplicate_rows_same_key": 2,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "1966_1_656_682",
+        "nc_display": "1965INSC170",
+        "partition": "metadata/tar/year=1965/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=1965/metadata.tar",
+          "metadata/tar/year=1966/metadata.tar"
+        ],
+        "path": "1966_1_656_682",
+        "sc_citation": "[1966] 1 S.C.R. 656",
+        "title": "BHAGWANDAS GOVERDHANDAS KEDIA v. M/S. GIRDHARILAL PARSHOTTAMDAS AND CO. AND OTHERS"
+      },
+      "case_id": "CASE_1966_SC_BHAGWANDAS_KEDIA",
+      "citation": "AIR 1966 SC 543",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year 1966 differs from index decision_year 1965 (index decision_date 1965-08-30, citation_year 1966).",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S4",
+        "IN_CEN_1872_09:S2"
+      ],
+      "manifest_decision_year": 1966,
+      "manifest_decision_year_matches_index": false,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [
+        "BHAGWANDAS_KEDIA_DATE"
+      ],
+      "rationale": "Near-exact party match and exact title/citation-year alignment; index decision date is 1965-08-30, citation year 1966. Index supports 1965 decision date; flag for judgment check.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "1966_1_656_682",
+        "partitions": [
+          "metadata/tar/year=1965/metadata.tar",
+          "metadata/tar/year=1966/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Bhagwandas Goverdhandas Kedia v. M/s. Girdharilal Parshottamdas and Co."
+    },
+    {
+      "best_index": null,
+      "case_id": "CASE_1880_ALL_DURGA_PRASAD",
+      "citation": "(1880) ILR 3 All 221",
+      "confidence": "HIGH",
+      "court": "Allahabad High Court",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S2"
+      ],
+      "manifest_decision_year": 1880,
+      "manifest_decision_year_matches_index": null,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "NON_SC",
+      "metadata_question_flags": [],
+      "rationale": "Manifest court is Allahabad High Court; the AWS index covers Supreme Court of India judgments (1950–2026 partitions). Out of scope for AWS matching; identity/source must be resolved from the named court/archival repository.",
+      "source_authority": "HISTORIC_ARCHIVE",
+      "source_plan": {
+        "authority": "HISTORIC_ARCHIVE",
+        "route": "Historic ILR 3 All 221 archive reproduction; verify source authority, completeness and redistribution licence.",
+        "status": "PENDING_PRIMARY_SOURCE_FREEZE",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Durga Prasad v. Baldeo"
+    },
+    {
+      "best_index": null,
+      "case_id": "CASE_1882_MAD_CHINNAYA",
+      "citation": "(1882) ILR 4 Mad 137",
+      "confidence": "HIGH",
+      "court": "Madras High Court",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S2"
+      ],
+      "manifest_decision_year": 1882,
+      "manifest_decision_year_matches_index": null,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "NON_SC",
+      "metadata_question_flags": [],
+      "rationale": "Manifest court is Madras High Court; the AWS index covers Supreme Court of India judgments (1950–2026 partitions). Out of scope for AWS matching; identity/source must be resolved from the named court/archival repository.",
+      "source_authority": "HISTORIC_ARCHIVE",
+      "source_plan": {
+        "authority": "HISTORIC_ARCHIVE",
+        "route": "Historic ILR 4 Mad 137 archive reproduction; verify source authority, completeness and redistribution licence.",
+        "status": "PENDING_PRIMARY_SOURCE_FREEZE",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Chinnaya v. Venkataramaya"
+    },
+    {
+      "best_index": null,
+      "case_id": "CASE_1886_CAL_KEDAR_NATH",
+      "citation": "(1886) ILR 14 Cal 64",
+      "confidence": "HIGH",
+      "court": "Calcutta High Court",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S2",
+        "IN_CEN_1872_09:S25"
+      ],
+      "manifest_decision_year": 1886,
+      "manifest_decision_year_matches_index": null,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "NON_SC",
+      "metadata_question_flags": [],
+      "rationale": "Manifest court is Calcutta High Court; the AWS index covers Supreme Court of India judgments (1950–2026 partitions). Out of scope for AWS matching; identity/source must be resolved from the named court/archival repository.",
+      "source_authority": "HISTORIC_ARCHIVE",
+      "source_plan": {
+        "authority": "HISTORIC_ARCHIVE",
+        "route": "Historic ILR 14 Cal 64 archive reproduction; verify source authority, completeness and redistribution licence.",
+        "status": "PENDING_PRIMARY_SOURCE_FREEZE",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Kedar Nath Bhattacharji v. Gorie Mohamed"
+    },
+    {
+      "best_index": null,
+      "case_id": "CASE_1914_ALL_ABDUL_AZIZ",
+      "citation": "AIR 1914 All 22",
+      "confidence": "HIGH",
+      "court": "Allahabad High Court",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S2",
+        "IN_CEN_1872_09:S25"
+      ],
+      "manifest_decision_year": 1914,
+      "manifest_decision_year_matches_index": null,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "NON_SC",
+      "metadata_question_flags": [],
+      "rationale": "Manifest court is Allahabad High Court; the AWS index covers Supreme Court of India judgments (1950–2026 partitions). Out of scope for AWS matching; identity/source must be resolved from the named court/archival repository.",
+      "source_authority": "COURT_PORTAL",
+      "source_plan": {
+        "authority": "COURT_PORTAL",
+        "route": "Allahabad High Court official judgment portal; verify AIR 1914 All 22 archival coverage and primary status.",
+        "status": "PENDING_PRIMARY_SOURCE_FREEZE",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Abdul Aziz v. Masum Ali"
+    },
+    {
+      "best_index": {
+        "citation_year": "1970",
+        "coram": "Coram : J.C. SHAH * , G.K. MITTER",
+        "decision_date": "1969-07-23",
+        "decision_year": 1969,
+        "duplicate_rows_same_key": 2,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "1970_1_658_664",
+        "nc_display": "1969INSC151",
+        "partition": "metadata/tar/year=1969/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=1969/metadata.tar",
+          "metadata/tar/year=1970/metadata.tar"
+        ],
+        "path": "1970_1_658_664",
+        "sc_citation": "[1970] 1 S.C.R. 658",
+        "title": "M.C. CHACKO v. STATE BANK OF TRAVANCORE, TRIVANDRUM"
+      },
+      "case_id": "CASE_1970_SC_MC_CHACKO",
+      "citation": "AIR 1970 SC 504",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year 1970 differs from index decision_year 1969 (index decision_date 1969-07-23, citation_year 1970).",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S2"
+      ],
+      "manifest_decision_year": 1970,
+      "manifest_decision_year_matches_index": false,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Strong party match with exact respondent suffix; index decision date 1969-07-23, citation year 1970 (report year).",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "1970_1_658_664",
+        "partitions": [
+          "metadata/tar/year=1969/metadata.tar",
+          "metadata/tar/year=1970/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "M.C. Chacko v. State Bank of Travancore"
+    },
+    {
+      "best_index": null,
+      "case_id": "CASE_1917_MAD_RAGHAVA_CHARIAR",
+      "citation": "(1917) 40 Mad 308",
+      "confidence": "HIGH",
+      "court": "Madras High Court",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S11"
+      ],
+      "manifest_decision_year": 1917,
+      "manifest_decision_year_matches_index": null,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "NON_SC",
+      "metadata_question_flags": [],
+      "rationale": "Manifest court is Madras High Court; the AWS index covers Supreme Court of India judgments (1950–2026 partitions). Out of scope for AWS matching; identity/source must be resolved from the named court/archival repository.",
+      "source_authority": "HISTORIC_ARCHIVE",
+      "source_plan": {
+        "authority": "HISTORIC_ARCHIVE",
+        "route": "Historic 40 Mad 308 archive reproduction; verify source authority, completeness and redistribution licence.",
+        "status": "PENDING_PRIMARY_SOURCE_FREEZE",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Raghava Chariar v. Srinivasa"
+    },
+    {
+      "best_index": null,
+      "case_id": "CASE_1928_LAH_KHAN_GUL",
+      "citation": "AIR 1928 Lah 609",
+      "confidence": "HIGH",
+      "court": "Lahore High Court",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S11"
+      ],
+      "manifest_decision_year": 1928,
+      "manifest_decision_year_matches_index": null,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "NON_SC",
+      "metadata_question_flags": [],
+      "rationale": "Manifest court is Lahore High Court; the AWS index covers Supreme Court of India judgments (1950–2026 partitions). Out of scope for AWS matching; identity/source must be resolved from the named court/archival repository.",
+      "source_authority": "HISTORIC_ARCHIVE",
+      "source_plan": {
+        "authority": "HISTORIC_ARCHIVE",
+        "route": "Historic AIR 1928 Lah 609 archive reproduction; pre-partition Lahore High Court, official portal availability uncertain; verify authority and licence.",
+        "status": "PENDING_PRIMARY_SOURCE_FREEZE",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Khan Gul v. Lakha Singh"
+    },
+    {
+      "best_index": {
+        "citation_year": "2014",
+        "coram": "Coram : GYAN SUDHA MISRA * , V. GOPALA GOWDA",
+        "decision_date": "2014-04-25",
+        "decision_year": 2014,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "2014_5_621_645",
+        "nc_display": "2014INSC326",
+        "partition": "metadata/tar/year=2014/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=2014/metadata.tar"
+        ],
+        "path": "2014_5_621_645",
+        "sc_citation": "[2014] 5 S.C.R. 621",
+        "title": "MATHAI MATHAI v. JOSEPH MARY @ MARYKKUTIY JOSEPH & ORS"
+      },
+      "case_id": "CASE_2015_SC_MATHAI_MATHAI",
+      "citation": "(2015) 5 SCC 622",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year 2015 differs from index decision_year 2014 (index decision_date 2014-04-25, citation_year 2014).",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S11"
+      ],
+      "manifest_decision_year": 2015,
+      "manifest_decision_year_matches_index": false,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Strong party match with added respondent alias '@ MARYKKUTIY JOSEPH'; index decision date 2014-04-25, citation year 2014; manifest/SCC citation year 2015.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "2014_5_621_645",
+        "partitions": [
+          "metadata/tar/year=2014/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Mathai Mathai v. Joseph Mary"
+    },
+    {
+      "best_index": null,
+      "case_id": "CASE_1918_MAD_CHIKKAM_AMMIRAJU",
+      "citation": "ILR (1918) 41 Mad 33",
+      "confidence": "HIGH",
+      "court": "Madras High Court",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S15"
+      ],
+      "manifest_decision_year": 1918,
+      "manifest_decision_year_matches_index": null,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "NON_SC",
+      "metadata_question_flags": [],
+      "rationale": "Manifest court is Madras High Court; the AWS index covers Supreme Court of India judgments (1950–2026 partitions). Out of scope for AWS matching; identity/source must be resolved from the named court/archival repository.",
+      "source_authority": "HISTORIC_ARCHIVE",
+      "source_plan": {
+        "authority": "HISTORIC_ARCHIVE",
+        "route": "Historic ILR 41 Mad 33 archive reproduction; verify source authority, completeness and redistribution licence.",
+        "status": "PENDING_PRIMARY_SOURCE_FREEZE",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Chikkam Ammiraju v. Chikkam Seshamma"
+    },
+    {
+      "best_index": null,
+      "case_id": "CASE_1924_PC_RAGHUNATH_PRASAD",
+      "citation": "AIR 1924 PC 60",
+      "confidence": "HIGH",
+      "court": "Privy Council",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S16"
+      ],
+      "manifest_decision_year": 1924,
+      "manifest_decision_year_matches_index": null,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "NON_SC",
+      "metadata_question_flags": [],
+      "rationale": "Manifest court is Privy Council; the AWS index covers Supreme Court of India judgments (1950–2026 partitions). Out of scope for AWS matching; identity/source must be resolved from the named court/archival repository.",
+      "source_authority": "HISTORIC_ARCHIVE",
+      "source_plan": {
+        "authority": "HISTORIC_ARCHIVE",
+        "route": "Privy Council / historic AIR 1924 PC 60 law-report archive; verify authoritative reproduction and licence.",
+        "status": "PENDING_PRIMARY_SOURCE_FREEZE",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Raghunath Prasad Sahu v. Sarju Prasad Sahu"
+    },
+    {
+      "best_index": {
+        "citation_year": "1967",
+        "coram": "Coram : K.N. WANCHOO, J.M. SHELAT, G.K. MITTER",
+        "decision_date": "1966-09-14",
+        "decision_year": 1966,
+        "duplicate_rows_same_key": 2,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "1967_1_331_341",
+        "nc_display": "1966INSC164",
+        "partition": "metadata/tar/year=1966/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=1966/metadata.tar",
+          "metadata/tar/year=1967/metadata.tar"
+        ],
+        "path": "1967_1_331_341",
+        "sc_citation": "[1967] 1 S.C.R. 331",
+        "title": "SUBHAS CHANDRA DAS MUSHIB v. GANGA PROSAD DAS MUSHIB AND ORS"
+      },
+      "case_id": "CASE_1967_SC_SUBHASH_CHANDRA",
+      "citation": "AIR 1967 SC 878",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year 1967 differs from index decision_year 1966 (index decision_date 1966-09-14, citation_year 1967).",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S16"
+      ],
+      "manifest_decision_year": 1967,
+      "manifest_decision_year_matches_index": false,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Strong match; index spelling 'SUBHAS' and 'PROSAD' and suffix 'MUSHIB'; index decision date 1966-09-14, citation year 1967.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "1967_1_331_341",
+        "partitions": [
+          "metadata/tar/year=1966/metadata.tar",
+          "metadata/tar/year=1967/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Subhash Chandra Das v. Ganga Prasad Das"
+    },
+    {
+      "best_index": {
+        "citation_year": "1968",
+        "coram": "Coram : K.N. WANCHOO * , R.S. BACHAWAT, V. RAMASWAMI, G.K. MITTER, K.S. HEGDE",
+        "decision_date": "1967-09-29",
+        "decision_year": 1967,
+        "duplicate_rows_same_key": 2,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "1968_1_705_720",
+        "nc_display": "1967INSC226",
+        "partition": "metadata/tar/year=1967/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=1967/metadata.tar",
+          "metadata/tar/year=1968/metadata.tar"
+        ],
+        "path": "1968_1_705_720",
+        "sc_citation": "[1968] 1 S.C.R. 705",
+        "title": "ANDHRA SUGARS LTD. & ANR. ETC. v. STATE OF ANDHRA PRADESH & ORS"
+      },
+      "case_id": "CASE_1968_SC_ANDHRA_SUGARS",
+      "citation": "AIR 1968 SC 599",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year 1968 differs from index decision_year 1967 (index decision_date 1967-09-29, citation_year 1968).",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S16"
+      ],
+      "manifest_decision_year": 1968,
+      "manifest_decision_year_matches_index": false,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Strong match; index title adds '& ANR. ETC.' and expands A.P. to ANDHRA PRADESH; index decision date 1967-09-29, citation year 1968.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "1968_1_705_720",
+        "partitions": [
+          "metadata/tar/year=1967/metadata.tar",
+          "metadata/tar/year=1968/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Andhra Sugars Ltd. v. State of A.P."
+    },
+    {
+      "best_index": {
+        "citation_year": "1989",
+        "coram": "Coram : G.L. OZA * , K.N. SAIKIA",
+        "decision_date": "1989-02-06",
+        "decision_year": 1989,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "1989_1_469_501",
+        "nc_display": "1989INSC43",
+        "partition": "metadata/tar/year=1989/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=1989/metadata.tar"
+        ],
+        "path": "1989_1_469_501",
+        "sc_citation": "[1989] 1 S.C.R. 469",
+        "title": "I.T.C. LIMITED v. GEORGE JOSEPH FERNANDES & ANR"
+      },
+      "case_id": "CASE_1989_SC_ITC_GEORGE_JOSEPH",
+      "citation": "AIR 1989 SC 83",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year matches index decision_year.",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S20"
+      ],
+      "manifest_decision_year": 1989,
+      "manifest_decision_year_matches_index": true,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Unique strong match on parties within decision-year window.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "1989_1_469_501",
+        "partitions": [
+          "metadata/tar/year=1989/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "ITC Ltd. v. George Joseph Fernandes"
+    },
+    {
+      "best_index": {
+        "citation_year": "1998",
+        "coram": "Coram : S. SAGHIR AHMAD * , M. JAGANNADHA RAO",
+        "decision_date": "1998-02-02",
+        "decision_year": 1998,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "1998_1_456_469",
+        "nc_display": "1998INSC51",
+        "partition": "metadata/tar/year=1998/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=1998/metadata.tar"
+        ],
+        "path": "1998_1_456_469",
+        "sc_citation": "[1998] 1 S.C.R. 456",
+        "title": "SRI TARSEM SINGH v. SRI SUKHMINDER SINGH"
+      },
+      "case_id": "CASE_1998_SC_TARSEM_SINGH",
+      "citation": "AIR 1998 SC 1400",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year matches index decision_year.",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S20",
+        "IN_CEN_1872_09:S65"
+      ],
+      "manifest_decision_year": 1998,
+      "manifest_decision_year_matches_index": true,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Unique strong match on parties within decision-year window.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "1998_1_456_469",
+        "partitions": [
+          "metadata/tar/year=1998/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Tarsem Singh v. Sukhminder Singh"
+    },
+    {
+      "best_index": {
+        "citation_year": "1959",
+        "coram": "Coram : SYED JAFFER IMAM * , A.K. SARKAR, K. SUBBA RAO",
+        "decision_date": "1959-03-26",
+        "decision_year": 1959,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "S_1959_2_406_447",
+        "nc_display": "1959INSC24",
+        "partition": "metadata/tar/year=1959/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=1959/metadata.tar"
+        ],
+        "path": "S_1959_2_406_447",
+        "sc_citation": "",
+        "title": "GHERULAL PARAKH v. MAHADEODAS MAIYA AND OTHERS"
+      },
+      "case_id": "CASE_1959_SC_GHERULAL_PARAKH",
+      "citation": "AIR 1959 SC 781",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year matches index decision_year.",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S30",
+        "IN_CEN_1872_09:S23"
+      ],
+      "manifest_decision_year": 1959,
+      "manifest_decision_year_matches_index": true,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Exact party match; index row has no sc_citation (S_ prefixed object key).",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "S_1959_2_406_447",
+        "partitions": [
+          "metadata/tar/year=1959/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Gherulal Parakh v. Mahadeodas Maiya"
+    },
+    {
+      "best_index": {
+        "citation_year": "1967",
+        "coram": "Coram : R.S. BACHAWAT * , J.M. SHELAT",
+        "decision_date": "1967-01-17",
+        "decision_year": 1967,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "1967_2_378_390",
+        "nc_display": "1967INSC10",
+        "partition": "metadata/tar/year=1967/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=1967/metadata.tar"
+        ],
+        "path": "1967_2_378_390",
+        "sc_citation": "[1967] 2 S.C.R. 378",
+        "title": "NIRANJAN SHANKAR GOLIKARI v. TIIE CENTURY SPINNING AND MFG. CO. LTD"
+      },
+      "case_id": "CASE_1967_SC_NIRANJAN_GOLIKARI",
+      "citation": "AIR 1967 SC 1098",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year matches index decision_year.",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S27"
+      ],
+      "manifest_decision_year": 1967,
+      "manifest_decision_year_matches_index": true,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Strong party match; index OCR typo 'TIIE' for THE and abbreviates Manufacturing as MFG.; exact respondent otherwise.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "1967_2_378_390",
+        "partitions": [
+          "metadata/tar/year=1967/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Niranjan Shankar Golikari v. Century Spinning and Manufacturing Co. Ltd."
+    },
+    {
+      "best_index": {
+        "citation_year": "1971",
+        "coram": "Coram : J.C. SHAH * , K.S. HEGDE",
+        "decision_date": "1971-01-08",
+        "decision_year": 1971,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "1971_3_314_318",
+        "nc_display": "1971INSC8",
+        "partition": "metadata/tar/year=1971/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=1971/metadata.tar"
+        ],
+        "path": "1971_3_314_318",
+        "sc_citation": "[1971] 3 S.C.R. 314",
+        "title": "HAKAM SINGH v. M/S. GAMMON (INDIA) LTD"
+      },
+      "case_id": "CASE_1971_SC_HUKUM_SINGH",
+      "citation": "AIR 1971 SC 740",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year matches index decision_year.",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S28"
+      ],
+      "manifest_decision_year": 1971,
+      "manifest_decision_year_matches_index": true,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [
+        "HAKAM_SINGH_V_GAMMON_SPELLING"
+      ],
+      "rationale": "Strong match to 'HAKAM SINGH v. M/S. GAMMON (INDIA) LTD'; index supports HAKAM spelling, manifest has 'Hukum' (see metadata flag).",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "1971_3_314_318",
+        "partitions": [
+          "metadata/tar/year=1971/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Hukum Singh v. Gammon (India) Ltd."
+    },
+    {
+      "best_index": {
+        "citation_year": "1980",
+        "coram": "Coram : N.L. UNTWALIA * , V.D. TULZAPURKAR, A.P. SEN",
+        "decision_date": "1980-05-09",
+        "decision_year": 1980,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "1980_3_1278_1301",
+        "nc_display": "1980INSC124",
+        "partition": "metadata/tar/year=1980/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=1980/metadata.tar"
+        ],
+        "path": "1980_3_1278_1301",
+        "sc_citation": "[1980] 3 S.C.R. 1278",
+        "title": "SUPERINTENDENCE COMPANY OF INDIA (P) LTD. v. KRISHAN MURGAI"
+      },
+      "case_id": "CASE_1980_SC_SUPERINTENDENCE",
+      "citation": "AIR 1980 SC 1717",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year matches index decision_year.",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S27"
+      ],
+      "manifest_decision_year": 1980,
+      "manifest_decision_year_matches_index": true,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Exact party match (index adds '(P) LTD.').",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "1980_3_1278_1301",
+        "partitions": [
+          "metadata/tar/year=1980/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Superintendence Company of India v. Krishan Murgai"
+    },
+    {
+      "best_index": {
+        "citation_year": "1986",
+        "coram": "Coram : A.P. SEN * , D.P. MADON",
+        "decision_date": "1986-04-06",
+        "decision_year": 1986,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "1986_2_278_387",
+        "nc_display": "1986INSC66",
+        "partition": "metadata/tar/year=1986/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=1986/metadata.tar"
+        ],
+        "path": "1986_2_278_387",
+        "sc_citation": "[1986] 2 S.C.R. 278",
+        "title": "CENTRAL INLAND WATER TRANSPORT CORPORATION LTD. & ANR. ETC. v. BROJO NATH GANGULY & ANR"
+      },
+      "case_id": "CASE_1986_SC_CENTRAL_INLAND",
+      "citation": "AIR 1986 SC 1571",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year matches index decision_year.",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S23",
+        "IN_CEN_1872_09:S16"
+      ],
+      "manifest_decision_year": 1986,
+      "manifest_decision_year_matches_index": true,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Strong party match; index adds '& ANR. ETC.' and '& ANR'.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "1986_2_278_387",
+        "partitions": [
+          "metadata/tar/year=1986/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Central Inland Water Transport Corporation Ltd. v. Brojo Nath Ganguly"
+    },
+    {
+      "best_index": {
+        "citation_year": "1996",
+        "coram": "Coram : KULDIP SINGH * , B.L. HANSARIA, S.B. MAJMUDAR",
+        "decision_date": "1996-01-12",
+        "decision_year": 1996,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "1996_1_395_438",
+        "nc_display": "1996INSC57",
+        "partition": "metadata/tar/year=1996/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=1996/metadata.tar"
+        ],
+        "path": "1996_1_395_438",
+        "sc_citation": "[1996] 1 S.C.R. 395",
+        "title": "DR. K.R. LAKSHMANAN ETC. ETC. v. STATE OF TAMIL NADU AND ANR"
+      },
+      "case_id": "CASE_1996_SC_KR_LAKSHMANAN",
+      "citation": "(1996) 2 SCC 226",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year matches index decision_year.",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S30"
+      ],
+      "manifest_decision_year": 1996,
+      "manifest_decision_year_matches_index": true,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Strong party match; index adds 'ETC. ETC.' and 'AND ANR'.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "1996_1_395_438",
+        "partitions": [
+          "metadata/tar/year=1996/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Dr. K.R. Lakshmanan v. State of Tamil Nadu"
+    },
+    {
+      "best_index": {
+        "citation_year": "2022",
+        "coram": "Coram : SURYA KANT * , M.M. SUNDRESH",
+        "decision_date": "2022-11-09",
+        "decision_year": 2022,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "2022_9_1031_1062",
+        "nc_display": "2022INSC1186",
+        "partition": "metadata/tar/year=2022/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=2022/metadata.tar"
+        ],
+        "path": "2022_9_1031_1062",
+        "sc_citation": "[2022] 9 S.C.R. 1031",
+        "title": "M/S TEXCO MARKETING PVT. LTD. v. TATA AIG GENERAL INSURANCE COMPANY LTD. & ORS"
+      },
+      "case_id": "CASE_2023_SC_TEXCO_MARKETING",
+      "citation": "(2023) 1 SCC 428",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year 2023 differs from index decision_year 2022 (index decision_date 2022-11-09, citation_year 2022).",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S23"
+      ],
+      "manifest_decision_year": 2023,
+      "manifest_decision_year_matches_index": false,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Strong party match; exact 'TEXCO MARKETING PVT. LTD.' and 'TATA AIG GENERAL INSURANCE COMPANY LTD.'; index decision date 2022-11-09, citation year 2022; manifest SCC citation year 2023.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "2022_9_1031_1062",
+        "partitions": [
+          "metadata/tar/year=2022/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Texco Marketing Pvt. Ltd. v. TATA AIG General Insurance Co. Ltd."
+    },
+    {
+      "best_index": {
+        "citation_year": "2023",
+        "coram": "Coram : VIKRAM NATH * , AHSANUDDIN AMANULLAH",
+        "decision_date": "2023-08-17",
+        "decision_year": 2023,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "2023_11_348_366",
+        "nc_display": "2023INSC737",
+        "partition": "metadata/tar/year=2023/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=2023/metadata.tar"
+        ],
+        "path": "2023_11_348_366",
+        "sc_citation": "[2023] 11 S.C.R. 348",
+        "title": "RAMATHAL AND ORS. v. K. RAJAMANI (DEAD) THROUGH LRS. AND ANR"
+      },
+      "case_id": "CASE_2023_INSC_RAMATHAL",
+      "citation": "2023 INSC 737",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year matches index decision_year.",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S19"
+      ],
+      "manifest_decision_year": 2023,
+      "manifest_decision_year_matches_index": true,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Exact neutral citation match 2023 INSC 737 = 2023INSC737 (index title adds 'AND ORS.' and 'DEAD THROUGH LRS.'); low surface title similarity but neutral citation is unique.",
+      "source_authority": "COURT_PORTAL",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "2023_11_348_366",
+        "partitions": [
+          "metadata/tar/year=2023/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Ramathal v. K. Rajamani"
+    },
+    {
+      "best_index": {
+        "citation_year": "2024",
+        "coram": "Coram : SUDHANSHU DHULIA, AHSANUDDIN AMANULLAH",
+        "decision_date": "2024-09-10",
+        "decision_year": 2024,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "2024_9_963_970",
+        "nc_display": "2024INSC764",
+        "partition": "metadata/tar/year=2024/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=2024/metadata.tar"
+        ],
+        "path": "2024_9_963_970",
+        "sc_citation": "[2024] 9 S.C.R. 963",
+        "title": "KHURSHEED & ANR. v. SHAQOOR"
+      },
+      "case_id": "CASE_2024_INSC_KHURSHEED",
+      "citation": "2024 INSC 764",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year matches index decision_year.",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S19"
+      ],
+      "manifest_decision_year": 2024,
+      "manifest_decision_year_matches_index": true,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Exact neutral citation match 2024 INSC 764 = 2024INSC764 and exact parties.",
+      "source_authority": "COURT_PORTAL",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "2024_9_963_970",
+        "partitions": [
+          "metadata/tar/year=2024/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Khursheed v. Shaqoor"
+    },
+    {
+      "best_index": {
+        "citation_year": "2025",
+        "coram": "Coram : PAMIDIGHANTAM SRI NARASIMHA * , JOYMALYA BAGCHI",
+        "decision_date": "2025-05-13",
+        "decision_year": 2025,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "2025_6_240_252",
+        "nc_display": "2025INSC691",
+        "partition": "metadata/tar/year=2025/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=2025/metadata.tar"
+        ],
+        "path": "2025_6_240_252",
+        "sc_citation": "[2025] 6 S.C.R. 240",
+        "title": "VIJAYA BANK & ANR. v. PRASHANT B NARNAWARE"
+      },
+      "case_id": "CASE_2025_INSC_VIJAYA_BANK",
+      "citation": "2025 INSC 691",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year matches index decision_year.",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S27",
+        "IN_CEN_1872_09:S23"
+      ],
+      "manifest_decision_year": 2025,
+      "manifest_decision_year_matches_index": true,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Exact neutral citation match 2025 INSC 691 = 2025INSC691; index adds '& ANR.'.",
+      "source_authority": "COURT_PORTAL",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "2025_6_240_252",
+        "partitions": [
+          "metadata/tar/year=2025/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Vijaya Bank v. Prashant B. Narnaware"
+    },
+    {
+      "best_index": {
+        "citation_year": "1960",
+        "coram": "Coram : S.K. DAS * , K.N. WANCHOO, J.C. SHAH",
+        "decision_date": "1960-01-20",
+        "decision_year": 1960,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "1960_2_793_810",
+        "nc_display": "1960INSC10",
+        "partition": "metadata/tar/year=1960/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=1960/metadata.tar"
+        ],
+        "path": "1960_2_793_810",
+        "sc_citation": "[1960] 2 S.C.R. 793",
+        "title": "M/S. ALOPI PARSHAD & SONS, LTD. v. THE UNION OF INDIA"
+      },
+      "case_id": "CASE_1960_SC_ALOPI_PARSHAD",
+      "citation": "AIR 1960 SC 588",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year matches index decision_year.",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S56"
+      ],
+      "manifest_decision_year": 1960,
+      "manifest_decision_year_matches_index": true,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Exact party match; index adds 'M/S.' and 'THE UNION OF INDIA'.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "1960_2_793_810",
+        "partitions": [
+          "metadata/tar/year=1960/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Alopi Parshad & Sons Ltd. v. Union of India"
+    },
+    {
+      "best_index": {
+        "citation_year": "1999",
+        "coram": "Coram : S. SAGHIR AHMAD * , R.P. SETHI",
+        "decision_date": "1999-08-12",
+        "decision_year": 1999,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "S_1999_1_412_420",
+        "nc_display": "1999INSC326",
+        "partition": "metadata/tar/year=1999/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=1999/metadata.tar"
+        ],
+        "path": "S_1999_1_412_420",
+        "sc_citation": "",
+        "title": "LATA CONSTRUCTION AND ORS. v. DR. RAMESHCHANDRA RAMNIKLAL SHAH AND ANR"
+      },
+      "case_id": "CASE_2000_SC_LATA_CONSTRUCTION",
+      "citation": "AIR 2000 SC 380",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year 2000 differs from index decision_year 1999 (index decision_date 1999-08-12, citation_year 1999).",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S62"
+      ],
+      "manifest_decision_year": 2000,
+      "manifest_decision_year_matches_index": false,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Strong party match; index adds 'AND ORS.' and 'AND ANR'; index decision date 1999-08-12, citation year 2000 (no sc_citation in index row); manifest AIR 2000 SC 380.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "S_1999_1_412_420",
+        "partitions": [
+          "metadata/tar/year=1999/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Lata Construction v. Dr. Rameshchandra Ramniklal Shah"
+    },
+    {
+      "best_index": {
+        "citation_year": "2017",
+        "coram": "Coram : PINAKI CHANDRA GHOSE * , R.F. NARIMAN",
+        "decision_date": "2017-04-11",
+        "decision_year": 2017,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "2017_3_153_213",
+        "nc_display": "2017INSC338",
+        "partition": "metadata/tar/year=2017/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=2017/metadata.tar"
+        ],
+        "path": "2017_3_153_213",
+        "sc_citation": "[2017] 3 S.C.R. 153",
+        "title": "ENERGY WATCHDOG v. CENTRAL ELECTRICITY REGULATORY COMMISSION AND ORS. ETC"
+      },
+      "case_id": "CASE_2017_SC_ENERGY_WATCHDOG",
+      "citation": "(2017) 14 SCC 80",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year matches index decision_year.",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S56",
+        "IN_CEN_1872_09:S32"
+      ],
+      "manifest_decision_year": 2017,
+      "manifest_decision_year_matches_index": true,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Strong exact party match; index adds 'AND ORS. ETC'.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "2017_3_153_213",
+        "partitions": [
+          "metadata/tar/year=2017/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Energy Watchdog v. Central Electricity Regulatory Commission"
+    },
+    {
+      "best_index": {
+        "citation_year": "2024",
+        "coram": "Coram : D.Y. CHANDRACHUD * , J.B. PARDIWALA, MANOJ MISRA",
+        "decision_date": "2024-07-18",
+        "decision_year": 2024,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "2024_7_840_909",
+        "nc_display": "2024INSC532",
+        "partition": "metadata/tar/year=2024/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=2024/metadata.tar"
+        ],
+        "path": "2024_7_840_909",
+        "sc_citation": "[2024] 7 S.C.R. 840",
+        "title": "SBI GENERAL INSURANCE CO. LTD. v. KRISH SPINNING"
+      },
+      "case_id": "CASE_2024_INSC_SBI_GENERAL_INSURANCE",
+      "citation": "2024 INSC 532",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year matches index decision_year.",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S63"
+      ],
+      "manifest_decision_year": 2024,
+      "manifest_decision_year_matches_index": true,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Exact neutral citation and exact party match.",
+      "source_authority": "COURT_PORTAL",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "2024_7_840_909",
+        "partitions": [
+          "metadata/tar/year=2024/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "SBI General Insurance Co. Ltd. v. Krish Spinning"
+    },
+    {
+      "best_index": {
+        "citation_year": "1962",
+        "coram": "Coram : P.B. GAJENDRAGADKAR * , A.K. SARKAR, K.N. WANCHOO, K.C. DAS GUPTA, N. RAJAGOPALA AYYANGAR",
+        "decision_date": "1961-12-05",
+        "decision_year": 1961,
+        "duplicate_rows_same_key": 2,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "S_1962_1_876_913",
+        "nc_display": "1961INSC333",
+        "partition": "metadata/tar/year=1961/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=1961/metadata.tar",
+          "metadata/tar/year=1962/metadata.tar"
+        ],
+        "path": "S_1962_1_876_913",
+        "sc_citation": "",
+        "title": "STATE OF WEST BENGAL v. M/S. B. K. MONDAL AND SONS"
+      },
+      "case_id": "CASE_1962_SC_BK_MONDAL",
+      "citation": "AIR 1962 SC 779",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year 1962 differs from index decision_year 1961 (index decision_date 1961-12-05, citation_year 1962).",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S70"
+      ],
+      "manifest_decision_year": 1962,
+      "manifest_decision_year_matches_index": false,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Exact party match; index decision date 1961-12-05, citation year 1962 (no sc_citation in index row); manifest AIR 1962 SC 779.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "S_1962_1_876_913",
+        "partitions": [
+          "metadata/tar/year=1961/metadata.tar",
+          "metadata/tar/year=1962/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "State of West Bengal v. M/s. B.K. Mondal and Sons"
+    },
+    {
+      "best_index": null,
+      "candidate_index": {
+        "citation_year": "2007",
+        "coram": "Coram : ARIJIT PASAYAT * , LOKESHWAR SINGH PANTA",
+        "decision_date": "2007-11-12",
+        "decision_year": 2007,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "2007_11_1038_1052",
+        "nc_display": "2007INSC1135",
+        "partition": "metadata/tar/year=2007/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=2007/metadata.tar"
+        ],
+        "path": "2007_11_1038_1052",
+        "sc_citation": "[2007] 11 S.C.R. 1038",
+        "title": "FOOD CORPORATION OF INDIA AND ORS. v. VIKAS MAJDOOR KAMDAR SAHKARI MANDLI LTD"
+      },
+      "case_id": "CASE_2007_SC_FCI_MAZDOOR",
+      "citation": "(2007) 13 SCC 544",
+      "confidence": "LOW",
+      "court": "Supreme Court of India",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S70"
+      ],
+      "manifest_decision_year": 2007,
+      "manifest_decision_year_matches_index": true,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "AMBIGUOUS",
+      "metadata_question_flags": [],
+      "rationale": "Single 2007 candidate has appellant Food Corporation of India and matching year, but respondent is 'VIKAS MAJDOOR KAMDAR SAHKARI MANDLI LTD', not 'Mazdoor Shakti Mandali'. Cannot assert identity from title/filename alone; likely manifest-title variant or different case. Verify citation (2007) 13 SCC 544 and parties against primary judgment before linking.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA_OR_OFFICIAL_COURT_PORTAL",
+        "candidate_index_key": "2007_11_1038_1052",
+        "route": "First verify whether (2007) 13 SCC 544 and candidate 2007INSC1135 (key 2007_11_1038_1052) are the same judgment via official Supreme Court portal/citation and judgment text. If confirmed, use AWS candidate with corrected/aliased title; otherwise acquire from Supreme Court of India official judgment portal.",
+        "status": "IDENTITY_REVIEW_REQUIRED",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Food Corporation of India v. Mazdoor Shakti Mandali"
+    },
+    {
+      "best_index": {
+        "citation_year": "2019",
+        "coram": "Coram : R.F. NARIMAN * , VINEET SARAN",
+        "decision_date": "2019-02-27",
+        "decision_year": 2019,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "2019_4_885_898",
+        "nc_display": "2019INSC286",
+        "partition": "metadata/tar/year=2019/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=2019/metadata.tar"
+        ],
+        "path": "2019_4_885_898",
+        "sc_citation": "[2019] 4 S.C.R. 885",
+        "title": "MAHANAGAR TELEPHONE NIGAM LTD. v. TATA COMMUNICATIONS LTD"
+      },
+      "case_id": "CASE_2019_SC_MTNL_TATA",
+      "citation": "(2019) 5 SCC 341",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year matches index decision_year.",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S70"
+      ],
+      "manifest_decision_year": 2019,
+      "manifest_decision_year_matches_index": true,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Strong match with expansion of MTNL to MAHANAGAR TELEPHONE NIGAM LTD.; exact respondent.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "2019_4_885_898",
+        "partitions": [
+          "metadata/tar/year=2019/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "MTNL v. Tata Communications Ltd."
+    },
+    {
+      "best_index": {
+        "citation_year": "1962",
+        "coram": "Coram : P.B. GAJENDRAGADKAR * , K.N. WANCHOO",
+        "decision_date": "1961-03-29",
+        "decision_year": 1961,
+        "duplicate_rows_same_key": 2,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "1962_1_653_661",
+        "nc_display": "1961INSC125",
+        "partition": "metadata/tar/year=1961/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=1961/metadata.tar",
+          "metadata/tar/year=1962/metadata.tar"
+        ],
+        "path": "1962_1_653_661",
+        "sc_citation": "[1962] 1 S.C.R. 653",
+        "title": "M/S. MURLIDHAR CHIRANJILAL v. M/S. HARISHCHANDRA DWARKADAS AND ANOTHER"
+      },
+      "case_id": "CASE_1962_SC_MURLIDHAR_CHIRANJILAL",
+      "citation": "AIR 1962 SC 366",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year 1962 differs from index decision_year 1961 (index decision_date 1961-03-29, citation_year 1962).",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S73"
+      ],
+      "manifest_decision_year": 1962,
+      "manifest_decision_year_matches_index": false,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Exact party match; index decision date 1961-03-29, citation year 1962.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "1962_1_653_661",
+        "partitions": [
+          "metadata/tar/year=1961/metadata.tar",
+          "metadata/tar/year=1962/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Murlidhar Chiranjilal v. Harishchandra Dwarkadas"
+    },
+    {
+      "best_index": {
+        "citation_year": "1964",
+        "coram": "Coram : BHUVNESHWAR PRASAD SINHA * , P.B. GAJENDRAGADKAR, K.N. WANCHOO, K.C. DAS GUPTA, J.C. SHAH",
+        "decision_date": "1963-01-15",
+        "decision_year": 1963,
+        "duplicate_rows_same_key": 2,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "1964_1_515_534",
+        "nc_display": "1963INSC1",
+        "partition": "metadata/tar/year=1963/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=1963/metadata.tar",
+          "metadata/tar/year=1964/metadata.tar"
+        ],
+        "path": "1964_1_515_534",
+        "sc_citation": "[1964] 1 S.C.R. 515",
+        "title": "FATEH CHAND v. BALKLSHAN DAS"
+      },
+      "case_id": "CASE_1963_SC_FATEH_CHAND",
+      "citation": "AIR 1963 SC 1405",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year matches index decision_year.",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S74"
+      ],
+      "manifest_decision_year": 1963,
+      "manifest_decision_year_matches_index": true,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Exact party match modulo index OCR typo 'BALKLSHAN' for BALKISHAN; index decision date 1963-01-15, citation year 1964.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "1964_1_515_534",
+        "partitions": [
+          "metadata/tar/year=1963/metadata.tar",
+          "metadata/tar/year=1964/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Fateh Chand v. Balkishan Dass"
+    },
+    {
+      "best_index": {
+        "citation_year": "2000",
+        "coram": "Coram : S. RAJENDRA BABU * , R.C. LAHOTI",
+        "decision_date": "2000-05-12",
+        "decision_year": 2000,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "S_2000_1_447_455",
+        "nc_display": "2000INSC331",
+        "partition": "metadata/tar/year=2000/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=2000/metadata.tar"
+        ],
+        "path": "S_2000_1_447_455",
+        "sc_citation": "",
+        "title": "GHAZIABAD DEVELOPMENT AUTHORITY ETC. ETC. v. UNION OF INDIA AND ANR"
+      },
+      "case_id": "CASE_2000_SC_GHAZIABAD_DEVELOPMENT",
+      "citation": "AIR 2000 SC 2003",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year matches index decision_year.",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S74"
+      ],
+      "manifest_decision_year": 2000,
+      "manifest_decision_year_matches_index": true,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Strong party match; index adds 'ETC. ETC.' and 'AND ANR'; no sc_citation in index row.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "S_2000_1_447_455",
+        "partitions": [
+          "metadata/tar/year=2000/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Ghaziabad Development Authority v. Union of India"
+    },
+    {
+      "best_index": null,
+      "candidates_searched": 0,
+      "case_id": "CASE_2017_SC_VEDANTA_EMIRATES",
+      "citation": "(2017) 13 SCC 243",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S73",
+        "IN_CEN_1872_09:S7"
+      ],
+      "manifest_decision_year": 2017,
+      "manifest_decision_year_matches_index": null,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "NOT_IN_AWS",
+      "metadata_question_flags": [],
+      "rationale": "No row in the 43,620-row AWS index contains 'Emirates' (any year) and none of the nine Vedanta rows is this case; 2017 AWS partition is present, so non-match is not a whole-year coverage gap. Could be absent from dataset or under a materially different title; no reliable match.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "OFFICIAL_COURT_PORTAL",
+        "route": "Verify case identity and citation (2017) 13 SCC 243 on the Supreme Court of India official judgment portal; re-check AWS metadata for alternative party/title variants. If official portal unavailable, use an authorised archival reproduction with licence check.",
+        "status": "PENDING_PRIMARY_SOURCE_FREEZE",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Vedanta Ltd. v. Emirates Trading Agency LLC"
+    },
+    {
+      "best_index": {
+        "citation_year": "2022",
+        "coram": "Coram : SURYA KANT * , BELA M. TRIVEDI",
+        "decision_date": "2022-12-14",
+        "decision_year": 2022,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "2022_18_65_84",
+        "nc_display": "2022INSC1279",
+        "partition": "metadata/tar/year=2022/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=2022/metadata.tar"
+        ],
+        "path": "2022_18_65_84",
+        "sc_citation": "[2022] 18 S.C.R. 65",
+        "title": "DESH RAJ & ORS. v. ROHTASH SINGH"
+      },
+      "case_id": "CASE_2023_SC_DESH_RAJ",
+      "citation": "(2023) 3 SCC 714",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year 2023 differs from index decision_year 2022 (index decision_date 2022-12-14, citation_year 2022).",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S74"
+      ],
+      "manifest_decision_year": 2023,
+      "manifest_decision_year_matches_index": false,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Strong party match; index adds '& ORS.'; index decision date 2022-12-14, citation year 2022; manifest SCC citation year 2023.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "2022_18_65_84",
+        "partitions": [
+          "metadata/tar/year=2022/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Desh Raj v. Rohtash Singh"
+    },
+    {
+      "best_index": {
+        "citation_year": "2025",
+        "coram": "Coram : BHUSHAN RAMKRISHNA GAVAI * , SARASA VENKATANARAYANA BHATTI",
+        "decision_date": "2025-02-02",
+        "decision_year": 2025,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "2025_2_343_362",
+        "nc_display": "2025INSC143",
+        "partition": "metadata/tar/year=2025/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=2025/metadata.tar"
+        ],
+        "path": "2025_2_343_362",
+        "sc_citation": "[2025] 2 S.C.R. 343",
+        "title": "GODREJ PROJECTS DEVELOPMENT LIMITED v. ANIL KARLEKAR & ORS"
+      },
+      "case_id": "CASE_2025_INSC_GODREJ_PROJECTS",
+      "citation": "2025 INSC 143",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year matches index decision_year.",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S74"
+      ],
+      "manifest_decision_year": 2025,
+      "manifest_decision_year_matches_index": true,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Strong party match; index expands Limited to LIMITED and adds '& ORS.'; exact neutral citation 2025 INSC 143 = 2025INSC143.",
+      "source_authority": "COURT_PORTAL",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "2025_2_343_362",
+        "partitions": [
+          "metadata/tar/year=2025/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Godrej Projects Development Ltd. v. Anil Karlekar"
+    },
+    {
+      "best_index": {
+        "citation_year": "2025",
+        "coram": "Coram : J.B. PARDIWALA * , R MAHADEVAN",
+        "decision_date": "2025-05-01",
+        "decision_year": 2025,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "2025_6_22_63",
+        "nc_display": "2025INSC617",
+        "partition": "metadata/tar/year=2025/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=2025/metadata.tar"
+        ],
+        "path": "2025_6_22_63",
+        "sc_citation": "[2025] 6 S.C.R. 22",
+        "title": "K.R. SURESH v. R. POORNIMA & ORS"
+      },
+      "case_id": "CASE_2025_INSC_KR_SURESH",
+      "citation": "2025 INSC 617",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year matches index decision_year.",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S74"
+      ],
+      "manifest_decision_year": 2025,
+      "manifest_decision_year_matches_index": true,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Strong party match; index adds '& ORS.'; exact neutral citation 2025 INSC 617 = 2025INSC617.",
+      "source_authority": "COURT_PORTAL",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "2025_6_22_63",
+        "partitions": [
+          "metadata/tar/year=2025/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "K.R. Suresh v. R. Poornima"
+    },
+    {
+      "best_index": {
+        "citation_year": "1970",
+        "coram": "Coram : J.C. SHAH * , V. RAMASWAMI, A.N. GROVER",
+        "decision_date": "1969-08-19",
+        "decision_year": 1969,
+        "duplicate_rows_same_key": 2,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "1970_1_928_935",
+        "nc_display": "1969INSC189",
+        "partition": "metadata/tar/year=1969/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=1969/metadata.tar",
+          "metadata/tar/year=1970/metadata.tar"
+        ],
+        "path": "1970_1_928_935",
+        "sc_citation": "[1970] 1 S.C.R. 928",
+        "title": "MAULA BUX v. UNION OF INDIA"
+      },
+      "case_id": "CASE_1969_SC_MAULA_BUX",
+      "citation": "(1969) 2 SCC 554",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year matches index decision_year.",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S74"
+      ],
+      "manifest_decision_year": 1969,
+      "manifest_decision_year_matches_index": true,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Exact party match; index decision date 1969-08-19, citation year 1970.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "1970_1_928_935",
+        "partitions": [
+          "metadata/tar/year=1969/metadata.tar",
+          "metadata/tar/year=1970/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Maula Bux v. Union of India"
+    },
+    {
+      "best_index": {
+        "citation_year": "1970",
+        "coram": "Coram : J.M. SHELAT * , C.A. VAIDYIALINGAM, I.D. DUA",
+        "decision_date": "1969-10-28",
+        "decision_year": 1969,
+        "duplicate_rows_same_key": 2,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "1970_3_127_146",
+        "nc_display": "1969INSC309",
+        "partition": "metadata/tar/year=1969/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=1969/metadata.tar",
+          "metadata/tar/year=1970/metadata.tar"
+        ],
+        "path": "1970_3_127_146",
+        "sc_citation": "[1970] 3 S.C.R. 127",
+        "title": "SHREE HANUMAN COTI'ON MILLS & ORS. v. TATA AIR-CRAFT LTD"
+      },
+      "case_id": "CASE_1969_SC_HANUMAN_COTTON",
+      "citation": "(1969) 3 SCC 522",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year matches index decision_year.",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S74"
+      ],
+      "manifest_decision_year": 1969,
+      "manifest_decision_year_matches_index": true,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Strong match; index OCR typo 'COTI'ON' for COTTON and punctuation variant 'TATA AIR-CRAFT'; index decision date 1969-10-28, citation year 1970.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "1970_3_127_146",
+        "partitions": [
+          "metadata/tar/year=1969/metadata.tar",
+          "metadata/tar/year=1970/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Shree Hanuman Cotton Mills v. Tata Air Craft Ltd."
+    },
+    {
+      "best_index": {
+        "citation_year": "2015",
+        "coram": "Coram : RANJAN GOGOI * , R.F. NARIMAN",
+        "decision_date": "2015-01-09",
+        "decision_year": 2015,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "2015_1_627_666",
+        "nc_display": "2015INSC22",
+        "partition": "metadata/tar/year=2015/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=2015/metadata.tar"
+        ],
+        "path": "2015_1_627_666",
+        "sc_citation": "[2015] 1 S.C.R. 627",
+        "title": "M/S. KAILASH NATH ASSOCIATES v. DELHI DEVELOPMENT AUTHORITY & ANR"
+      },
+      "case_id": "CASE_2015_SC_KAILASH_NATH",
+      "citation": "(2015) 4 SCC 136",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year matches index decision_year.",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S74"
+      ],
+      "manifest_decision_year": 2015,
+      "manifest_decision_year_matches_index": true,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Strong party match; index adds 'M/S.' and '& ANR'.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "2015_1_627_666",
+        "partitions": [
+          "metadata/tar/year=2015/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Kailash Nath Associates v. Delhi Development Authority"
+    },
+    {
+      "best_index": {
+        "citation_year": "2003",
+        "coram": "Coram : M.B. SHAH * , ARUN KUMAR",
+        "decision_date": "2003-04-17",
+        "decision_year": 2003,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "2003_3_691_741",
+        "nc_display": "2003INSC241",
+        "partition": "metadata/tar/year=2003/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=2003/metadata.tar"
+        ],
+        "path": "2003_3_691_741",
+        "sc_citation": "[2003] 3 S.C.R. 691",
+        "title": "OIL & NATURAL GAS CORPORATION LTD. v. SAW PIPES LTD"
+      },
+      "case_id": "CASE_2003_SC_ONGC_SAW_PIPES",
+      "citation": "(2003) 5 SCC 705",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year matches index decision_year.",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S74"
+      ],
+      "manifest_decision_year": 2003,
+      "manifest_decision_year_matches_index": true,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Strong party match with ONGC expanded to OIL & NATURAL GAS CORPORATION LTD.; exact respondent.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "2003_3_691_741",
+        "partitions": [
+          "metadata/tar/year=2003/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "ONGC v. Saw Pipes Ltd."
+    },
+    {
+      "best_index": {
+        "citation_year": "2012",
+        "coram": "Coram : K.S. RADHAKRISHNAN * , DIPAK MISRA",
+        "decision_date": "2012-10-18",
+        "decision_year": 2012,
+        "duplicate_rows_same_key": 1,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "2012_9_662_674",
+        "nc_display": "2012INSC480",
+        "partition": "metadata/tar/year=2012/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=2012/metadata.tar"
+        ],
+        "path": "2012_9_662_674",
+        "sc_citation": "[2012] 9 S.C.R. 662",
+        "title": "SATISH BATRA v. SUDHIR RAWAL"
+      },
+      "case_id": "CASE_2013_SC_SATISH_BATRA",
+      "citation": "(2013) 1 SCC 345",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year 2013 differs from index decision_year 2012 (index decision_date 2012-10-18, citation_year 2012).",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S74"
+      ],
+      "manifest_decision_year": 2013,
+      "manifest_decision_year_matches_index": false,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [],
+      "rationale": "Exact party match; index decision date 2012-10-18, citation year 2012; manifest SCC citation year 2013.",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "2012_9_662_674",
+        "partitions": [
+          "metadata/tar/year=2012/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Satish Batra v. Sudhir Rawal"
+    },
+    {
+      "best_index": {
+        "citation_year": "1954",
+        "coram": "Coram : BIJAN KUMAR MUKHERJEA * , VIVIAN BOSE, NATWARLAL HARILAL BHAGWATI",
+        "decision_date": "1953-11-16",
+        "decision_year": 1953,
+        "duplicate_rows_same_key": 2,
+        "duplicates_content_identical_except_scraped_at_and_partition": true,
+        "key": "1954_1_310_329",
+        "nc_display": "1953INSC71",
+        "partition": "metadata/tar/year=1953/metadata.tar",
+        "partitions": [
+          "metadata/tar/year=1953/metadata.tar",
+          "metadata/tar/year=1954/metadata.tar"
+        ],
+        "path": "1954_1_310_329",
+        "sc_citation": "[1954] 1 S.C.R. 310",
+        "title": "SATYABRATA GROSE v. MUGNEERAM BANGUR & CO., AND ANOTHER"
+      },
+      "case_id": "CASE_1954_SC_SATYABRATA_GHOSE",
+      "citation": "AIR 1954 SC 44",
+      "confidence": "HIGH",
+      "court": "Supreme Court of India",
+      "decision_year_note": "Manifest decision_year 1954 differs from index decision_year 1953 (index decision_date 1953-11-16, citation_year 1954).",
+      "linked_provisions": [
+        "IN_CEN_1872_09:S56"
+      ],
+      "manifest_decision_year": 1954,
+      "manifest_decision_year_matches_index": false,
+      "manifest_review_state": "UNREVIEWED",
+      "match_status": "MATCHED",
+      "metadata_question_flags": [
+        "SATYABRATA_GHOSE_DATE"
+      ],
+      "rationale": "Strong party match; index OCR typo 'GROSE' for GHOSE; index decision date 1953-11-16, citation year 1954. Index supports 1953 decision date (see metadata flag).",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_plan": {
+        "authority": "AWS_OPEN_DATA",
+        "index_key": "1954_1_310_329",
+        "partitions": [
+          "metadata/tar/year=1953/metadata.tar",
+          "metadata/tar/year=1954/metadata.tar"
+        ],
+        "route": "Retrieve candidate object referenced by index key/path from the recorded AWS metadata partition; verify hash, PDF structure and complete coram.",
+        "status": "INDEX_MATCH_PENDING_ACQUISITION",
+        "url": null,
+        "url_status": "NOT_RESOLVED_IN_THIS_TASK"
+      },
+      "title": "Satyabrata Ghose v. Mugneeram Bangur & Co."
+    }
+  ],
+  "counts": {
+    "AMBIGUOUS": 1,
+    "MATCHED": 36,
+    "NON_SC": 12,
+    "NOT_IN_AWS": 1,
+    "manifest_decision_year_differs_from_index": 12,
+    "matched_sc": 36,
+    "non_sc_total": 12,
+    "sc_total": 38,
+    "total": 50
+  },
+  "generated_utc": "2026-12-27T13:47:00Z",
+  "inputs": {
+    "aws_index_duplicate_note": "5,181 keys occur in two annual partitions; duplicate rows are identical except scraped_at and partition (0 content conflicts found).",
+    "aws_index_duplicate_rows_same_key": 5181,
+    "aws_index_path": "/data/home/.lexgraph-evidence/phase5b/aws_sc_index.json",
+    "aws_index_rows": 43620,
+    "aws_index_scan_utc": "2026-12-27T12:45:47Z",
+    "aws_index_unique_keys": 38439,
+    "aws_index_years": [
+      1950,
+      1951,
+      1952,
+      1953,
+      1954,
+      1955,
+      1956,
+      1957,
+      1958,
+      1959,
+      1960,
+      1961,
+      1962,
+      1963,
+      1964,
+      1965,
+      1966,
+      1967,
+      1968,
+      1969,
+      1970,
+      1971,
+      1972,
+      1973,
+      1974,
+      1975,
+      1976,
+      1977,
+      1978,
+      1979,
+      1980,
+      1981,
+      1982,
+      1983,
+      1984,
+      1985,
+      1986,
+      1987,
+      1988,
+      1989,
+      1990,
+      1991,
+      1992,
+      1993,
+      1994,
+      1995,
+      1996,
+      1997,
+      1998,
+      1999,
+      2000,
+      2001,
+      2002,
+      2003,
+      2004,
+      2005,
+      2006,
+      2007,
+      2008,
+      2009,
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "manifest_count": 50,
+    "manifest_path": "/data/home/lexgraph-india/pipelines/seed/manifests/ica_50_cases.json"
+  },
+  "ledger_version": "1.0",
+  "metadata_questions": {
+    "bhagwandas_kedia_date": {
+      "case_id": "CASE_1966_SC_BHAGWANDAS_KEDIA",
+      "finding": "Index metadata supports a decision date of 30 August 1965 (reported in 1966). Manifest decision_year 1966 is the citation/report year. Confirm against the judgment itself before correcting.",
+      "index_citation_year": 1966,
+      "index_decision_date": "1965-08-30",
+      "index_decision_year": 1965,
+      "index_key": "1966_1_656_682",
+      "index_nc_display": "1965INSC170",
+      "index_sc_citation": "[1966] 1 S.C.R. 656",
+      "manifest_citation": "AIR 1966 SC 543",
+      "manifest_decision_year": 1966,
+      "status": "FLAGGED_FOR_REVIEW"
+    },
+    "hakam_singh_v_gammon_spelling": {
+      "brief_reference": "Hakam Singh v. Gammon",
+      "case_id": "CASE_1971_SC_HUKUM_SINGH",
+      "finding": "AWS index title supports 'HAKAM SINGH', not 'Hukum Singh'. Treat manifest title as a suspected misspelling pending judgment check; preserve alias/redirect if corrected.",
+      "index_key": "1971_3_314_318",
+      "index_nc_display": "1971INSC8",
+      "index_title": "HAKAM SINGH v. M/S. GAMMON (INDIA) LTD",
+      "manifest_title": "Hukum Singh v. Gammon (India) Ltd.",
+      "status": "FLAGGED_FOR_REVIEW"
+    },
+    "rajlukhy_section_25_link": {
+      "case_id": "CASE_1900_CAL_RAJLUKHY_DABEE",
+      "finding": "Manifest links Section 11 and Section 2 only; no Section 25 link is present. Whether the judgment supports a Section 25 connection is unresolved in this task and must be checked against the primary judgment with reviewer evidence before adding any edge.",
+      "judgment_text_reviewed": false,
+      "manifest_linked_provisions": [
+        "IN_CEN_1872_09:S11",
+        "IN_CEN_1872_09:S2"
+      ],
+      "s25_present_in_manifest": false,
+      "status": "UNRESOLVED_REQUIRES_JUDGMENT_CHECK"
+    },
+    "satyabrata_ghose_date": {
+      "case_id": "CASE_1954_SC_SATYABRATA_GHOSE",
+      "finding": "Index metadata supports a decision date of 16 November 1953 (reported in 1954). Manifest decision_year 1954 is the citation/report year, not the index decision year. Confirm against the judgment itself before correcting.",
+      "index_citation_year": 1954,
+      "index_decision_date": "1953-11-16",
+      "index_decision_year": 1953,
+      "index_key": "1954_1_310_329",
+      "index_nc_display": "1953INSC71",
+      "index_sc_citation": "[1954] 1 S.C.R. 310",
+      "manifest_citation": "AIR 1954 SC 44",
+      "manifest_decision_year": 1954,
+      "status": "FLAGGED_FOR_REVIEW"
+    }
+  },
+  "methodology": {
+    "conservatism": "Legacy reports (AIR/SCC/IA) and AWS sc_citation (SCR) are different reporter series and were not treated as exact citation equality. Ambiguous party/title differences were not promoted to MATCHED.",
+    "duplicate_handling": "All rows sharing a matched key were grouped; partitions and duplicate count recorded.",
+    "matching": "Python stdlib normalization of party names (casefold, punctuation/whitespace normalization, OCR/abbreviation-aware review); decision-year window +/-1 year; exact neutral-citation lookups; full-index keyword searches for unmatched titles; manual conservative adjudication.",
+    "no_fabrication": "No judgment text, citation, bench or URL was invented. URL fields are null with NOT_RESOLVED_IN_THIS_TASK."
+  },
+  "task": "Phase 5B.1 ICA-50 case-to-AWS-index matching ledger (research/data analysis only; no repository edits; no legal review sign-off)",
+  "unresolved_identities": [
+    {
+      "case_id": "CASE_2007_SC_FCI_MAZDOOR",
+      "issue": "Candidate 2007_11_1038_1052 is FCI v Vikas Majdoor Kamdar Sahkari Mandli Ltd, not 'Mazdoor Shakti Mandali'; identity against (2007) 13 SCC 544 unverified.",
+      "status": "AMBIGUOUS"
+    },
+    {
+      "case_id": "CASE_2017_SC_VEDANTA_EMIRATES",
+      "issue": "No Emirates/Vedanta matching row in AWS index; official source/identity verification required.",
+      "status": "NOT_IN_AWS"
+    },
+    {
+      "case_id": "CASE_1900_CAL_RAJLUKHY_DABEE",
+      "issue": "Section 25 link question unresolved; primary judgment review required.",
+      "status": "NON_SC"
+    },
+    {
+      "case_id": "12 non-SC cases",
+      "issue": "Manifest identities/dates not independently verified in this task; acquisition sources pending freeze.",
+      "status": "NON_SC"
+    }
+  ]
+}

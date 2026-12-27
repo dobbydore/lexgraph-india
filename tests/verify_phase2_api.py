@@ -29,7 +29,7 @@ def req(path: str, method: str = "GET") -> tuple[int, dict]:
 
 def d1_rows(sql: str) -> list[dict]:
     result = subprocess.run(
-        ["npx", "wrangler", "d1", "execute", "lexgraph-index", "--local", "--command", sql],
+        ["node_modules/.bin/wrangler", "d1", "execute", "lexgraph-index", "--local", "--command", sql],
         cwd=ROOT, capture_output=True, text=True,
     )
     if result.returncode != 0:

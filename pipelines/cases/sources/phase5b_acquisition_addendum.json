@@ -1,0 +1,1691 @@
+{
+  "as_of_utc": "2026-12-27",
+  "baseline_ledger_sha256": "510b286e30d09c057d90d22e60b31fe6eccb86e0d10e31543098ead1bf886047",
+  "cases": [
+    {
+      "blocked_on": "Court judgment and reporter landing pages did not supply the exact historic volume/pages in this pass. Catalog candidates are Harvard/Google digitizations with series-level dates; no exact edition/page match with clear scan reuse conditions was frozen.",
+      "case_id": "CASE_1880_ALL_DURGA_PRASAD",
+      "court": "Allahabad High Court",
+      "failure_class": "EXACT_REPORT_NOT_FROZEN",
+      "manifest_citation": "(1880) ILR 3 All 221",
+      "manifest_title": "Durga Prasad v. Baldeo",
+      "next_action": "Locate an openly reusable ILR Allahabad volume III, p. 221 onward, and verify parties and decision heading against page images.",
+      "review_state": "UNREVIEWED",
+      "sources_checked": [
+        "https://www.allahabadhighcourt.in/jo.htm",
+        "https://elegalix.allahabadhighcourt.in/elegalix/StartWebSearch.do",
+        "https://archive.org/details/indianlawreport00courgoog",
+        "https://archive.org/details/indianlawreport01courgoog",
+        "https://archive.org/details/indianlawreport02courgoog",
+        "https://archive.org/details/indianlawreport03courgoog"
+      ],
+      "status": "PENDING_PRIMARY_SOURCE"
+    },
+    {
+      "blocked_on": "Madras portal failed TLS verification; central judiciary lookup is CAPTCHA-gated. Archive series records did not establish the targeted volume, complete pages and scan reuse status.",
+      "case_id": "CASE_1882_MAD_CHINNAYA",
+      "court": "Madras High Court",
+      "failure_class": "EXACT_REPORT_NOT_FROZEN",
+      "manifest_citation": "(1882) ILR 4 Mad 137",
+      "manifest_title": "Chinnaya v. Venkataramaya",
+      "next_action": "Obtain a permitted facsimile of ILR Madras volume IV, p. 137 onward; reconcile party spelling and report/decision year from the heading.",
+      "review_state": "UNREVIEWED",
+      "sources_checked": [
+        "https://www.mhc.tn.gov.in/",
+        "https://judgments.ecourts.gov.in/pdfsearch/",
+        "https://archive.org/details/indianlawreport00unkngoog",
+        "https://archive.org/details/indianlawreport01unkngoog"
+      ],
+      "status": "PENDING_PRIMARY_SOURCE"
+    },
+    {
+      "blocked_on": "Calcutta portal timed out. Archive catalog exposed volumes 10–11 and 16 in the date window, not volume XIV; HathiTrust catalog returned HTTP 403.",
+      "case_id": "CASE_1886_CAL_KEDAR_NATH",
+      "court": "Calcutta High Court",
+      "failure_class": "EXACT_REPORT_NOT_LOCATED",
+      "manifest_citation": "(1886) ILR 14 Cal 64",
+      "manifest_title": "Kedar Nath Bhattacharji v. Gorie Mohamed",
+      "next_action": "Get a permitted ILR Calcutta volume XIV facsimile, p. 64 and continuation.",
+      "review_state": "UNREVIEWED",
+      "sources_checked": [
+        "https://www.calcuttahighcourt.gov.in/",
+        "https://judgments.ecourts.gov.in/pdfsearch/",
+        "https://archive.org/",
+        "https://catalog.hathitrust.org/"
+      ],
+      "status": "PENDING_PRIMARY_SOURCE"
+    },
+    {
+      "blocked_on": "Calcutta portal timed out; the DLI item is volume 5, not 4 CWN 488. No source supports a Section 25 cross-link here; none is proposed by this acquisition addendum.",
+      "case_id": "CASE_1900_CAL_RAJLUKHY_DABEE",
+      "court": "Calcutta High Court",
+      "failure_class": "EXACT_REPORT_NOT_LOCATED",
+      "manifest_citation": "(1900) 4 CWN 488",
+      "manifest_title": "Rajlukhy Dabee v. Bhootnath Mookerjee",
+      "next_action": "Obtain CWN volume 4, pp. 488 onward; establish actual date, title, disposition and any Section 25 discussion from judicial text.",
+      "review_state": "UNREVIEWED",
+      "sources_checked": [
+        "https://www.calcuttahighcourt.gov.in/",
+        "https://judgments.ecourts.gov.in/pdfsearch/",
+        "https://archive.org/details/in.ernet.dli.2015.20938"
+      ],
+      "status": "PENDING_PRIMARY_SOURCE"
+    },
+    {
+      "case_id": "CASE_1903_PC_MOHORI_BIBEE",
+      "court": "Privy Council",
+      "document_sha256": "034ee37b92e4b6f1da5242372745300f44b8bb05df71b2d5dd361fcd7b1351df",
+      "manifest_citation": "(1903) 30 IA 114",
+      "manifest_title": "Mohori Bibee v. Dharmodas Ghose",
+      "review_state": "PREEXISTING_PHASE5A_REVIEW",
+      "source_authority": "HISTORIC_ARCHIVE",
+      "status": "PREEXISTING_PHASE5A_SOURCE"
+    },
+    {
+      "archive_authority": "HISTORIC_ARCHIVE",
+      "case_id": "CASE_1913_ALL_LALMAN_SHUKLA",
+      "court": "Allahabad High Court",
+      "document_bundle_sha256": "cbac88fe112702e0d02130e91e64088a95a5a6a49ac8726a952b770b9727a354",
+      "extraction_version": {
+        "model": "tessdata_fast eng, local machine extraction",
+        "tool": "Tesseract 5.5.4 via tesserocr 2.13.0",
+        "uncertainty": "Uncorrected page OCR. Verify against original image before using citations, dates, coram, quoted text or paragraph boundaries."
+      },
+      "leaf_range": [
+        492,
+        496
+      ],
+      "manifest_citation": "(1913) ILR 40 All 313",
+      "manifest_title": "Lalman Shukla v. Gauri Datt",
+      "page_count": 5,
+      "reported_pages": [
+        489,
+        493
+      ],
+      "review_state": "UNREVIEWED",
+      "rights_basis": "Public-domain 1913 report facsimile; only targeted pages retained privately; no later editorial matter or OCR published.",
+      "scan_provenance": "Digital Library of India scan hosted by Internet Archive (not the deciding court)",
+      "source_notes": "Parties match; report is not the manifest citation ILR 40 All 313. The first page carries 13 March and 17 April 1913 and Banerji J.; distinguish hearing from decision before recording a date. Last page contains the disposition. Retain the stable case ID.",
+      "source_report": "Allahabad Law Journal Reports, vol. 11, pp. 489–493 (1913)",
+      "source_url": "https://archive.org/details/dli.calcutta.06751",
+      "status": "ACQUIRED_SCAN_AWAITING_REVIEW",
+      "text_sha256": "be196bd0bd483ac453cc48ce71a093b68de061a2edde5c04e82545a9e7acccb8"
+    },
+    {
+      "archive_authority": "HISTORIC_ARCHIVE",
+      "case_id": "CASE_1914_ALL_ABDUL_AZIZ",
+      "court": "Allahabad High Court",
+      "document_bundle_sha256": "e5dcb108a21ed7e4f2350187d1179d5276576550ca6f473c0f6325f2ab690611",
+      "extraction_version": {
+        "model": "tessdata_fast eng, local machine extraction",
+        "tool": "Tesseract 5.5.4 via tesserocr 2.13.0",
+        "uncertainty": "Uncorrected page OCR. Verify against original image before using citations, dates, coram, quoted text or paragraph boundaries."
+      },
+      "leaf_range": [
+        365,
+        369
+      ],
+      "manifest_citation": "AIR 1914 All 22",
+      "manifest_title": "Abdul Aziz v. Masum Ali",
+      "page_count": 5,
+      "reported_pages": [
+        351,
+        355
+      ],
+      "review_state": "UNREVIEWED",
+      "rights_basis": "Public-domain 1914 report facsimile; only targeted pages retained privately; no later editorial matter or OCR published.",
+      "scan_provenance": "Digital Library of India scan hosted by Internet Archive (not the deciding court)",
+      "source_notes": "Parties match exactly; this scan does not independently establish the parallel AIR 1914 All 22. Printed header 11 March 1914; Richards C.J. and Banerji J. The appeal disposition precedes unrelated material on p. 355.",
+      "source_report": "Allahabad Law Journal Reports, vol. 12, pp. 351–355 (1914)",
+      "source_url": "https://archive.org/details/dli.calcutta.06752",
+      "status": "ACQUIRED_SCAN_AWAITING_REVIEW",
+      "text_sha256": "3882237e43fc0d62e45dbd740800ff3e3311234919e62763b3176a1e35dc4715"
+    },
+    {
+      "blocked_on": "Madras portal failed TLS verification; judiciary lookup is CAPTCHA-gated. DLI's Madras volume is catalogued generically and has badly garbled OCR, so page-number collisions did not establish the case. AIR 1918 Madras was not evidence for the requested case.",
+      "case_id": "CASE_1917_MAD_RAGHAVA_CHARIAR",
+      "court": "Madras High Court",
+      "failure_class": "EXACT_REPORT_NOT_LOCATED",
+      "manifest_citation": "(1917) 40 Mad 308",
+      "manifest_title": "Raghava Chariar v. Srinivasa",
+      "next_action": "Locate ILR Madras volume XL, p. 308 and continuation, or an independently linked open parallel report; identify the judgment and bench visually.",
+      "review_state": "UNREVIEWED",
+      "sources_checked": [
+        "https://www.mhc.tn.gov.in/",
+        "https://judgments.ecourts.gov.in/pdfsearch/",
+        "https://archive.org/details/in.ernet.dli.2015.548337",
+        "https://archive.org/details/dli.ernet.469868"
+      ],
+      "status": "PENDING_PRIMARY_SOURCE"
+    },
+    {
+      "archive_authority": "HISTORIC_ARCHIVE",
+      "case_id": "CASE_1918_MAD_CHIKKAM_AMMIRAJU",
+      "court": "Madras High Court",
+      "document_bundle_sha256": "851f581e24655feec6a04aba254045f11cba5d9f9d495e6a781689ada0a8ef7f",
+      "extraction_version": {
+        "model": "tessdata_fast eng, local machine extraction",
+        "tool": "Tesseract 5.5.4 via tesserocr 2.13.0",
+        "uncertainty": "Uncorrected page OCR. Verify against original image before using citations, dates, coram, quoted text or paragraph boundaries."
+      },
+      "leaf_range": [
+        497,
+        499
+      ],
+      "manifest_citation": "ILR (1918) 41 Mad 33",
+      "manifest_title": "Chikkam Ammiraju v. Chikkam Seshamma",
+      "page_count": 3,
+      "reported_pages": [
+        414,
+        416
+      ],
+      "review_state": "UNREVIEWED",
+      "rights_basis": "Public-domain 1918 report facsimile; only targeted pages retained privately; no later editorial matter or OCR published.",
+      "scan_provenance": "Digital Library of India scan hosted by Internet Archive (not the deciding court)",
+      "source_notes": "Special Bench and parties match. First page states decision 23 February 1917 in Letters Patent Appeal 121 of 1916; 1918 is the reporter year. The scan does not itself establish the parallel ILR citation. Beginning and final pages also include adjacent decisions.",
+      "source_report": "AIR 1918 Mad 414–416",
+      "source_url": "https://archive.org/details/dli.ernet.469868",
+      "status": "ACQUIRED_SCAN_AWAITING_REVIEW",
+      "text_sha256": "e5bdcb16a28fcc3c4f2274c3253498ea6e539765da5efdfa6a0bece3716d98a9"
+    },
+    {
+      "blocked_on": "BAILII served an anti-bot interstitial. Official UK catalog/portal and the bounded public archive catalog searches supplied no exact historic report. Archived AIR 1924 entries were for other court sections.",
+      "case_id": "CASE_1924_PC_RAGHUNATH_PRASAD",
+      "court": "Privy Council",
+      "failure_class": "ACCESS_AND_EXACT_REPORT_GAP",
+      "manifest_citation": "AIR 1924 PC 60",
+      "manifest_title": "Raghunath Prasad Sahu v. Sarju Prasad Sahu",
+      "next_action": "Obtain AIR 1924 PC 60 or a corroborated, permitted Indian Appeals facsimile from a law library; verify the parties, dates and appeal disposition.",
+      "review_state": "UNREVIEWED",
+      "sources_checked": [
+        "https://jcpc.uk/",
+        "https://www.bailii.org/uk/cases/UKPC/1923/",
+        "https://www.bailii.org/uk/cases/UKPC/1924/",
+        "https://discovery.nationalarchives.gov.uk/",
+        "https://archive.org/"
+      ],
+      "status": "PENDING_PRIMARY_SOURCE"
+    },
+    {
+      "archive_authority": "HISTORIC_ARCHIVE",
+      "case_id": "CASE_1925_ALL_HARBHAJAN_LAL",
+      "court": "Allahabad High Court",
+      "document_bundle_sha256": "65b0f4cdb56a3b2e6df9daa81996925a31736c598828b2a0ff21dd43afdbc074",
+      "extraction_version": {
+        "model": "tessdata_fast eng, local machine extraction",
+        "tool": "Tesseract 5.5.4 via tesserocr 2.13.0",
+        "uncertainty": "Uncorrected page OCR. Verify against original image before using citations, dates, coram, quoted text or paragraph boundaries."
+      },
+      "leaf_range": [
+        605,
+        605
+      ],
+      "manifest_citation": "AIR 1925 All 539",
+      "manifest_title": "Har Bhajan Lal v. Har Charan Lal",
+      "page_count": 1,
+      "reported_pages": [
+        539,
+        539
+      ],
+      "review_state": "UNREVIEWED",
+      "rights_basis": "Public-domain 1925 report facsimile; only the target page retained privately; no later editorial matter or OCR published.",
+      "scan_provenance": "Digital Library of India scan hosted by Internet Archive (not the deciding court)",
+      "source_notes": "Other case ends at top of page. Har Bhajan starts at its separate AIR heading and ends at Application allowed on the same numbered page. Civil Revision No. 2 of 1925, 8 May 1925, Mears C.J.",
+      "source_report": "AIR 1925 All 539",
+      "source_url": "https://archive.org/details/dli.ernet.285670",
+      "status": "ACQUIRED_SCAN_AWAITING_REVIEW",
+      "text_sha256": "e4d32c51bbeeab035012b5e2875c975dc5e5222d42602d1740d99af36168a69b"
+    },
+    {
+      "archive_authority": "HISTORIC_ARCHIVE",
+      "case_id": "CASE_1928_LAH_KHAN_GUL",
+      "court": "Lahore High Court",
+      "document_bundle_sha256": "b766e91f846434718d9bcebeab10d6376d41fdc77b66513048d730984fd36f18",
+      "extraction_version": {
+        "model": "tessdata_fast eng, local machine extraction",
+        "tool": "Tesseract 5.5.4 via tesserocr 2.13.0",
+        "uncertainty": "Uncorrected page OCR. Verify against original image before using citations, dates, coram, quoted text or paragraph boundaries."
+      },
+      "leaf_range": [
+        681,
+        699
+      ],
+      "manifest_citation": "AIR 1928 Lah 609",
+      "manifest_title": "Khan Gul v. Lakha Singh",
+      "page_count": 19,
+      "reported_pages": [
+        609,
+        627
+      ],
+      "review_state": "UNREVIEWED",
+      "rights_basis": "Public-domain 1928 report facsimile; only targeted pages retained privately; no later editorial matter or OCR published.",
+      "scan_provenance": "Digital Library of India scan hosted by Internet Archive (not the deciding court)",
+      "source_notes": "Parties and citation match. Report image shows First Appeal No. 2569 of 1922, decided 2 April 1928, and a five-judge bench: Shadi Lal C.J., Broadway, Harrison, Tek Chand and Dalip Singh JJ. First and final pages include unrelated cases; the case ends at Reference answered on p. 627.",
+      "source_report": "AIR 1928 Lah 609–627",
+      "source_url": "https://archive.org/details/dli.ernet.286039",
+      "status": "ACQUIRED_SCAN_AWAITING_REVIEW",
+      "text_sha256": "905e6bd3f7edb1a680a58a5f3ba9d8578a75620ab37b20501beac434467503a6"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=1951/english/1951_1_161_167_EN.pdf": "c9454250c3a4b5f3aaaea3c5c816063a26a395b99fbc2a39211ec9b2e29f18c9"
+      },
+      "case_id": "CASE_1951_SC_MACPHERSON_APPANNA",
+      "court": "Supreme Court of India",
+      "document_sha256": "c9454250c3a4b5f3aaaea3c5c816063a26a395b99fbc2a39211ec9b2e29f18c9",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "1951-02-09",
+        "decision_year": 1951,
+        "index_key": "1951_1_161_167",
+        "index_title": "COL. D.I. MAC PHERSON v. M. N. APPANNA AND ANOTHER",
+        "neutral_citation": "1951INSC8",
+        "sc_citation": "[1951] 1 S.C.R. 161"
+      },
+      "manifest_citation": "AIR 1951 SC 184",
+      "manifest_title": "MacPherson v. Appanna",
+      "original_object_key": "data/pdf/year=1951/english/1951_1_161_167_EN.pdf",
+      "page_count": 7,
+      "partitions": [
+        "metadata/tar/year=1951/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:13Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1951/english/1951_1_161_167_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "e4625b92413a39522f4e7dedf435d357d7d484461d6688931af99ff4c7d9e2c5"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=1953/english/1954_1_310_329_EN.pdf": "5484640a9a54f868ef0478bbbc13d63e819232b5349cf0f7f1f4a7e354842dd3",
+        "data/pdf/year=1954/english/1954_1_310_329_EN.pdf": "5484640a9a54f868ef0478bbbc13d63e819232b5349cf0f7f1f4a7e354842dd3"
+      },
+      "case_id": "CASE_1954_SC_SATYABRATA_GHOSE",
+      "court": "Supreme Court of India",
+      "document_sha256": "5484640a9a54f868ef0478bbbc13d63e819232b5349cf0f7f1f4a7e354842dd3",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "1953-11-16",
+        "decision_year": 1953,
+        "index_key": "1954_1_310_329",
+        "index_title": "SATYABRATA GROSE v. MUGNEERAM BANGUR & CO., AND ANOTHER",
+        "neutral_citation": "1953INSC71",
+        "sc_citation": "[1954] 1 S.C.R. 310"
+      },
+      "manifest_citation": "AIR 1954 SC 44",
+      "manifest_title": "Satyabrata Ghose v. Mugneeram Bangur & Co.",
+      "original_object_key": "data/pdf/year=1953/english/1954_1_310_329_EN.pdf",
+      "page_count": 20,
+      "partitions": [
+        "metadata/tar/year=1953/metadata.tar",
+        "metadata/tar/year=1954/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:26Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1953/english/1954_1_310_329_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "6ff0a47b09d2a398ce1de972e5f62176e7f0d4c717dff26db96ab21229a9870e"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=1959/english/S_1959_2_406_447_EN.pdf": "177b2e6fc2702ec7b558a7f75983131abae16e91f12137f59a7e26d9c8fec128"
+      },
+      "case_id": "CASE_1959_SC_GHERULAL_PARAKH",
+      "court": "Supreme Court of India",
+      "document_sha256": "177b2e6fc2702ec7b558a7f75983131abae16e91f12137f59a7e26d9c8fec128",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "1959-03-26",
+        "decision_year": 1959,
+        "index_key": "S_1959_2_406_447",
+        "index_title": "GHERULAL PARAKH v. MAHADEODAS MAIYA AND OTHERS",
+        "neutral_citation": "1959INSC24",
+        "sc_citation": ""
+      },
+      "manifest_citation": "AIR 1959 SC 781",
+      "manifest_title": "Gherulal Parakh v. Mahadeodas Maiya",
+      "original_object_key": "data/pdf/year=1959/english/S_1959_2_406_447_EN.pdf",
+      "page_count": 42,
+      "partitions": [
+        "metadata/tar/year=1959/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:16Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1959/english/S_1959_2_406_447_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "5d69196335c18f732933c3c24e08b1e3744b3c1b3c42f42323d143e7478c843b"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=1960/english/1960_2_793_810_EN.pdf": "0f75068c09de6fd71c92652a88a7639bbdd690ba112501e511cb50002bd1e719"
+      },
+      "case_id": "CASE_1960_SC_ALOPI_PARSHAD",
+      "court": "Supreme Court of India",
+      "document_sha256": "0f75068c09de6fd71c92652a88a7639bbdd690ba112501e511cb50002bd1e719",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "1960-01-20",
+        "decision_year": 1960,
+        "index_key": "1960_2_793_810",
+        "index_title": "M/S. ALOPI PARSHAD & SONS, LTD. v. THE UNION OF INDIA",
+        "neutral_citation": "1960INSC10",
+        "sc_citation": "[1960] 2 S.C.R. 793"
+      },
+      "manifest_citation": "AIR 1960 SC 588",
+      "manifest_title": "Alopi Parshad & Sons Ltd. v. Union of India",
+      "original_object_key": "data/pdf/year=1960/english/1960_2_793_810_EN.pdf",
+      "page_count": 18,
+      "partitions": [
+        "metadata/tar/year=1960/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:19Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1960/english/1960_2_793_810_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "29ad726ab386e4016cf36c4b91a20cda0f27edcb45800406ee9619bd625272e5"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=1961/english/S_1962_1_876_913_EN.pdf": "04679703e0dc602d31f13880ce2269be45a4d0173a84c0eb066e9022df3ec838",
+        "data/pdf/year=1962/english/S_1962_1_876_913_EN.pdf": "04679703e0dc602d31f13880ce2269be45a4d0173a84c0eb066e9022df3ec838"
+      },
+      "case_id": "CASE_1962_SC_BK_MONDAL",
+      "court": "Supreme Court of India",
+      "document_sha256": "04679703e0dc602d31f13880ce2269be45a4d0173a84c0eb066e9022df3ec838",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "1961-12-05",
+        "decision_year": 1961,
+        "index_key": "S_1962_1_876_913",
+        "index_title": "STATE OF WEST BENGAL v. M/S. B. K. MONDAL AND SONS",
+        "neutral_citation": "1961INSC333",
+        "sc_citation": ""
+      },
+      "manifest_citation": "AIR 1962 SC 779",
+      "manifest_title": "State of West Bengal v. M/s. B.K. Mondal and Sons",
+      "original_object_key": "data/pdf/year=1961/english/S_1962_1_876_913_EN.pdf",
+      "page_count": 38,
+      "partitions": [
+        "metadata/tar/year=1961/metadata.tar",
+        "metadata/tar/year=1962/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:21Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1961/english/S_1962_1_876_913_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "6fb988ae85d914361f8f78a2d561b207b13ece522868ae78447d5c0e52fd4f4c"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=1961/english/1962_1_653_661_EN.pdf": "cd0d45e8fdb891a53415f2779efe9908dff4ec666384498a92153192743212d6",
+        "data/pdf/year=1962/english/1962_1_653_661_EN.pdf": "cd0d45e8fdb891a53415f2779efe9908dff4ec666384498a92153192743212d6"
+      },
+      "case_id": "CASE_1962_SC_MURLIDHAR_CHIRANJILAL",
+      "court": "Supreme Court of India",
+      "document_sha256": "cd0d45e8fdb891a53415f2779efe9908dff4ec666384498a92153192743212d6",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "1961-03-29",
+        "decision_year": 1961,
+        "index_key": "1962_1_653_661",
+        "index_title": "M/S. MURLIDHAR CHIRANJILAL v. M/S. HARISHCHANDRA DWARKADAS AND ANOTHER",
+        "neutral_citation": "1961INSC125",
+        "sc_citation": "[1962] 1 S.C.R. 653"
+      },
+      "manifest_citation": "AIR 1962 SC 366",
+      "manifest_title": "Murlidhar Chiranjilal v. Harishchandra Dwarkadas",
+      "original_object_key": "data/pdf/year=1961/english/1962_1_653_661_EN.pdf",
+      "page_count": 9,
+      "partitions": [
+        "metadata/tar/year=1961/metadata.tar",
+        "metadata/tar/year=1962/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:22Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1961/english/1962_1_653_661_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "8fd3b9fd2a82766104e78efe6b341e7648574025594ab546f25063f50cdf57b0"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=1963/english/1964_1_515_534_EN.pdf": "6877da8d028c822ee1a0ae981f6713eedd0dce32b2bd82457af4b3d3f1f405ec",
+        "data/pdf/year=1964/english/1964_1_515_534_EN.pdf": "6877da8d028c822ee1a0ae981f6713eedd0dce32b2bd82457af4b3d3f1f405ec"
+      },
+      "case_id": "CASE_1963_SC_FATEH_CHAND",
+      "court": "Supreme Court of India",
+      "document_sha256": "6877da8d028c822ee1a0ae981f6713eedd0dce32b2bd82457af4b3d3f1f405ec",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "1963-01-15",
+        "decision_year": 1963,
+        "index_key": "1964_1_515_534",
+        "index_title": "FATEH CHAND v. BALKLSHAN DAS",
+        "neutral_citation": "1963INSC1",
+        "sc_citation": "[1964] 1 S.C.R. 515"
+      },
+      "manifest_citation": "AIR 1963 SC 1405",
+      "manifest_title": "Fateh Chand v. Balkishan Dass",
+      "original_object_key": "data/pdf/year=1963/english/1964_1_515_534_EN.pdf",
+      "page_count": 20,
+      "partitions": [
+        "metadata/tar/year=1963/metadata.tar",
+        "metadata/tar/year=1964/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:22Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1963/english/1964_1_515_534_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "188de620e9caa1067c21361abad2c65d0c10bbecb119083bb4059f207c972d99"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=1965/english/1966_1_656_682_EN.pdf": "f53b8da9b6d3cf800c8ab6a83061f1ac71cbc51f553299ff6fb0e9715fb6d7a4",
+        "data/pdf/year=1966/english/1966_1_656_682_EN.pdf": "f53b8da9b6d3cf800c8ab6a83061f1ac71cbc51f553299ff6fb0e9715fb6d7a4"
+      },
+      "case_id": "CASE_1966_SC_BHAGWANDAS_KEDIA",
+      "court": "Supreme Court of India",
+      "document_sha256": "f53b8da9b6d3cf800c8ab6a83061f1ac71cbc51f553299ff6fb0e9715fb6d7a4",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "1965-08-30",
+        "decision_year": 1965,
+        "index_key": "1966_1_656_682",
+        "index_title": "BHAGWANDAS GOVERDHANDAS KEDIA v. M/S. GIRDHARILAL PARSHOTTAMDAS AND CO. AND OTHERS",
+        "neutral_citation": "1965INSC170",
+        "sc_citation": "[1966] 1 S.C.R. 656"
+      },
+      "manifest_citation": "AIR 1966 SC 543",
+      "manifest_title": "Bhagwandas Goverdhandas Kedia v. M/s. Girdharilal Parshottamdas and Co.",
+      "original_object_key": "data/pdf/year=1965/english/1966_1_656_682_EN.pdf",
+      "page_count": 27,
+      "partitions": [
+        "metadata/tar/year=1965/metadata.tar",
+        "metadata/tar/year=1966/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:13Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1965/english/1966_1_656_682_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "0fde80f19647486eea19d917bdf80f35c228cdcc82db4a8780dcd6d6acbea0e4"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=1967/english/1967_2_378_390_EN.pdf": "1c9988ca8c860b06c0bb7b0172b926c3434365ed6da31ad2aea6d9d6d374fc82"
+      },
+      "case_id": "CASE_1967_SC_NIRANJAN_GOLIKARI",
+      "court": "Supreme Court of India",
+      "document_sha256": "1c9988ca8c860b06c0bb7b0172b926c3434365ed6da31ad2aea6d9d6d374fc82",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "1967-01-17",
+        "decision_year": 1967,
+        "index_key": "1967_2_378_390",
+        "index_title": "NIRANJAN SHANKAR GOLIKARI v. TIIE CENTURY SPINNING AND MFG. CO. LTD",
+        "neutral_citation": "1967INSC10",
+        "sc_citation": "[1967] 2 S.C.R. 378"
+      },
+      "manifest_citation": "AIR 1967 SC 1098",
+      "manifest_title": "Niranjan Shankar Golikari v. Century Spinning and Manufacturing Co. Ltd.",
+      "original_object_key": "data/pdf/year=1967/english/1967_2_378_390_EN.pdf",
+      "page_count": 13,
+      "partitions": [
+        "metadata/tar/year=1967/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:16Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1967/english/1967_2_378_390_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "44a588ae49f698a34221f997040aa122462dfefe57f1bb09272643ae794677e6"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=1966/english/1967_1_331_341_EN.pdf": "723a8b1cbc7e1011a8e71f4c98947352b673b5b372f63dc432757e0ac2c512b6",
+        "data/pdf/year=1967/english/1967_1_331_341_EN.pdf": "723a8b1cbc7e1011a8e71f4c98947352b673b5b372f63dc432757e0ac2c512b6"
+      },
+      "case_id": "CASE_1967_SC_SUBHASH_CHANDRA",
+      "court": "Supreme Court of India",
+      "document_sha256": "723a8b1cbc7e1011a8e71f4c98947352b673b5b372f63dc432757e0ac2c512b6",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "1966-09-14",
+        "decision_year": 1966,
+        "index_key": "1967_1_331_341",
+        "index_title": "SUBHAS CHANDRA DAS MUSHIB v. GANGA PROSAD DAS MUSHIB AND ORS",
+        "neutral_citation": "1966INSC164",
+        "sc_citation": "[1967] 1 S.C.R. 331"
+      },
+      "manifest_citation": "AIR 1967 SC 878",
+      "manifest_title": "Subhash Chandra Das v. Ganga Prasad Das",
+      "original_object_key": "data/pdf/year=1966/english/1967_1_331_341_EN.pdf",
+      "page_count": 11,
+      "partitions": [
+        "metadata/tar/year=1966/metadata.tar",
+        "metadata/tar/year=1967/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:14Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1966/english/1967_1_331_341_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "e1a24ace9c1f3cad2f95cf62bba92363f3f32e268a559ad12cab645d6feff1a3"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=1967/english/1968_1_705_720_EN.pdf": "30539038e1b252afa019950882fc1a4fa1e590a98f2b3198118816c057a6852c",
+        "data/pdf/year=1968/english/1968_1_705_720_EN.pdf": "30539038e1b252afa019950882fc1a4fa1e590a98f2b3198118816c057a6852c"
+      },
+      "case_id": "CASE_1968_SC_ANDHRA_SUGARS",
+      "court": "Supreme Court of India",
+      "document_sha256": "30539038e1b252afa019950882fc1a4fa1e590a98f2b3198118816c057a6852c",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "1967-09-29",
+        "decision_year": 1967,
+        "index_key": "1968_1_705_720",
+        "index_title": "ANDHRA SUGARS LTD. & ANR. ETC. v. STATE OF ANDHRA PRADESH & ORS",
+        "neutral_citation": "1967INSC226",
+        "sc_citation": "[1968] 1 S.C.R. 705"
+      },
+      "manifest_citation": "AIR 1968 SC 599",
+      "manifest_title": "Andhra Sugars Ltd. v. State of A.P.",
+      "original_object_key": "data/pdf/year=1967/english/1968_1_705_720_EN.pdf",
+      "page_count": 16,
+      "partitions": [
+        "metadata/tar/year=1967/metadata.tar",
+        "metadata/tar/year=1968/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:14Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1967/english/1968_1_705_720_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "82c30d74d95ceb5735a122f70fff791afb44b66876e98fbf32e11380bfd74f29"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=1969/english/1970_3_127_146_EN.pdf": "bc1b089798d1467352b8bb59aea5812e8004899a865cc5b3b21b45ee2d1680d8",
+        "data/pdf/year=1970/english/1970_3_127_146_EN.pdf": "bc1b089798d1467352b8bb59aea5812e8004899a865cc5b3b21b45ee2d1680d8"
+      },
+      "case_id": "CASE_1969_SC_HANUMAN_COTTON",
+      "court": "Supreme Court of India",
+      "document_sha256": "bc1b089798d1467352b8bb59aea5812e8004899a865cc5b3b21b45ee2d1680d8",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "1969-10-28",
+        "decision_year": 1969,
+        "index_key": "1970_3_127_146",
+        "index_title": "SHREE HANUMAN COTI'ON MILLS & ORS. v. TATA AIR-CRAFT LTD",
+        "neutral_citation": "1969INSC309",
+        "sc_citation": "[1970] 3 S.C.R. 127"
+      },
+      "manifest_citation": "(1969) 3 SCC 522",
+      "manifest_title": "Shree Hanuman Cotton Mills v. Tata Air Craft Ltd.",
+      "original_object_key": "data/pdf/year=1969/english/1970_3_127_146_EN.pdf",
+      "page_count": 20,
+      "partitions": [
+        "metadata/tar/year=1969/metadata.tar",
+        "metadata/tar/year=1970/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:24Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1969/english/1970_3_127_146_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "d761b9564e0c42d4fac7bbd6b149f34090dffd5c9a0d7a3d919caee3db1c8366"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=1969/english/1970_1_928_935_EN.pdf": "b5384a90190a83e8ef056f5e5f62ffd493ab526804ba6be66c0cabf6a8e0f180",
+        "data/pdf/year=1970/english/1970_1_928_935_EN.pdf": "b5384a90190a83e8ef056f5e5f62ffd493ab526804ba6be66c0cabf6a8e0f180"
+      },
+      "case_id": "CASE_1969_SC_MAULA_BUX",
+      "court": "Supreme Court of India",
+      "document_sha256": "b5384a90190a83e8ef056f5e5f62ffd493ab526804ba6be66c0cabf6a8e0f180",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "1969-08-19",
+        "decision_year": 1969,
+        "index_key": "1970_1_928_935",
+        "index_title": "MAULA BUX v. UNION OF INDIA",
+        "neutral_citation": "1969INSC189",
+        "sc_citation": "[1970] 1 S.C.R. 928"
+      },
+      "manifest_citation": "(1969) 2 SCC 554",
+      "manifest_title": "Maula Bux v. Union of India",
+      "original_object_key": "data/pdf/year=1969/english/1970_1_928_935_EN.pdf",
+      "page_count": 8,
+      "partitions": [
+        "metadata/tar/year=1969/metadata.tar",
+        "metadata/tar/year=1970/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:24Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1969/english/1970_1_928_935_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "fb273ff2c5bf00589719ea0dc6193c091d2b00fe3bab35b667157a307256fe2c"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=1969/english/1970_1_658_664_EN.pdf": "bff4585e67fcf1f53c0128b1f0e29feec560c55a94557990f7f0ff5ad2da8722",
+        "data/pdf/year=1970/english/1970_1_658_664_EN.pdf": "bff4585e67fcf1f53c0128b1f0e29feec560c55a94557990f7f0ff5ad2da8722"
+      },
+      "case_id": "CASE_1970_SC_MC_CHACKO",
+      "court": "Supreme Court of India",
+      "document_sha256": "bff4585e67fcf1f53c0128b1f0e29feec560c55a94557990f7f0ff5ad2da8722",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "1969-07-23",
+        "decision_year": 1969,
+        "index_key": "1970_1_658_664",
+        "index_title": "M.C. CHACKO v. STATE BANK OF TRAVANCORE, TRIVANDRUM",
+        "neutral_citation": "1969INSC151",
+        "sc_citation": "[1970] 1 S.C.R. 658"
+      },
+      "manifest_citation": "AIR 1970 SC 504",
+      "manifest_title": "M.C. Chacko v. State Bank of Travancore",
+      "original_object_key": "data/pdf/year=1969/english/1970_1_658_664_EN.pdf",
+      "page_count": 7,
+      "partitions": [
+        "metadata/tar/year=1969/metadata.tar",
+        "metadata/tar/year=1970/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:13Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1969/english/1970_1_658_664_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "cc3e9bcdbe9165d1759ac88322b425f6860f6d17abeea42694fc523eed228918"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=1971/english/1971_3_314_318_EN.pdf": "1a3710a6782865c5d8704294e1512b1e79164b9c4fcebe596d11023b51dbedba"
+      },
+      "case_id": "CASE_1971_SC_HUKUM_SINGH",
+      "court": "Supreme Court of India",
+      "document_sha256": "1a3710a6782865c5d8704294e1512b1e79164b9c4fcebe596d11023b51dbedba",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "1971-01-08",
+        "decision_year": 1971,
+        "index_key": "1971_3_314_318",
+        "index_title": "HAKAM SINGH v. M/S. GAMMON (INDIA) LTD",
+        "neutral_citation": "1971INSC8",
+        "sc_citation": "[1971] 3 S.C.R. 314"
+      },
+      "manifest_citation": "AIR 1971 SC 740",
+      "manifest_title": "Hukum Singh v. Gammon (India) Ltd.",
+      "original_object_key": "data/pdf/year=1971/english/1971_3_314_318_EN.pdf",
+      "page_count": 5,
+      "partitions": [
+        "metadata/tar/year=1971/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:16Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1971/english/1971_3_314_318_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "e9415fd8bd4fc602dd6b0a469f1a24b4cd495967f0fd3223941c5da7b4ef7224"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=1980/english/1980_3_1278_1301_EN.pdf": "78f61b88349c7cae8babb89cef67ba06bfc957f65193b47f73571e2f41014f5e"
+      },
+      "case_id": "CASE_1980_SC_SUPERINTENDENCE",
+      "court": "Supreme Court of India",
+      "document_sha256": "78f61b88349c7cae8babb89cef67ba06bfc957f65193b47f73571e2f41014f5e",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "1980-05-09",
+        "decision_year": 1980,
+        "index_key": "1980_3_1278_1301",
+        "index_title": "SUPERINTENDENCE COMPANY OF INDIA (P) LTD. v. KRISHAN MURGAI",
+        "neutral_citation": "1980INSC124",
+        "sc_citation": "[1980] 3 S.C.R. 1278"
+      },
+      "manifest_citation": "AIR 1980 SC 1717",
+      "manifest_title": "Superintendence Company of India v. Krishan Murgai",
+      "original_object_key": "data/pdf/year=1980/english/1980_3_1278_1301_EN.pdf",
+      "page_count": 24,
+      "partitions": [
+        "metadata/tar/year=1980/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:16Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1980/english/1980_3_1278_1301_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "bef221207f5dbabdc34837911dd3d250e15c5d2ccb96c9b4c1ffc5abce881303"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=1986/english/1986_2_278_387_EN.pdf": "cc5f9a93c4bfb35a9630a74ca1d10c18e40c3a095aa268cecaf18b3e4d7d67c2"
+      },
+      "case_id": "CASE_1986_SC_CENTRAL_INLAND",
+      "court": "Supreme Court of India",
+      "document_sha256": "cc5f9a93c4bfb35a9630a74ca1d10c18e40c3a095aa268cecaf18b3e4d7d67c2",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "1986-04-06",
+        "decision_year": 1986,
+        "index_key": "1986_2_278_387",
+        "index_title": "CENTRAL INLAND WATER TRANSPORT CORPORATION LTD. & ANR. ETC. v. BROJO NATH GANGULY & ANR",
+        "neutral_citation": "1986INSC66",
+        "sc_citation": "[1986] 2 S.C.R. 278"
+      },
+      "manifest_citation": "AIR 1986 SC 1571",
+      "manifest_title": "Central Inland Water Transport Corporation Ltd. v. Brojo Nath Ganguly",
+      "original_object_key": "data/pdf/year=1986/english/1986_2_278_387_EN.pdf",
+      "page_count": 110,
+      "partitions": [
+        "metadata/tar/year=1986/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:17Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1986/english/1986_2_278_387_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "73f9b9c9b625bf3b6b2dde95017cadc6b8e94f3010f0f05e991203489c036d72"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=1989/english/1989_1_469_501_EN.pdf": "2b84fdbe0a8c3e4600a9452e0be9c23006e6d9886422e026e3b85413bcaf60c4"
+      },
+      "case_id": "CASE_1989_SC_ITC_GEORGE_JOSEPH",
+      "court": "Supreme Court of India",
+      "document_sha256": "2b84fdbe0a8c3e4600a9452e0be9c23006e6d9886422e026e3b85413bcaf60c4",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "1989-02-06",
+        "decision_year": 1989,
+        "index_key": "1989_1_469_501",
+        "index_title": "I.T.C. LIMITED v. GEORGE JOSEPH FERNANDES & ANR",
+        "neutral_citation": "1989INSC43",
+        "sc_citation": "[1989] 1 S.C.R. 469"
+      },
+      "manifest_citation": "AIR 1989 SC 83",
+      "manifest_title": "ITC Ltd. v. George Joseph Fernandes",
+      "original_object_key": "data/pdf/year=1989/english/1989_1_469_501_EN.pdf",
+      "page_count": 33,
+      "partitions": [
+        "metadata/tar/year=1989/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:14Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1989/english/1989_1_469_501_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "f1c04eda43deb5ad8b3404f47c667d2d9310ba4109d776087a67f7bb1a1d84ec"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=1996/english/1996_1_395_438_EN.pdf": "d2a539fcd6d83f90fe43322c9c0e14388f991ee978fc06c88548886d20d87e57"
+      },
+      "case_id": "CASE_1996_SC_KR_LAKSHMANAN",
+      "court": "Supreme Court of India",
+      "document_sha256": "d2a539fcd6d83f90fe43322c9c0e14388f991ee978fc06c88548886d20d87e57",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "1996-01-12",
+        "decision_year": 1996,
+        "index_key": "1996_1_395_438",
+        "index_title": "DR. K.R. LAKSHMANAN ETC. ETC. v. STATE OF TAMIL NADU AND ANR",
+        "neutral_citation": "1996INSC57",
+        "sc_citation": "[1996] 1 S.C.R. 395"
+      },
+      "manifest_citation": "(1996) 2 SCC 226",
+      "manifest_title": "Dr. K.R. Lakshmanan v. State of Tamil Nadu",
+      "original_object_key": "data/pdf/year=1996/english/1996_1_395_438_EN.pdf",
+      "page_count": 44,
+      "partitions": [
+        "metadata/tar/year=1996/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:17Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1996/english/1996_1_395_438_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "2308fb989e409f4e2f91830d5100ef48c8e2c9d9245d7b811925193edf740a41"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=1998/english/1998_1_456_469_EN.pdf": "0c175953296ae9cbb61eddfd002a9b8d830fa08540daacebe9f3ffe2c7969a40"
+      },
+      "case_id": "CASE_1998_SC_TARSEM_SINGH",
+      "court": "Supreme Court of India",
+      "document_sha256": "0c175953296ae9cbb61eddfd002a9b8d830fa08540daacebe9f3ffe2c7969a40",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "1998-02-02",
+        "decision_year": 1998,
+        "index_key": "1998_1_456_469",
+        "index_title": "SRI TARSEM SINGH v. SRI SUKHMINDER SINGH",
+        "neutral_citation": "1998INSC51",
+        "sc_citation": "[1998] 1 S.C.R. 456"
+      },
+      "manifest_citation": "AIR 1998 SC 1400",
+      "manifest_title": "Tarsem Singh v. Sukhminder Singh",
+      "original_object_key": "data/pdf/year=1998/english/1998_1_456_469_EN.pdf",
+      "page_count": 14,
+      "partitions": [
+        "metadata/tar/year=1998/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:14Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1998/english/1998_1_456_469_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "1eceb02ef8ed27ab87c82878b2562904e8459fb0700d6ec948cb2a141d9d67bb"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=2000/english/S_2000_1_447_455_EN.pdf": "2cb90a51dee95914d4c764ea68b2b2e368e69e6eb686f7c68da597e36eba1ed9"
+      },
+      "case_id": "CASE_2000_SC_GHAZIABAD_DEVELOPMENT",
+      "court": "Supreme Court of India",
+      "document_sha256": "2cb90a51dee95914d4c764ea68b2b2e368e69e6eb686f7c68da597e36eba1ed9",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "2000-05-12",
+        "decision_year": 2000,
+        "index_key": "S_2000_1_447_455",
+        "index_title": "GHAZIABAD DEVELOPMENT AUTHORITY ETC. ETC. v. UNION OF INDIA AND ANR",
+        "neutral_citation": "2000INSC331",
+        "sc_citation": ""
+      },
+      "manifest_citation": "AIR 2000 SC 2003",
+      "manifest_title": "Ghaziabad Development Authority v. Union of India",
+      "original_object_key": "data/pdf/year=2000/english/S_2000_1_447_455_EN.pdf",
+      "page_count": 9,
+      "partitions": [
+        "metadata/tar/year=2000/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:22Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=2000/english/S_2000_1_447_455_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "1d671a750d0759ff30c8a7e4bfe2afed6c5560489d97ac8a325deb31647a6875"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=1999/english/S_1999_1_412_420_EN.pdf": "609700279b4fb74ee35be9627ad008b037189ae374fb5d22f7cf496dfcfe38d9"
+      },
+      "case_id": "CASE_2000_SC_LATA_CONSTRUCTION",
+      "court": "Supreme Court of India",
+      "document_sha256": "609700279b4fb74ee35be9627ad008b037189ae374fb5d22f7cf496dfcfe38d9",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "1999-08-12",
+        "decision_year": 1999,
+        "index_key": "S_1999_1_412_420",
+        "index_title": "LATA CONSTRUCTION AND ORS. v. DR. RAMESHCHANDRA RAMNIKLAL SHAH AND ANR",
+        "neutral_citation": "1999INSC326",
+        "sc_citation": ""
+      },
+      "manifest_citation": "AIR 2000 SC 380",
+      "manifest_title": "Lata Construction v. Dr. Rameshchandra Ramniklal Shah",
+      "original_object_key": "data/pdf/year=1999/english/S_1999_1_412_420_EN.pdf",
+      "page_count": 9,
+      "partitions": [
+        "metadata/tar/year=1999/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:20Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1999/english/S_1999_1_412_420_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "838a4ab2d8dfa9b9d46d14c5070a7032c67941a1cb7ee187f7460e0fefc2ee34"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=2003/english/2003_3_691_741_EN.pdf": "92043faeb487f2dc3964de7c668b7c14711f8b6ddc453a0c80af499c56363230"
+      },
+      "case_id": "CASE_2003_SC_ONGC_SAW_PIPES",
+      "court": "Supreme Court of India",
+      "document_sha256": "92043faeb487f2dc3964de7c668b7c14711f8b6ddc453a0c80af499c56363230",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "2003-04-17",
+        "decision_year": 2003,
+        "index_key": "2003_3_691_741",
+        "index_title": "OIL & NATURAL GAS CORPORATION LTD. v. SAW PIPES LTD",
+        "neutral_citation": "2003INSC241",
+        "sc_citation": "[2003] 3 S.C.R. 691"
+      },
+      "manifest_citation": "(2003) 5 SCC 705",
+      "manifest_title": "ONGC v. Saw Pipes Ltd.",
+      "original_object_key": "data/pdf/year=2003/english/2003_3_691_741_EN.pdf",
+      "page_count": 51,
+      "partitions": [
+        "metadata/tar/year=2003/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:26Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=2003/english/2003_3_691_741_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "0af6187b283bd4f1eca7f45799f9db84b40d61919a272a7ae3b36b86cca6f4e8"
+    },
+    {
+      "blocked_on": "The AWS/SCR PDF proves the candidate is Food Corporation of India & Ors. v. Vikas Majdoor Kamdar Sahkari Mandli Ltd., 12 Nov 2007, [2007] 11 SCR 1038, Civil Appeal Nos. 7440/2000 and 2540/2002 (PDF pp. 1, 4), on Section 70. This is not the manifest respondent wording. Neither the candidate PDF nor the accessible official search screens proved (2007) 13 SCC 544 is a parallel citation. Candidate remains privately quarantined.",
+      "candidate_document_sha256": "86977cb918b2ab80bfcab8e8d84361b676550c1fe0195461d11b79ed9a049f4c",
+      "case_id": "CASE_2007_SC_FCI_MAZDOOR",
+      "court": "Supreme Court of India",
+      "failure_class": "PARTY_AND_PARALLEL_CITATION_CONFLICT",
+      "manifest_citation": "(2007) 13 SCC 544",
+      "manifest_title": "Food Corporation of India v. Mazdoor Shakti Mandali",
+      "next_action": "Cross-check the SCC citation against the official appeal numbers or a permitted reporter index; approve a manifest title correction only if the intended identity is confirmed.",
+      "review_state": "UNREVIEWED",
+      "sources_checked": [
+        "https://www.sci.gov.in/judgements-case-no/",
+        "https://www.sci.gov.in/free-text-judgements/",
+        "https://scr.sci.gov.in/scrsearch/",
+        "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=2007/english/2007_11_1038_1052_EN.pdf"
+      ],
+      "status": "PENDING_IDENTITY_CONFLICT"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=2012/english/2012_9_662_674_EN.pdf": "6e492bbb61f257f9fd8d9827917f8cae0df6b4ff34df2b42cc9fa5cb6946fc58"
+      },
+      "case_id": "CASE_2013_SC_SATISH_BATRA",
+      "court": "Supreme Court of India",
+      "document_sha256": "6e492bbb61f257f9fd8d9827917f8cae0df6b4ff34df2b42cc9fa5cb6946fc58",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "2012-10-18",
+        "decision_year": 2012,
+        "index_key": "2012_9_662_674",
+        "index_title": "SATISH BATRA v. SUDHIR RAWAL",
+        "neutral_citation": "2012INSC480",
+        "sc_citation": "[2012] 9 S.C.R. 662"
+      },
+      "manifest_citation": "(2013) 1 SCC 345",
+      "manifest_title": "Satish Batra v. Sudhir Rawal",
+      "original_object_key": "data/pdf/year=2012/english/2012_9_662_674_EN.pdf",
+      "page_count": 13,
+      "partitions": [
+        "metadata/tar/year=2012/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:26Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=2012/english/2012_9_662_674_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "7e55ea2dcb92d8b97635e24fffb8a7eb0a98490719ed31cb9122815136b217ae"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=2015/english/2015_1_627_666_EN.pdf": "812e25aaa64bc6c3dee8052e98422d872acc79fa0277ac91231c667ae54d01c0"
+      },
+      "case_id": "CASE_2015_SC_KAILASH_NATH",
+      "court": "Supreme Court of India",
+      "document_sha256": "812e25aaa64bc6c3dee8052e98422d872acc79fa0277ac91231c667ae54d01c0",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "2015-01-09",
+        "decision_year": 2015,
+        "index_key": "2015_1_627_666",
+        "index_title": "M/S. KAILASH NATH ASSOCIATES v. DELHI DEVELOPMENT AUTHORITY & ANR",
+        "neutral_citation": "2015INSC22",
+        "sc_citation": "[2015] 1 S.C.R. 627"
+      },
+      "manifest_citation": "(2015) 4 SCC 136",
+      "manifest_title": "Kailash Nath Associates v. Delhi Development Authority",
+      "original_object_key": "data/pdf/year=2015/english/2015_1_627_666_EN.pdf",
+      "page_count": 40,
+      "partitions": [
+        "metadata/tar/year=2015/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:25Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=2015/english/2015_1_627_666_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "8a66ce3286bc67392bf389df97ecb2cf1d06e1141dcd225516c78c9868216bac"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=2014/english/2014_5_621_645_EN.pdf": "f0f1856490e035a317413a4b222dcf6ed02cfe802c9d2382cd90c06c55406355"
+      },
+      "case_id": "CASE_2015_SC_MATHAI_MATHAI",
+      "court": "Supreme Court of India",
+      "document_sha256": "f0f1856490e035a317413a4b222dcf6ed02cfe802c9d2382cd90c06c55406355",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "2014-04-25",
+        "decision_year": 2014,
+        "index_key": "2014_5_621_645",
+        "index_title": "MATHAI MATHAI v. JOSEPH MARY @ MARYKKUTIY JOSEPH & ORS",
+        "neutral_citation": "2014INSC326",
+        "sc_citation": "[2014] 5 S.C.R. 621"
+      },
+      "manifest_citation": "(2015) 5 SCC 622",
+      "manifest_title": "Mathai Mathai v. Joseph Mary",
+      "original_object_key": "data/pdf/year=2014/english/2014_5_621_645_EN.pdf",
+      "page_count": 25,
+      "partitions": [
+        "metadata/tar/year=2014/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:13Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=2014/english/2014_5_621_645_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "8d6663d96560b3cb352c33f54d7845998f84d4054c390cec91c046d5fffd8177"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=2017/english/2017_3_153_213_EN.pdf": "1a571ef0a9c43f76ee455c9f0768dae6fe8a7093c470ed2c29ba760f5d4264fe"
+      },
+      "case_id": "CASE_2017_SC_ENERGY_WATCHDOG",
+      "court": "Supreme Court of India",
+      "document_sha256": "1a571ef0a9c43f76ee455c9f0768dae6fe8a7093c470ed2c29ba760f5d4264fe",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "2017-04-11",
+        "decision_year": 2017,
+        "index_key": "2017_3_153_213",
+        "index_title": "ENERGY WATCHDOG v. CENTRAL ELECTRICITY REGULATORY COMMISSION AND ORS. ETC",
+        "neutral_citation": "2017INSC338",
+        "sc_citation": "[2017] 3 S.C.R. 153"
+      },
+      "manifest_citation": "(2017) 14 SCC 80",
+      "manifest_title": "Energy Watchdog v. Central Electricity Regulatory Commission",
+      "original_object_key": "data/pdf/year=2017/english/2017_3_153_213_EN.pdf",
+      "page_count": 61,
+      "partitions": [
+        "metadata/tar/year=2017/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:20Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=2017/english/2017_3_153_213_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "8174518223ee26b4742735df4aa6e9f29f74b7b2204c6bce738afc68259bd51d"
+    },
+    {
+      "blocked_on": "2017 AWS metadata exists, but no title in the frozen index contains Emirates and no 2017 Vedanta/Emirates party pairing was found. The official judgment/eSCR search interfaces require CAPTCHA. Trimex International v. Vedanta Aluminium (2010), Vedanta v. Shenzen Shandong (2018), and Balasore Alloys v. Medima (2020) are materially different indexed judgments, not substitutes.",
+      "case_id": "CASE_2017_SC_VEDANTA_EMIRATES",
+      "court": "Supreme Court of India",
+      "failure_class": "NO_EXACT_PARTY_OR_CITATION_MATCH",
+      "manifest_citation": "(2017) 13 SCC 243",
+      "manifest_title": "Vedanta Ltd. v. Emirates Trading Agency LLC",
+      "next_action": "Find an independent party/appeal number and an official or licensed record tying it to (2017) 13 SCC 243; ask the project owner which decision was intended if the citation and title disagree.",
+      "review_state": "UNREVIEWED",
+      "sources_checked": [
+        "https://registry.opendata.aws/indian-supreme-court-judgments/",
+        "https://www.sci.gov.in/judgements-case-no/",
+        "https://www.sci.gov.in/free-text-judgements/",
+        "https://scr.sci.gov.in/scrsearch/"
+      ],
+      "status": "PENDING_IDENTITY_CONFLICT"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=2019/english/2019_4_885_898_EN.pdf": "439031eb8d5bb1a763fef382ad9670e32c6cdb707deb8e387ae1f87179e0ba88"
+      },
+      "case_id": "CASE_2019_SC_MTNL_TATA",
+      "court": "Supreme Court of India",
+      "document_sha256": "439031eb8d5bb1a763fef382ad9670e32c6cdb707deb8e387ae1f87179e0ba88",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "2019-02-27",
+        "decision_year": 2019,
+        "index_key": "2019_4_885_898",
+        "index_title": "MAHANAGAR TELEPHONE NIGAM LTD. v. TATA COMMUNICATIONS LTD",
+        "neutral_citation": "2019INSC286",
+        "sc_citation": "[2019] 4 S.C.R. 885"
+      },
+      "manifest_citation": "(2019) 5 SCC 341",
+      "manifest_title": "MTNL v. Tata Communications Ltd.",
+      "original_object_key": "data/pdf/year=2019/english/2019_4_885_898_EN.pdf",
+      "page_count": 14,
+      "partitions": [
+        "metadata/tar/year=2019/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:21Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=2019/english/2019_4_885_898_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "ad1da47145030629077a053b4cebe9728e7c56f1e8e13aedb77ccf6b1332448c"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=2023/english/2023_11_348_366_EN.pdf": "a8eb9349a7380875baa47e7099c101f4a7415e4275ddba43a32cdf27f32fbfe6"
+      },
+      "case_id": "CASE_2023_INSC_RAMATHAL",
+      "court": "Supreme Court of India",
+      "document_sha256": "a8eb9349a7380875baa47e7099c101f4a7415e4275ddba43a32cdf27f32fbfe6",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "2023-08-17",
+        "decision_year": 2023,
+        "index_key": "2023_11_348_366",
+        "index_title": "RAMATHAL AND ORS. v. K. RAJAMANI (DEAD) THROUGH LRS. AND ANR",
+        "neutral_citation": "2023INSC737",
+        "sc_citation": "[2023] 11 S.C.R. 348"
+      },
+      "manifest_citation": "2023 INSC 737",
+      "manifest_title": "Ramathal v. K. Rajamani",
+      "original_object_key": "data/pdf/year=2023/english/2023_11_348_366_EN.pdf",
+      "page_count": 19,
+      "partitions": [
+        "metadata/tar/year=2023/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:18Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=2023/english/2023_11_348_366_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "5861fe3fd4490233ed17b6019289382a01987ff2ac5a6fb7ef14dd357bd930ba"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=2022/english/2022_18_65_84_EN.pdf": "2cdfb7ab8dbcf2d9e154b959a363d90e2b9187f8fb9cc994471c93d34520bd2f"
+      },
+      "case_id": "CASE_2023_SC_DESH_RAJ",
+      "court": "Supreme Court of India",
+      "document_sha256": "2cdfb7ab8dbcf2d9e154b959a363d90e2b9187f8fb9cc994471c93d34520bd2f",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "2022-12-14",
+        "decision_year": 2022,
+        "index_key": "2022_18_65_84",
+        "index_title": "DESH RAJ & ORS. v. ROHTASH SINGH",
+        "neutral_citation": "2022INSC1279",
+        "sc_citation": "[2022] 18 S.C.R. 65"
+      },
+      "manifest_citation": "(2023) 3 SCC 714",
+      "manifest_title": "Desh Raj v. Rohtash Singh",
+      "original_object_key": "data/pdf/year=2022/english/2022_18_65_84_EN.pdf",
+      "page_count": 20,
+      "partitions": [
+        "metadata/tar/year=2022/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:23Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=2022/english/2022_18_65_84_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "6544e1f37ac22aca0331ce04d3c9289c059050691c2bfb9a8275e4b2954584b8"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=2022/english/2022_9_1031_1062_EN.pdf": "f9999d7f951cefce38d1c8dc31f1de4f29792605ad5a380ebb2382ff6aad72b2"
+      },
+      "case_id": "CASE_2023_SC_TEXCO_MARKETING",
+      "court": "Supreme Court of India",
+      "document_sha256": "f9999d7f951cefce38d1c8dc31f1de4f29792605ad5a380ebb2382ff6aad72b2",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "2022-11-09",
+        "decision_year": 2022,
+        "index_key": "2022_9_1031_1062",
+        "index_title": "M/S TEXCO MARKETING PVT. LTD. v. TATA AIG GENERAL INSURANCE COMPANY LTD. & ORS",
+        "neutral_citation": "2022INSC1186",
+        "sc_citation": "[2022] 9 S.C.R. 1031"
+      },
+      "manifest_citation": "(2023) 1 SCC 428",
+      "manifest_title": "Texco Marketing Pvt. Ltd. v. TATA AIG General Insurance Co. Ltd.",
+      "original_object_key": "data/pdf/year=2022/english/2022_9_1031_1062_EN.pdf",
+      "page_count": 32,
+      "partitions": [
+        "metadata/tar/year=2022/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:18Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=2022/english/2022_9_1031_1062_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "13842587eb85728df821b099b3ee6216c8ca5f36117396792529f1b6ae24a5a2"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=2024/english/2024_9_963_970_EN.pdf": "4e6ca0d78cf097eddb3258b0aafb4f6373566a9af8ab0613255fec7cc079dfe3"
+      },
+      "case_id": "CASE_2024_INSC_KHURSHEED",
+      "court": "Supreme Court of India",
+      "document_sha256": "4e6ca0d78cf097eddb3258b0aafb4f6373566a9af8ab0613255fec7cc079dfe3",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "2024-09-10",
+        "decision_year": 2024,
+        "index_key": "2024_9_963_970",
+        "index_title": "KHURSHEED & ANR. v. SHAQOOR",
+        "neutral_citation": "2024INSC764",
+        "sc_citation": "[2024] 9 S.C.R. 963"
+      },
+      "manifest_citation": "2024 INSC 764",
+      "manifest_title": "Khursheed v. Shaqoor",
+      "original_object_key": "data/pdf/year=2024/english/2024_9_963_970_EN.pdf",
+      "page_count": 8,
+      "partitions": [
+        "metadata/tar/year=2024/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:19Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=2024/english/2024_9_963_970_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "3d12acc80d03d689af3d5c447b1859b1c055695c0ad8126bd4eec2b80f910c2b"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=2024/english/2024_7_840_909_EN.pdf": "b02f77b48fd3bc2791a0b1830df041904751299e9eb455253faf72ca794d751d"
+      },
+      "case_id": "CASE_2024_INSC_SBI_GENERAL_INSURANCE",
+      "court": "Supreme Court of India",
+      "document_sha256": "b02f77b48fd3bc2791a0b1830df041904751299e9eb455253faf72ca794d751d",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "2024-07-18",
+        "decision_year": 2024,
+        "index_key": "2024_7_840_909",
+        "index_title": "SBI GENERAL INSURANCE CO. LTD. v. KRISH SPINNING",
+        "neutral_citation": "2024INSC532",
+        "sc_citation": "[2024] 7 S.C.R. 840"
+      },
+      "manifest_citation": "2024 INSC 532",
+      "manifest_title": "SBI General Insurance Co. Ltd. v. Krish Spinning",
+      "original_object_key": "data/pdf/year=2024/english/2024_7_840_909_EN.pdf",
+      "page_count": 70,
+      "partitions": [
+        "metadata/tar/year=2024/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:21Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=2024/english/2024_7_840_909_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "e8f7037c91d5d9a4380af769c37cde8f2326c9819fd2fc9ebfddbbe6407885d5"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=2025/english/2025_2_343_362_EN.pdf": "b43e8aadfa144a0a40b537ef523815f563323b89f4fafc97ecb6fae573fe00ef"
+      },
+      "case_id": "CASE_2025_INSC_GODREJ_PROJECTS",
+      "court": "Supreme Court of India",
+      "document_sha256": "b43e8aadfa144a0a40b537ef523815f563323b89f4fafc97ecb6fae573fe00ef",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "2025-02-02",
+        "decision_year": 2025,
+        "index_key": "2025_2_343_362",
+        "index_title": "GODREJ PROJECTS DEVELOPMENT LIMITED v. ANIL KARLEKAR & ORS",
+        "neutral_citation": "2025INSC143",
+        "sc_citation": "[2025] 2 S.C.R. 343"
+      },
+      "manifest_citation": "2025 INSC 143",
+      "manifest_title": "Godrej Projects Development Ltd. v. Anil Karlekar",
+      "original_object_key": "data/pdf/year=2025/english/2025_2_343_362_EN.pdf",
+      "page_count": 20,
+      "partitions": [
+        "metadata/tar/year=2025/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:23Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=2025/english/2025_2_343_362_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "10f7559b944694ee21f5835d50bfe3ab557f7415b6f50d9c9c89f9ac5f9cf885"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=2025/english/2025_6_22_63_EN.pdf": "ad05a8a808bd74237a31e9bc4087b99ba43d2f1fbd6fb57c2514530ceef727f5"
+      },
+      "case_id": "CASE_2025_INSC_KR_SURESH",
+      "court": "Supreme Court of India",
+      "document_sha256": "ad05a8a808bd74237a31e9bc4087b99ba43d2f1fbd6fb57c2514530ceef727f5",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "2025-05-01",
+        "decision_year": 2025,
+        "index_key": "2025_6_22_63",
+        "index_title": "K.R. SURESH v. R. POORNIMA & ORS",
+        "neutral_citation": "2025INSC617",
+        "sc_citation": "[2025] 6 S.C.R. 22"
+      },
+      "manifest_citation": "2025 INSC 617",
+      "manifest_title": "K.R. Suresh v. R. Poornima",
+      "original_object_key": "data/pdf/year=2025/english/2025_6_22_63_EN.pdf",
+      "page_count": 42,
+      "partitions": [
+        "metadata/tar/year=2025/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:24Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=2025/english/2025_6_22_63_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "e224ea1314ff9741f97c5b49a1e052ff4e78576019b638d0f252f26533cf66fa"
+    },
+    {
+      "candidate_document_sha256": {
+        "data/pdf/year=2025/english/2025_6_240_252_EN.pdf": "21d53a9763b83deb587af05a6d8e13529051c391595cca44aa590904e1d722f3"
+      },
+      "case_id": "CASE_2025_INSC_VIJAYA_BANK",
+      "court": "Supreme Court of India",
+      "document_sha256": "21d53a9763b83deb587af05a6d8e13529051c391595cca44aa590904e1d722f3",
+      "extraction_version": "aws-sc-pdf-fitz-1.0",
+      "image_only_pages": [],
+      "index_metadata": {
+        "decision_date": "2025-05-13",
+        "decision_year": 2025,
+        "index_key": "2025_6_240_252",
+        "index_title": "VIJAYA BANK & ANR. v. PRASHANT B NARNAWARE",
+        "neutral_citation": "2025INSC691",
+        "sc_citation": "[2025] 6 S.C.R. 240"
+      },
+      "manifest_citation": "2025 INSC 691",
+      "manifest_title": "Vijaya Bank v. Prashant B. Narnaware",
+      "original_object_key": "data/pdf/year=2025/english/2025_6_240_252_EN.pdf",
+      "page_count": 13,
+      "partitions": [
+        "metadata/tar/year=2025/metadata.tar"
+      ],
+      "retrieved_at_utc": "2026-12-27T14:08:19Z",
+      "review_state": "UNREVIEWED",
+      "source_authority": "AWS_OPEN_DATA",
+      "source_notes": "SCR facsimile; extracted pages are not a clean judgment-body transcription.",
+      "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=2025/english/2025_6_240_252_EN.pdf",
+      "status": "ACQUIRED_BASELINE_RECONCILED",
+      "text_sha256": "27e535a4c983a6b77dc4b5ae37436be384ec1c0cd20bcbb373e380915f9b5fd9"
+    }
+  ],
+  "counts": {
+    "ACQUIRED_BASELINE_RECONCILED": 36,
+    "ACQUIRED_SCAN_AWAITING_REVIEW": 5,
+    "PENDING_IDENTITY_CONFLICT": 2,
+    "PENDING_PRIMARY_SOURCE": 6,
+    "PREEXISTING_PHASE5A_SOURCE": 1
+  },
+  "english_pdf_listing": {
+    "observed_object_count": 43614,
+    "partition_object_counts": {
+      "data/pdf/year=1950/": 43,
+      "data/pdf/year=1951/": 66,
+      "data/pdf/year=1952/": 106,
+      "data/pdf/year=1953/": 132,
+      "data/pdf/year=1954/": 174,
+      "data/pdf/year=1955/": 177,
+      "data/pdf/year=1956/": 83,
+      "data/pdf/year=1957/": 138,
+      "data/pdf/year=1958/": 210,
+      "data/pdf/year=1959/": 293,
+      "data/pdf/year=1960/": 382,
+      "data/pdf/year=1961/": 533,
+      "data/pdf/year=1962/": 698,
+      "data/pdf/year=1963/": 537,
+      "data/pdf/year=1964/": 582,
+      "data/pdf/year=1965/": 443,
+      "data/pdf/year=1966/": 467,
+      "data/pdf/year=1967/": 447,
+      "data/pdf/year=1968/": 501,
+      "data/pdf/year=1969/": 580,
+      "data/pdf/year=1970/": 520,
+      "data/pdf/year=1971/": 550,
+      "data/pdf/year=1972/": 492,
+      "data/pdf/year=1973/": 475,
+      "data/pdf/year=1974/": 454,
+      "data/pdf/year=1975/": 528,
+      "data/pdf/year=1976/": 550,
+      "data/pdf/year=1977/": 432,
+      "data/pdf/year=1978/": 369,
+      "data/pdf/year=1979/": 426,
+      "data/pdf/year=1980/": 406,
+      "data/pdf/year=1981/": 322,
+      "data/pdf/year=1982/": 201,
+      "data/pdf/year=1983/": 254,
+      "data/pdf/year=1984/": 322,
+      "data/pdf/year=1985/": 384,
+      "data/pdf/year=1986/": 286,
+      "data/pdf/year=1987/": 457,
+      "data/pdf/year=1988/": 520,
+      "data/pdf/year=1989/": 398,
+      "data/pdf/year=1990/": 401,
+      "data/pdf/year=1991/": 351,
+      "data/pdf/year=1992/": 363,
+      "data/pdf/year=1993/": 398,
+      "data/pdf/year=1994/": 624,
+      "data/pdf/year=1995/": 917,
+      "data/pdf/year=1996/": 1537,
+      "data/pdf/year=1997/": 846,
+      "data/pdf/year=1998/": 494,
+      "data/pdf/year=1999/": 572,
+      "data/pdf/year=2000/": 610,
+      "data/pdf/year=2001/": 613,
+      "data/pdf/year=2002/": 580,
+      "data/pdf/year=2003/": 752,
+      "data/pdf/year=2004/": 729,
+      "data/pdf/year=2005/": 631,
+      "data/pdf/year=2006/": 1029,
+      "data/pdf/year=2007/": 1325,
+      "data/pdf/year=2008/": 1508,
+      "data/pdf/year=2009/": 1326,
+      "data/pdf/year=2010/": 907,
+      "data/pdf/year=2011/": 848,
+      "data/pdf/year=2012/": 623,
+      "data/pdf/year=2013/": 854,
+      "data/pdf/year=2014/": 795,
+      "data/pdf/year=2015/": 761,
+      "data/pdf/year=2016/": 589,
+      "data/pdf/year=2017/": 732,
+      "data/pdf/year=2018/": 795,
+      "data/pdf/year=2019/": 1050,
+      "data/pdf/year=2020/": 571,
+      "data/pdf/year=2021/": 708,
+      "data/pdf/year=2022/": 1017,
+      "data/pdf/year=2023/": 854,
+      "data/pdf/year=2024/": 782,
+      "data/pdf/year=2025/": 897,
+      "data/pdf/year=2026/": 287
+    },
+    "scanned_at_utc": "2026-12-27T14:38:10Z"
+  },
+  "metadata_snapshot": {
+    "partition_row_counts": {
+      "metadata/tar/year=1950/metadata.tar": 43,
+      "metadata/tar/year=1951/metadata.tar": 66,
+      "metadata/tar/year=1952/metadata.tar": 106,
+      "metadata/tar/year=1953/metadata.tar": 132,
+      "metadata/tar/year=1954/metadata.tar": 174,
+      "metadata/tar/year=1955/metadata.tar": 177,
+      "metadata/tar/year=1956/metadata.tar": 83,
+      "metadata/tar/year=1957/metadata.tar": 138,
+      "metadata/tar/year=1958/metadata.tar": 210,
+      "metadata/tar/year=1959/metadata.tar": 293,
+      "metadata/tar/year=1960/metadata.tar": 382,
+      "metadata/tar/year=1961/metadata.tar": 533,
+      "metadata/tar/year=1962/metadata.tar": 698,
+      "metadata/tar/year=1963/metadata.tar": 537,
+      "metadata/tar/year=1964/metadata.tar": 582,
+      "metadata/tar/year=1965/metadata.tar": 443,
+      "metadata/tar/year=1966/metadata.tar": 467,
+      "metadata/tar/year=1967/metadata.tar": 447,
+      "metadata/tar/year=1968/metadata.tar": 501,
+      "metadata/tar/year=1969/metadata.tar": 580,
+      "metadata/tar/year=1970/metadata.tar": 520,
+      "metadata/tar/year=1971/metadata.tar": 550,
+      "metadata/tar/year=1972/metadata.tar": 492,
+      "metadata/tar/year=1973/metadata.tar": 475,
+      "metadata/tar/year=1974/metadata.tar": 454,
+      "metadata/tar/year=1975/metadata.tar": 528,
+      "metadata/tar/year=1976/metadata.tar": 550,
+      "metadata/tar/year=1977/metadata.tar": 432,
+      "metadata/tar/year=1978/metadata.tar": 369,
+      "metadata/tar/year=1979/metadata.tar": 426,
+      "metadata/tar/year=1980/metadata.tar": 406,
+      "metadata/tar/year=1981/metadata.tar": 322,
+      "metadata/tar/year=1982/metadata.tar": 201,
+      "metadata/tar/year=1983/metadata.tar": 254,
+      "metadata/tar/year=1984/metadata.tar": 322,
+      "metadata/tar/year=1985/metadata.tar": 384,
+      "metadata/tar/year=1986/metadata.tar": 286,
+      "metadata/tar/year=1987/metadata.tar": 457,
+      "metadata/tar/year=1988/metadata.tar": 520,
+      "metadata/tar/year=1989/metadata.tar": 398,
+      "metadata/tar/year=1990/metadata.tar": 401,
+      "metadata/tar/year=1991/metadata.tar": 351,
+      "metadata/tar/year=1992/metadata.tar": 363,
+      "metadata/tar/year=1993/metadata.tar": 398,
+      "metadata/tar/year=1994/metadata.tar": 624,
+      "metadata/tar/year=1995/metadata.tar": 917,
+      "metadata/tar/year=1996/metadata.tar": 1538,
+      "metadata/tar/year=1997/metadata.tar": 846,
+      "metadata/tar/year=1998/metadata.tar": 494,
+      "metadata/tar/year=1999/metadata.tar": 574,
+      "metadata/tar/year=2000/metadata.tar": 610,
+      "metadata/tar/year=2001/metadata.tar": 613,
+      "metadata/tar/year=2002/metadata.tar": 580,
+      "metadata/tar/year=2003/metadata.tar": 752,
+      "metadata/tar/year=2004/metadata.tar": 729,
+      "metadata/tar/year=2005/metadata.tar": 631,
+      "metadata/tar/year=2006/metadata.tar": 1029,
+      "metadata/tar/year=2007/metadata.tar": 1325,
+      "metadata/tar/year=2008/metadata.tar": 1508,
+      "metadata/tar/year=2009/metadata.tar": 1327,
+      "metadata/tar/year=2010/metadata.tar": 907,
+      "metadata/tar/year=2011/metadata.tar": 848,
+      "metadata/tar/year=2012/metadata.tar": 623,
+      "metadata/tar/year=2013/metadata.tar": 854,
+      "metadata/tar/year=2014/metadata.tar": 795,
+      "metadata/tar/year=2015/metadata.tar": 761,
+      "metadata/tar/year=2016/metadata.tar": 589,
+      "metadata/tar/year=2017/metadata.tar": 732,
+      "metadata/tar/year=2018/metadata.tar": 795,
+      "metadata/tar/year=2019/metadata.tar": 1050,
+      "metadata/tar/year=2020/metadata.tar": 571,
+      "metadata/tar/year=2021/metadata.tar": 708,
+      "metadata/tar/year=2022/metadata.tar": 1017,
+      "metadata/tar/year=2023/metadata.tar": 856,
+      "metadata/tar/year=2024/metadata.tar": 782,
+      "metadata/tar/year=2025/metadata.tar": 897,
+      "metadata/tar/year=2026/metadata.tar": 287
+    },
+    "row_count": 43620,
+    "scanned_at_utc": "2026-12-27T12:45:47Z",
+    "sha256": "bb944d99374bf128c947fe99990cb2e7389bb87258ae91e9b6466b4b03cf7c1f",
+    "unique_nonempty_keys": 38439
+  },
+  "new_human_verifications": 0,
+  "source_metadata_notes": [
+    {
+      "case_id": "CASE_1954_SC_SATYABRATA_GHOSE",
+      "field": "decision_date",
+      "observed": "1953-11-16",
+      "pinpoint": "AWS/SCR PDF page 3, judgment date line; [1954] 1 SCR 310 remains the reporter citation"
+    },
+    {
+      "case_id": "CASE_1966_SC_BHAGWANDAS_KEDIA",
+      "field": "decision_date",
+      "observed": "1965-08-30",
+      "pinpoint": "AWS/SCR PDF page 1; [1966] 1 SCR 656 remains the reporter citation"
+    },
+    {
+      "case_id": "CASE_1971_SC_HUKUM_SINGH",
+      "field": "case_title",
+      "observed": "Hakam Singh v. M/s. Gammon (India) Ltd.",
+      "pinpoint": "AWS/SCR PDF pages 1–2; preserve stable case ID and legacy spelling as an alias when corrected"
+    },
+    {
+      "case_id": "CASE_2025_INSC_GODREJ_PROJECTS",
+      "field": "decision_date",
+      "observed": "2025-02-03",
+      "pinpoint": "AWS/SCR PDF p. 1 versus index 2025-02-02"
+    },
+    {
+      "case_id": "CASE_2025_INSC_KR_SURESH",
+      "field": "decision_date",
+      "observed": "2025-05-02",
+      "pinpoint": "AWS/SCR PDF p. 1 versus index 2025-05-01"
+    },
+    {
+      "case_id": "CASE_2025_INSC_VIJAYA_BANK",
+      "field": "decision_date",
+      "observed": "2025-05-14",
+      "pinpoint": "AWS/SCR PDF p. 1 versus index 2025-05-13"
+    }
+  ]
+}

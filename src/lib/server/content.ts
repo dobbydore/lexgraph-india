@@ -413,7 +413,7 @@ function buildPredicate(spec: TargetSpec): { joins: string; where: string; bindi
     const placeholders = spec.provisionCandidates.map((value) => add(value)).join(", ");
     joins += ` JOIN release_nodes AS prov ON prov.release_id = ar.release_id AND prov.node_id = rn.parent_id AND prov.node_type = 'PROVISION' AND prov.slug IN (${placeholders})`;
   }
-  const conditions: string[] = [];
+  const conditions: string[] = ["(rn.node_type != 'CASE' OR rn.editorial_review_state = 'VERIFIED')"];
   if (spec.nodeId) conditions.push(`rn.node_id = ${add(spec.nodeId)}`);
   if (spec.slugCandidates && spec.slugCandidates.length > 0) {
     conditions.push(`rn.slug IN (${spec.slugCandidates.map((value) => add(value)).join(", ")})`);
@@ -421,7 +421,7 @@ function buildPredicate(spec: TargetSpec): { joins: string; where: string; bindi
   if (spec.nodeTypes && spec.nodeTypes.length > 0) {
     conditions.push(`rn.node_type IN (${spec.nodeTypes.map((value) => add(value)).join(", ")})`);
   }
-  if (conditions.length === 0) {
+  if (conditions.length === 1) {
     throw new Error("TargetSpec requires at least one identifier predicate");
   }
   return { joins, where: conditions.join(" AND "), bindings };
@@ -435,6 +435,7 @@ function buildTargetSql(spec: TargetSpec): { sql: string; bindings: unknown[] } 
     JOIN legal_revisions AS lr ON lr.revision_id = rn.revision_id AND lr.node_id = rn.node_id
     ${joins}
     WHERE ar.id = 1 AND ${where}
+      AND (rn.node_type != 'CASE' OR lr.editorial_review_state = 'VERIFIED')
     LIMIT 1`;
   return { sql, bindings };
 }
@@ -454,7 +455,7 @@ const ALL_NODE_META_SQL = `SELECT ar.release_id AS release_id, rn.node_id, rn.sl
   rn.parent_id, rn.instrument_id, rn.title, rn.code_label
   FROM active_release AS ar
   JOIN release_nodes AS rn ON rn.release_id = ar.release_id
-  WHERE ar.id = 1`;
+  WHERE ar.id = 1 AND (rn.node_type != 'CASE' OR rn.editorial_review_state = 'VERIFIED')`;
 
 export interface NodePageData {
   row: ReleaseNodeRow;
@@ -567,7 +568,11 @@ export async function getActSubPageData(
 }
 
 export async function getCasePageDataBySlug(caseSlug: string): Promise<NodePageData | null> {
-  return getNodePageDataBatch({ slugCandidates: [caseSlug], nodeTypes: ["CASE"] });
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(caseSlug) || caseSlug.length > 150) return null;
+  const canonical = await getNodePageDataBatch({ slugCandidates: [caseSlug], nodeTypes: ["CASE"] });
+  if (canonical) return canonical;
+  const alias = await getDb().prepare("SELECT node_id FROM node_slug_aliases WHERE slug = ?1").bind(caseSlug).first<{ node_id: string }>();
+  return alias ? getNodePageDataBatch({ nodeId: alias.node_id, nodeTypes: ["CASE"] }) : null;
 }
 
 export interface GraphNodeRow {
@@ -595,7 +600,7 @@ const GRAPH_NODES_SQL = `SELECT ar.release_id AS release_id, rn.node_id, rn.node
   rn.code_label, rn.title, rn.citation, rn.status, rn.authority_score, rn.parent_id, rn.instrument_id
   FROM active_release AS ar
   JOIN release_nodes AS rn ON rn.release_id = ar.release_id
-  WHERE ar.id = 1
+  WHERE ar.id = 1 AND (rn.node_type != 'CASE' OR rn.editorial_review_state = 'VERIFIED')
   ORDER BY rn.sort_order ASC, rn.node_id ASC`;
 
 const GRAPH_EDGES_SQL = `SELECT re.source_id, re.target_id, re.rel_type, re.label, re.review_state
@@ -624,8 +629,9 @@ export async function getPublicGraph(): Promise<PublicGraph> {
       code_label: node.code_label,
     }))
   );
+  const publicEdges = edges.filter((edge) => paths.byId.has(edge.source_id) && paths.byId.has(edge.target_id));
   const compoundParents = new Set(
-    edges.filter((edge) => edge.rel_type === "SUB_CLAUSE").map((edge) => edge.target_id)
+    publicEdges.filter((edge) => edge.rel_type === "SUB_CLAUSE").map((edge) => edge.target_id)
   );
   return {
     release_id: releaseId,
@@ -634,7 +640,7 @@ export async function getPublicGraph(): Promise<PublicGraph> {
       canonical_path: paths.byId.get(node.node_id) ?? `/acts/${node.slug}`,
       has_subclauses: compoundParents.has(node.node_id),
     })),
-    edges,
+    edges: publicEdges,
   };
 }
 
@@ -653,6 +659,8 @@ export interface GraphEgoResult {
   edges: GraphEdgeRow[];
   capped_at: number;
   truncated: boolean;
+  /** Total eligible neighbours not on this page (flagged requests only). */
+  paged_out?: number;
 }
 
 const EGO_CENTER_SQL = `SELECT ar.release_id AS release_id, rn.node_id, rn.slug, rn.node_type,
@@ -660,97 +668,105 @@ const EGO_CENTER_SQL = `SELECT ar.release_id AS release_id, rn.node_id, rn.slug,
   FROM active_release AS ar
   JOIN release_nodes AS rn ON rn.release_id = ar.release_id
   WHERE ar.id = 1 AND rn.node_id = ?1
+    AND (rn.node_type <> 'CASE' OR rn.editorial_review_state = 'VERIFIED')
   LIMIT 1`;
 
-interface EgoEdgeNeighborRow extends GraphEdgeRow {
-  nb_node_id: string;
-  nb_slug: string;
-  nb_node_type: string;
-  nb_code_label: string;
-  nb_title: string;
-  nb_citation: string | null;
-  nb_status: string;
-  nb_authority_score: number;
+export interface GraphEgoFlags {
+  includeCases?: boolean;
+  includeCross?: boolean;
+  expandSubclauses?: boolean;
 }
 
-const EGO_EDGES_NEIGHBORS_SQL = `SELECT re.source_id, re.target_id, re.rel_type, re.label, re.review_state,
-    nb.node_id AS nb_node_id, nb.slug AS nb_slug, nb.node_type AS nb_node_type,
-    nb.code_label AS nb_code_label, nb.title AS nb_title, nb.citation AS nb_citation,
-    nb.status AS nb_status, nb.authority_score AS nb_authority_score
-  FROM release_edges AS re
-  JOIN release_nodes AS nb ON nb.release_id = re.release_id AND nb.node_id = re.target_id
-  WHERE re.release_id = (SELECT release_id FROM active_release WHERE id = 1)
-    AND re.source_id = ?1 AND ${TREATMENT_FILTER_SQL}
-  UNION ALL
-  SELECT re.source_id, re.target_id, re.rel_type, re.label, re.review_state,
-    nb.node_id AS nb_node_id, nb.slug AS nb_slug, nb.node_type AS nb_node_type,
-    nb.code_label AS nb_code_label, nb.title AS nb_title, nb.citation AS nb_citation,
-    nb.status AS nb_status, nb.authority_score AS nb_authority_score
-  FROM release_edges AS re
-  JOIN release_nodes AS nb ON nb.release_id = re.release_id AND nb.node_id = re.source_id
-  WHERE re.release_id = (SELECT release_id FROM active_release WHERE id = 1)
-    AND re.target_id = ?1 AND ${TREATMENT_FILTER_SQL}`;
+type EgoNode = GraphEgoResult["nodes"][number];
+type EgoPageRow = { kind: 0; payload: number } | { kind: 1 | 2; payload: string };
 
-export async function getGraphEgo(nodeId: string, limit: number, offset: number): Promise<GraphEgoResult | null> {
+export function graphEgoPageSql(flags: GraphEgoFlags): string {
+  const active = "(SELECT release_id FROM active_release WHERE id = 1)";
+  const filter = TREATMENT_FILTER_SQL + (flags.includeCross === false ? " AND re.rel_type <> 'CROSS_REF'" : "");
+  const byAuthority = flags.expandSubclauses !== undefined;
+  // Omitted expansion keeps the 5A traversal: outgoing, then incoming, each in
+  // the existing adjacency indexes' relation/rowid order. Explicit bloom ranks
+  // direct children first, then authority descending and canonical ID ascending.
+  const adjacent = (direction: 0 | 1) => {
+    const [side, other] = direction === 0 ? ["source", "target"] : ["target", "source"];
+    return `SELECT re.${other}_id AS node_id${byAuthority ? "" : `,
+        printf('${direction}%s:%020lld', re.rel_type, re.rowid) AS legacy_order`}
+      FROM release_edges AS re INDEXED BY idx_rel_edges_${side}
+      WHERE re.release_id = ${active} AND re.${side}_id = ?1 AND re.${other}_id <> ?1
+        AND ${filter}`;
+  };
+  const selectedEdges = (direction: 0 | 1) => {
+    const [side, other] = direction === 0 ? ["source", "target"] : ["target", "source"];
+    return `SELECT 2 AS kind, json_object('source_id', re.source_id, 'target_id', re.target_id,
+        'rel_type', re.rel_type, 'label', re.label, 'review_state', re.review_state) AS payload,
+        ${direction} AS sort_group, 0 AS sort_score, printf('%s:%020lld', re.rel_type, re.rowid) AS sort_key
+      FROM visible CROSS JOIN release_edges AS re
+      WHERE re.release_id = ${active} AND re.${side}_id = ?1 AND re.${other}_id = visible.node_id
+        ${direction === 1 ? "AND visible.node_id <> ?1" : ""} AND ${filter}`;
+  };
+
+  // Only compact IDs/rank data are gathered from the two indexed adjacency
+  // ranges. Exact unique counts and authority ranking still visit those ranges;
+  // node payloads and edge detail probes are bounded by the SQL page, not D1
+  // result trimming in JS. No schema or release export changes are needed.
+  return `WITH incident AS (${adjacent(0)} UNION ALL ${adjacent(1)}),
+    distinct_neighbors AS (
+      SELECT node_id${byAuthority ? "" : ", MIN(legacy_order) AS legacy_order"}
+      FROM incident GROUP BY node_id
+    ), candidates AS MATERIALIZED (
+      SELECT ids.node_id,
+        ${flags.expandSubclauses ? "CASE WHEN nb.node_type = 'SUB_CLAUSE' AND nb.parent_id = ?1 THEN 0 ELSE 1 END" : "0"} AS sort_group,
+        ${byAuthority ? "nb.authority_score" : "0"} AS sort_score,
+        ${byAuthority ? "ids.node_id" : "ids.legacy_order"} AS sort_key
+      FROM distinct_neighbors AS ids
+      CROSS JOIN release_nodes AS nb
+      WHERE nb.release_id = ${active} AND nb.node_id = ids.node_id
+        ${flags.includeCases === false ? "AND nb.node_type <> 'CASE'" : "AND (nb.node_type <> 'CASE' OR nb.editorial_review_state = 'VERIFIED')"}
+        ${flags.expandSubclauses === false ? "AND nb.node_type <> 'SUB_CLAUSE'" : ""}
+    ), page AS MATERIALIZED (
+      SELECT node_id, sort_group, sort_score, sort_key FROM candidates
+      ORDER BY sort_group, sort_score DESC, sort_key LIMIT ?2 OFFSET ?3
+    ), visible AS MATERIALIZED (SELECT node_id FROM page UNION ALL SELECT ?1)
+    SELECT 0 AS kind, COUNT(*) AS payload, 0 AS sort_group, 0 AS sort_score, '' AS sort_key FROM candidates
+    UNION ALL
+    SELECT 1, json_object('node_id', nb.node_id, 'slug', nb.slug, 'node_type', nb.node_type,
+        'code_label', nb.code_label, 'title', nb.title, 'citation', nb.citation,
+        'status', nb.status, 'authority_score', nb.authority_score), page.sort_group, page.sort_score, page.sort_key
+      FROM page CROSS JOIN release_nodes AS nb
+      WHERE nb.release_id = ${active} AND nb.node_id = page.node_id
+    UNION ALL ${selectedEdges(0)}
+    UNION ALL ${selectedEdges(1)}
+    ORDER BY kind, sort_group, sort_score DESC, sort_key`;
+}
+
+export async function getGraphEgo(
+  nodeId: string, limit: number, offset: number, flags: GraphEgoFlags = {}
+): Promise<GraphEgoResult | null> {
   const db = getDb();
-  const results = await db.batch([
+  const [centerResult, pageResult] = await db.batch([
     db.prepare(EGO_CENTER_SQL).bind(nodeId),
-    db.prepare(EGO_EDGES_NEIGHBORS_SQL).bind(nodeId),
+    db.prepare(graphEgoPageSql(flags)).bind(nodeId, Math.min(limit, MAX_GRAPH_NODES) - 1, offset),
   ]);
-  const center = ((results[0]?.results as Array<GraphEgoResult["nodes"][number] & { release_id: string }> | undefined) ?? [])[0];
+  const center = centerResult.results[0] as (EgoNode & { release_id: string }) | undefined;
   if (!center) return null;
-  setActiveReleaseTelemetry(center.release_id);
-  const rawRows = (results[1]?.results as EgoEdgeNeighborRow[] | undefined) ?? [];
-  const edgeSeen = new Set<string>();
+  const { release_id, ...centerNode } = center;
+  setActiveReleaseTelemetry(release_id);
+  const nodes: EgoNode[] = [centerNode];
   const edges: GraphEdgeRow[] = [];
-  const neighborsById = new Map<string, GraphEgoResult["nodes"][number]>();
-  for (const item of rawRows) {
-    const key = `${item.source_id}|${item.target_id}|${item.rel_type}`;
-    if (!edgeSeen.has(key)) {
-      edgeSeen.add(key);
-      edges.push({
-        source_id: item.source_id,
-        target_id: item.target_id,
-        rel_type: item.rel_type,
-        label: item.label,
-        review_state: item.review_state,
-      });
-    }
-    if (item.nb_node_id && !neighborsById.has(item.nb_node_id)) {
-      neighborsById.set(item.nb_node_id, {
-        node_id: item.nb_node_id,
-        slug: item.nb_slug,
-        node_type: item.nb_node_type,
-        code_label: item.nb_code_label,
-        title: item.nb_title,
-        citation: item.nb_citation,
-        status: item.nb_status,
-        authority_score: item.nb_authority_score,
-      });
-    }
+  let total = 0;
+  for (const row of pageResult.results as EgoPageRow[]) {
+    if (row.kind === 0) total = row.payload;
+    else if (row.kind === 1) nodes.push(JSON.parse(row.payload) as EgoNode);
+    else edges.push(JSON.parse(row.payload) as GraphEdgeRow);
   }
-
-  const neighborIds: string[] = [];
-  for (const edge of edges) {
-    if (!isPublicEdge(edge)) continue;
-    const neighbor = edge.source_id === nodeId ? edge.target_id : edge.source_id;
-    if (neighbor !== nodeId && !neighborIds.includes(neighbor)) neighborIds.push(neighbor);
-  }
-  const capped = Math.min(limit, MAX_GRAPH_NODES);
-  const slice = neighborIds.slice(offset, offset + Math.max(capped - 1, 0));
-  const { release_id: _releaseId, ...centerNode } = center;
-  const nodes: GraphEgoResult["nodes"] = [centerNode];
-  for (const neighborId of slice) {
-    const neighbor = neighborsById.get(neighborId);
-    if (neighbor) nodes.push(neighbor);
-  }
-  const included = new Set(nodes.map((node) => node.node_id));
+  const returned = nodes.length - 1;
   return {
     center: nodeId,
     nodes,
-    edges: edges.filter((edge) => included.has(edge.source_id) && included.has(edge.target_id)),
+    edges,
     capped_at: MAX_GRAPH_NODES,
-    truncated: neighborIds.length > offset + slice.length,
+    truncated: total - returned > offset,
+    ...(Object.keys(flags).length ? { paged_out: total - returned } : {}),
   };
 }
 

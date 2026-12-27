@@ -481,10 +481,10 @@ def render_benchmark_markdown(base_url: str, expected_release: str, results: dic
         f"- Generated: `{now}`",
         f"- Base URL: `{base_url}`",
         f"- Active release during benchmark: `{expected_release}`",
-        f"- Samples: {cold_runs} cold (unique cache-busting query) + {warm_runs} warm sequential requests per route.",
+        f"- Samples: {cold_runs} cache-busting probes + {warm_runs} warm sequential requests per route.",
         "- Measurement: wall-clock HTTP latency in ms from the staging run; `rows_read` / `rows_written` / D1 `duration` are medians of real D1 `meta` values from the `X-Lexgraph-Telemetry` response header (staging environment only).",
         "",
-        "| Route | Cold p50 (ms) | Cold p95 (ms) | Warm p50 (ms) | Warm p95 (ms) | rows_read | rows_written | D1 duration (ms) | d1_queries | served_by_region | Release |",
+        "| Route | Probe p50 (ms) | Probe p95 (ms) | Warm p50 (ms) | Warm p95 (ms) | rows_read | rows_written | D1 duration (ms) | d1_queries | served_by_region | Release |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|",
     ]
     for label, row in results.items():
@@ -496,10 +496,10 @@ def render_benchmark_markdown(base_url: str, expected_release: str, results: dic
         "",
         "## Notes",
         "",
-        "- Cold samples use a unique `lexgraph_cold` query nonce so each request creates a new edge/request key; warm samples repeat the plain route.",
+        "- Cache-busting probes use a unique `lexgraph_cold` query nonce. This does not establish a cold start or cache miss; warm samples repeat the plain route.",
         "- Every row above returned HTTP 200; telemetry was emitted only because `ENVIRONMENT` is `pilot`/`staging`.",
         "- Dynamic SSR HTML, `/api/node/:nodeId`, `/api/acts/:instrumentId/manifest`, and search responses send `Cache-Control: no-cache, must-revalidate` and resolve the lightweight `active_release` pointer on every request; immutable R2 objects are uploaded with `Cache-Control: public, max-age=31536000, immutable` under content-addressed keys.",
-        "- Publish (`REL_PILOT_2`) and rollback (`REL_PILOT_1`) were verified live against SSR HTML, node API, manifest API, search API, and `release_activation_history` atomically.",
+        "- This benchmark did not activate or roll back a release.",
         "",
     ]
     return "\n".join(lines)
@@ -514,11 +514,12 @@ def benchmark(base_url: str, expected_release: str, output: Path, cold_runs: int
     markdown = render_benchmark_markdown(base_url, expected_release, results, cold_runs, warm_runs)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(markdown, encoding="utf-8")
-    shown = output.relative_to(ROOT) if output.resolve().is_relative_to(ROOT) else output
+    resolved_output = output.resolve()
+    shown = resolved_output.relative_to(ROOT) if resolved_output.is_relative_to(ROOT) else output
     print(f"  wrote {shown}")
     for label, row in results.items():
         print(
-            f"  {label}: cold p50={row['cold_p50']:.1f} p95={row['cold_p95']:.1f} | "
+            f"  {label}: probe p50={row['cold_p50']:.1f} p95={row['cold_p95']:.1f} | "
             f"warm p50={row['warm_p50']:.1f} p95={row['warm_p95']:.1f} | "
             f"rows_read={row['rows_read']:.2f} rows_written={row['rows_written']:.2f}"
         )

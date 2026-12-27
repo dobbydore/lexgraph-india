@@ -1,4 +1,4 @@
-name: CI — LexGraph India pilot
+name: CI — LexGraph India
 
 on:
   push:
@@ -14,11 +14,16 @@ env:
   PYTHON_VERSION: "3.12"
 
 jobs:
+  # Keep the existing required-check name. Neither regression job depends on
+  # the other; each rebuilds and hash-checks its disposable fixtures offline.
   pilot-gate:
     name: Pilot gate (Node 24 LTS + Python 3.12)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -26,60 +31,99 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-      - uses: actions/cache@v6
-        with:
-          path: ~/.cache/pip
-          key: ${{ runner.os }}-python-${{ env.PYTHON_VERSION }}-pip-${{ hashFiles('**/requirements*.txt') }}
-          restore-keys: |
-            ${{ runner.os }}-python-${{ env.PYTHON_VERSION }}-pip-
       - name: Install dependencies
         run: npm ci
-      - name: Python verification gates
+      - name: Cache Playwright Chromium
+        id: chromium
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ubuntu-24.04-${{ runner.arch }}-playwright-${{ hashFiles('package-lock.json') }}
+      - name: Install Chromium system dependencies
+        run: npx playwright install-deps chromium
+      - name: Install Chromium on cache miss
+        if: steps.chromium.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
+      - name: Build, validate and test disposable pilot
         run: |
-          python3 tests/verify_v1.py
-          python3 pipelines/validate_corpus.py
-          python3 tests/verify_double_import.py
-      - name: Astro check, build and unit tests
-        run: |
-          npm run check
-          npm run build
-          npx vitest run
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
-      - name: Load local D1 + R2 pilot and verify API
-        run: |
-          bash pipelines/pilot/load_local.sh --reset
-          nohup npm run dev -- --host 127.0.0.1 --port 4321 > /tmp/lexgraph-dev.log 2>&1 &
-          for i in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:4321/api/health >/dev/null; then break; fi
-            sleep 2
-          done
-          curl -fsS http://127.0.0.1:4321/api/health
-          python3 tests/verify_phase2_api.py
-      - name: Playwright E2E (pilot regression fixtures)
-        run: npx playwright test
-      - name: Load Phase 5A seed and verify seed API + E2E
-        run: |
-          pkill -f "astro dev" || true
-          sleep 1
-          bash pipelines/seed/load_seed_local.sh --reset
-          nohup npm run dev -- --host 127.0.0.1 --port 4321 > /tmp/lexgraph-dev.log 2>&1 &
-          for i in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:4321/api/health >/dev/null; then break; fi
-            sleep 2
-          done
-          curl -fsS http://127.0.0.1:4321/api/health
-          python3 tests/verify_seed_api.py
-          npx playwright test
-      - name: Upload Playwright report on failure
+          time python3 scripts/ci_fixture.py pilot --port 4321 --static \
+            --artifacts "$RUNNER_TEMP/lexgraph-pilot-artifacts"
+      - name: Upload pilot browser report and server log on failure
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
-          path: |
-            playwright-report/
-            test-results/
+          name: playwright-pilot-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/lexgraph-pilot-artifacts/
           if-no-files-found: ignore
-      - name: Show dev server log on failure
+
+  seed-regression:
+    name: Phase 5A seed regression (Node 24 LTS + Python 3.12)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install dependencies
+        run: npm ci
+      - name: Cache Playwright Chromium
+        id: chromium
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ubuntu-24.04-${{ runner.arch }}-playwright-${{ hashFiles('package-lock.json') }}
+      - name: Install Chromium system dependencies
+        run: npx playwright install-deps chromium
+      - name: Install Chromium on cache miss
+        if: steps.chromium.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
+      - name: Build, validate and test disposable Phase 5A seed
+        run: |
+          time python3 scripts/ci_fixture.py seed --port 4322 \
+            --artifacts "$RUNNER_TEMP/lexgraph-seed-artifacts"
+      - name: Record scope of ordinary CI
+        if: always()
+        run: |
+          message='Frozen regression fixtures only. The separate release-gate job evaluates Phase 5B eligibility offline and fails closed; it never deploys.'
+          echo "::notice::$message"
+          echo "$message" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload seed browser report and server log on failure
         if: failure()
-        run: tail -100 /tmp/lexgraph-dev.log || true
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-seed-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/lexgraph-seed-artifacts/
+          if-no-files-found: ignore
+
+  # Engineering checks stay separate from release eligibility. This job needs
+  # both regression jobs, runs only offline with the frozen inputs, checks the
+  # 176-record target, the 50-case review threshold and the exact artifact
+  # digest, and reports the release ineligible. It has no deployment step and
+  # never reads private evidence or staging credentials.
+  release-gate:
+    name: Release eligibility gate (fail-closed, no deploy)
+    needs: [pilot-gate, seed-regression]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Run offline statutory, review and candidate tests
+        run: |
+          python3 -m unittest tests.verify_statutory_v2 tests.verify_reference_audit \
+            tests.verify_case_review tests.verify_phase5b_candidate pipelines.cases.test_acquisition
+      - name: Check fail-closed release eligibility and exact artifact digest
+        run: |
+          python3 scripts/ci_release_gate.py \
+            --expect-manifest-sha256 0ff8c584dbe600e1564f388c70513385e9ab274469bc1da2660036896002d5b8

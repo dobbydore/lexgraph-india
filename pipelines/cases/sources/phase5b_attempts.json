@@ -1,0 +1,79 @@
+{
+  "as_of_utc": "2026-12-27",
+  "baseline_ledger_sha256": "510b286e30d09c057d90d22e60b31fe6eccb86e0d10e31543098ead1bf886047",
+  "source_metadata_notes": [
+    {"case_id": "CASE_1954_SC_SATYABRATA_GHOSE", "field": "decision_date", "observed": "1953-11-16", "pinpoint": "AWS/SCR PDF page 3, judgment date line; [1954] 1 SCR 310 remains the reporter citation"},
+    {"case_id": "CASE_1966_SC_BHAGWANDAS_KEDIA", "field": "decision_date", "observed": "1965-08-30", "pinpoint": "AWS/SCR PDF page 1; [1966] 1 SCR 656 remains the reporter citation"},
+    {"case_id": "CASE_1971_SC_HUKUM_SINGH", "field": "case_title", "observed": "Hakam Singh v. M/s. Gammon (India) Ltd.", "pinpoint": "AWS/SCR PDF pages 1–2; preserve stable case ID and legacy spelling as an alias when corrected"},
+    {"case_id": "CASE_2025_INSC_GODREJ_PROJECTS", "field": "decision_date", "observed": "2025-02-03", "pinpoint": "AWS/SCR PDF p. 1 versus index 2025-02-02"},
+    {"case_id": "CASE_2025_INSC_KR_SURESH", "field": "decision_date", "observed": "2025-05-02", "pinpoint": "AWS/SCR PDF p. 1 versus index 2025-05-01"},
+    {"case_id": "CASE_2025_INSC_VIJAYA_BANK", "field": "decision_date", "observed": "2025-05-14", "pinpoint": "AWS/SCR PDF p. 1 versus index 2025-05-13"}
+  ],
+  "cases": [
+    {
+      "case_id": "CASE_1880_ALL_DURGA_PRASAD",
+      "status": "PENDING_PRIMARY_SOURCE",
+      "failure_class": "EXACT_REPORT_NOT_FROZEN",
+      "sources_checked": ["https://www.allahabadhighcourt.in/jo.htm", "https://elegalix.allahabadhighcourt.in/elegalix/StartWebSearch.do", "https://archive.org/details/indianlawreport00courgoog", "https://archive.org/details/indianlawreport01courgoog", "https://archive.org/details/indianlawreport02courgoog", "https://archive.org/details/indianlawreport03courgoog"],
+      "blocked_on": "Court judgment and reporter landing pages did not supply the exact historic volume/pages in this pass. Catalog candidates are Harvard/Google digitizations with series-level dates; no exact edition/page match with clear scan reuse conditions was frozen.",
+      "next_action": "Locate an openly reusable ILR Allahabad volume III, p. 221 onward, and verify parties and decision heading against page images."
+    },
+    {
+      "case_id": "CASE_1882_MAD_CHINNAYA",
+      "status": "PENDING_PRIMARY_SOURCE",
+      "failure_class": "EXACT_REPORT_NOT_FROZEN",
+      "sources_checked": ["https://www.mhc.tn.gov.in/", "https://judgments.ecourts.gov.in/pdfsearch/", "https://archive.org/details/indianlawreport00unkngoog", "https://archive.org/details/indianlawreport01unkngoog"],
+      "blocked_on": "Madras portal failed TLS verification; central judiciary lookup is CAPTCHA-gated. Archive series records did not establish the targeted volume, complete pages and scan reuse status.",
+      "next_action": "Obtain a permitted facsimile of ILR Madras volume IV, p. 137 onward; reconcile party spelling and report/decision year from the heading."
+    },
+    {
+      "case_id": "CASE_1886_CAL_KEDAR_NATH",
+      "status": "PENDING_PRIMARY_SOURCE",
+      "failure_class": "EXACT_REPORT_NOT_LOCATED",
+      "sources_checked": ["https://www.calcuttahighcourt.gov.in/", "https://judgments.ecourts.gov.in/pdfsearch/", "https://archive.org/", "https://catalog.hathitrust.org/"],
+      "blocked_on": "Calcutta portal timed out. Archive catalog exposed volumes 10–11 and 16 in the date window, not volume XIV; HathiTrust catalog returned HTTP 403.",
+      "next_action": "Get a permitted ILR Calcutta volume XIV facsimile, p. 64 and continuation."
+    },
+    {
+      "case_id": "CASE_1900_CAL_RAJLUKHY_DABEE",
+      "status": "PENDING_PRIMARY_SOURCE",
+      "failure_class": "EXACT_REPORT_NOT_LOCATED",
+      "sources_checked": ["https://www.calcuttahighcourt.gov.in/", "https://judgments.ecourts.gov.in/pdfsearch/", "https://archive.org/details/in.ernet.dli.2015.20938"],
+      "blocked_on": "Calcutta portal timed out; the DLI item is volume 5, not 4 CWN 488. No source supports a Section 25 cross-link here; none is proposed by this acquisition addendum.",
+      "next_action": "Obtain CWN volume 4, pp. 488 onward; establish actual date, title, disposition and any Section 25 discussion from judicial text."
+    },
+    {
+      "case_id": "CASE_1917_MAD_RAGHAVA_CHARIAR",
+      "status": "PENDING_PRIMARY_SOURCE",
+      "failure_class": "EXACT_REPORT_NOT_LOCATED",
+      "sources_checked": ["https://www.mhc.tn.gov.in/", "https://judgments.ecourts.gov.in/pdfsearch/", "https://archive.org/details/in.ernet.dli.2015.548337", "https://archive.org/details/dli.ernet.469868"],
+      "blocked_on": "Madras portal failed TLS verification; judiciary lookup is CAPTCHA-gated. DLI's Madras volume is catalogued generically and has badly garbled OCR, so page-number collisions did not establish the case. AIR 1918 Madras was not evidence for the requested case.",
+      "next_action": "Locate ILR Madras volume XL, p. 308 and continuation, or an independently linked open parallel report; identify the judgment and bench visually."
+    },
+    {
+      "case_id": "CASE_1924_PC_RAGHUNATH_PRASAD",
+      "status": "PENDING_PRIMARY_SOURCE",
+      "failure_class": "ACCESS_AND_EXACT_REPORT_GAP",
+      "sources_checked": ["https://jcpc.uk/", "https://www.bailii.org/uk/cases/UKPC/1923/", "https://www.bailii.org/uk/cases/UKPC/1924/", "https://discovery.nationalarchives.gov.uk/", "https://archive.org/"],
+      "blocked_on": "BAILII served an anti-bot interstitial. Official UK catalog/portal and the bounded public archive catalog searches supplied no exact historic report. Archived AIR 1924 entries were for other court sections.",
+      "next_action": "Obtain AIR 1924 PC 60 or a corroborated, permitted Indian Appeals facsimile from a law library; verify the parties, dates and appeal disposition."
+    },
+    {
+      "case_id": "CASE_2007_SC_FCI_MAZDOOR",
+      "status": "PENDING_IDENTITY_CONFLICT",
+      "failure_class": "PARTY_AND_PARALLEL_CITATION_CONFLICT",
+      "sources_checked": ["https://www.sci.gov.in/judgements-case-no/", "https://www.sci.gov.in/free-text-judgements/", "https://scr.sci.gov.in/scrsearch/", "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=2007/english/2007_11_1038_1052_EN.pdf"],
+      "candidate_document_sha256": "86977cb918b2ab80bfcab8e8d84361b676550c1fe0195461d11b79ed9a049f4c",
+      "blocked_on": "The AWS/SCR PDF proves the candidate is Food Corporation of India & Ors. v. Vikas Majdoor Kamdar Sahkari Mandli Ltd., 12 Nov 2007, [2007] 11 SCR 1038, Civil Appeal Nos. 7440/2000 and 2540/2002 (PDF pp. 1, 4), on Section 70. This is not the manifest respondent wording. Neither the candidate PDF nor the accessible official search screens proved (2007) 13 SCC 544 is a parallel citation. Candidate remains privately quarantined.",
+      "next_action": "Cross-check the SCC citation against the official appeal numbers or a permitted reporter index; approve a manifest title correction only if the intended identity is confirmed."
+    },
+    {
+      "case_id": "CASE_2017_SC_VEDANTA_EMIRATES",
+      "status": "PENDING_IDENTITY_CONFLICT",
+      "failure_class": "NO_EXACT_PARTY_OR_CITATION_MATCH",
+      "sources_checked": ["https://registry.opendata.aws/indian-supreme-court-judgments/", "https://www.sci.gov.in/judgements-case-no/", "https://www.sci.gov.in/free-text-judgements/", "https://scr.sci.gov.in/scrsearch/"],
+      "blocked_on": "2017 AWS metadata exists, but no title in the frozen index contains Emirates and no 2017 Vedanta/Emirates party pairing was found. The official judgment/eSCR search interfaces require CAPTCHA. Trimex International v. Vedanta Aluminium (2010), Vedanta v. Shenzen Shandong (2018), and Balasore Alloys v. Medima (2020) are materially different indexed judgments, not substitutes.",
+      "next_action": "Find an independent party/appeal number and an official or licensed record tying it to (2017) 13 SCC 243; ask the project owner which decision was intended if the citation and title disagree."
+    }
+  ]
+}

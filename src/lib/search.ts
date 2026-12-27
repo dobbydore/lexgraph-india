@@ -174,6 +174,7 @@ JOIN release_nodes AS rn
  AND rn.node_id = f.node_id
 WHERE ar.id = 1
   AND release_search_index MATCH ?1
+  AND (rn.node_type != 'CASE' OR rn.editorial_review_state = 'VERIFIED')
 ORDER BY rank_score ASC, rn.authority_score DESC, rn.node_id ASC
 LIMIT ?2;`;
 
@@ -192,6 +193,7 @@ JOIN release_nodes AS rn
   ON rn.release_id = ar.release_id
 WHERE ar.id = 1
   AND (rn.node_id = ?1 OR rn.slug = ?1)
+  AND (rn.node_type != 'CASE' OR rn.editorial_review_state = 'VERIFIED')
 LIMIT 1;`;
 
 export const PUBLIC_EDGES_SQL = `SELECT

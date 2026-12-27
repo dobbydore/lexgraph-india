@@ -17,23 +17,28 @@ interface EgoGraphState {
   nodes: GraphNodeData[];
   edges: GraphEdgeData[];
   truncated?: boolean;
+  paged_out?: number;
 }
 
 function applyNodeCap(
   nodes: GraphNodeData[],
   edges: GraphEdgeData[],
-  centerId: string
+  centerId: string,
+  subclauseParentId: string | null
 ): { nodes: GraphNodeData[]; edges: GraphEdgeData[]; pagedOut: number } {
   if (nodes.length <= MAX_VISIBLE_NODES) {
     return { nodes, edges, pagedOut: 0 };
   }
   const center = nodes.find((node) => node.node_id === centerId) ?? nodes[0];
+  const bloomRank = (node: GraphNodeData) =>
+    subclauseParentId && node.node_type === "SUB_CLAUSE" && node.parent_id === subclauseParentId ? 0 : 1;
   const rest = nodes
     .filter((node) => node.node_id !== center.node_id)
     .sort(
       (a, b) =>
+        bloomRank(a) - bloomRank(b) ||
         (b.authority_score ?? 0) - (a.authority_score ?? 0) ||
-        a.node_id.localeCompare(b.node_id)
+        (a.node_id < b.node_id ? -1 : a.node_id > b.node_id ? 1 : 0)
     );
   const kept = [center, ...rest.slice(0, MAX_VISIBLE_NODES - 1)];
   const keptIds = new Set(kept.map((node) => node.node_id));
@@ -56,6 +61,7 @@ export default function GraphCanvas({
   const [egoData, setEgoData] = useState<EgoGraphState | null>(null);
   const [egoLoading, setEgoLoading] = useState(false);
   const [egoError, setEgoError] = useState<string | null>(null);
+  const egoRequest = useRef<AbortController | null>(null);
 
   const initialById = useMemo(
     () => new Map(initialGraph.nodes.map((node) => [node.node_id, node])),
@@ -66,60 +72,36 @@ export default function GraphCanvas({
   const enterEgoRef = useRef<(nodeId: string) => void>(() => {});
   selectRef.current = onSelectNode;
 
-  const graphNodes = useMemo(() => {
-    if (!egoData) return initialGraph.nodes;
-    return egoData.nodes.map((node) => {
-      const known = initialById.get(node.node_id);
-      return {
-        ...node,
-        parent_id: known?.parent_id ?? null,
-        instrument_id: known?.instrument_id ?? node.instrument_id ?? "IN_CEN_1872_09",
-        canonical_path: known?.canonical_path ?? node.canonical_path ?? `/acts/${node.slug}`,
-        has_subclauses: known?.has_subclauses ?? false,
-      };
-    });
-  }, [egoData, initialGraph.nodes, initialById]);
-
-  const graphEdges = useMemo(() => (egoData ? egoData.edges : initialGraph.edges), [egoData, initialGraph.edges]);
-
-  const visibleNodes = useMemo(() => {
-    if (egoData) return graphNodes;
-    if (!showSubclauses) return graphNodes.filter((node) => node.node_type !== "SUB_CLAUSE");
-    // "Expand Sub-Clauses on Graph" spawns the satellites for the selected
-    // compound provision (or the siblings of a selected child). When the
-    // instrument root is selected, all sub-clauses in the release are eligible.
-    const selected = graphNodes.find((node) => node.node_id === selectedNodeId);
-    let subclauseParentId: string | null = null;
-    if (selected?.node_type === "PROVISION" && selected.has_subclauses) {
-      subclauseParentId = selected.node_id;
-    } else if (selected?.node_type === "SUB_CLAUSE") {
-      subclauseParentId = selected.parent_id ?? null;
-    }
-    if (subclauseParentId) {
-      return graphNodes.filter(
-        (node) =>
-          node.node_type !== "SUB_CLAUSE" ||
-          node.parent_id === subclauseParentId ||
-          node.node_id === selectedNodeId
-      );
-    }
-    return graphNodes;
-  }, [egoData, graphNodes, selectedNodeId, showSubclauses]);
+  const graphNodes = egoData?.nodes ?? initialGraph.nodes;
+  const graphEdges = egoData?.edges ?? initialGraph.edges;
+  const selectedNode = initialById.get(selectedNodeId);
+  const subclauseParentId = showSubclauses
+    ? selectedNode?.node_type === "SUB_CLAUSE" ? selectedNode.parent_id
+      : selectedNode?.has_subclauses ? selectedNode.node_id : null
+    : null;
+  // In the overview, bloom the selected provision's children (or siblings of
+  // a selected child). The root overview can show children from any provision.
+  const visibleNodes = useMemo(() => egoData ? graphNodes : graphNodes.filter((node) =>
+    node.node_type !== "SUB_CLAUSE" || node.node_id === selectedNodeId ||
+    (showSubclauses && (!subclauseParentId || node.parent_id === subclauseParentId))
+  ), [egoData, graphNodes, selectedNodeId, showSubclauses, subclauseParentId]);
 
   const visibleEdges = useMemo(() => {
     const ids = new Set(visibleNodes.map((node) => node.node_id));
     return graphEdges.filter((edge) => {
       if (!ids.has(edge.source_id) || !ids.has(edge.target_id)) return false;
-      if (!egoData && !showSubclauses && edge.rel_type === "SUB_CLAUSE") return false;
+      if (!egoData && !showSubclauses && edge.rel_type === "SUB_CLAUSE" && edge.source_id !== selectedNodeId) return false;
       return true;
     });
-  }, [egoData, graphEdges, showSubclauses, visibleNodes]);
+  }, [egoData, graphEdges, selectedNodeId, showSubclauses, visibleNodes]);
 
   const centerId = egoData?.center ?? (initialById.has(selectedNodeId) ? selectedNodeId : "IN_CEN_1872_09");
   const capped = useMemo(
-    () => applyNodeCap(visibleNodes, visibleEdges, centerId),
-    [visibleNodes, visibleEdges, centerId]
+    () => applyNodeCap(visibleNodes, visibleEdges, centerId, egoData ? null : subclauseParentId),
+    [visibleNodes, visibleEdges, centerId, egoData, subclauseParentId]
   );
+  const pagedOut = egoData?.paged_out ?? capped.pagedOut;
+  useEffect(() => () => egoRequest.current?.abort(), []);
 
   useEffect(() => {
     let disposed = false;
@@ -287,23 +269,30 @@ export default function GraphCanvas({
     });
   }, [selectedNodeId]);
 
-  async function enterEgoFocus(nodeId: string) {
+  async function enterEgoFocus(nodeId: string, expand = showSubclauses) {
+    egoRequest.current?.abort();
+    const request = new AbortController();
+    egoRequest.current = request;
     setEgoLoading(true);
     setEgoError(null);
     try {
-      const response = await fetch(`/api/graph/ego/${encodeURIComponent(nodeId)}?limit=${MAX_VISIBLE_NODES}`);
+      const response = await fetch(
+        `/api/graph/ego/${encodeURIComponent(nodeId)}?limit=${MAX_VISIBLE_NODES}&expandSubclauses=${expand ? 1 : 0}`,
+        { signal: request.signal }
+      );
       if (!response.ok) throw new Error("ego failed");
       const data = (await response.json()) as {
         center: string;
         nodes: Array<Omit<GraphNodeData, "instrument_id" | "parent_id" | "canonical_path" | "has_subclauses">>;
         edges: GraphEdgeData[];
         truncated?: boolean;
+        paged_out?: number;
       };
-      const knownById = initialById;
+      if (request.signal.aborted) return;
       setEgoData({
         center: data.center,
         nodes: data.nodes.map((node) => {
-          const known = knownById.get(node.node_id);
+          const known = initialById.get(node.node_id);
           return {
             ...node,
             parent_id: known?.parent_id ?? null,
@@ -314,16 +303,20 @@ export default function GraphCanvas({
         }),
         edges: data.edges,
         truncated: Boolean(data.truncated),
+        paged_out: data.paged_out,
       });
+      setShowSubclauses(expand);
     } catch {
-      setEgoError("Ego focus could not be loaded.");
+      if (!request.signal.aborted) setEgoError("Ego focus could not be loaded.");
     } finally {
-      setEgoLoading(false);
+      if (!request.signal.aborted) setEgoLoading(false);
     }
   }
   enterEgoRef.current = enterEgoFocus;
 
   function exitEgoFocus() {
+    egoRequest.current?.abort();
+    setEgoLoading(false);
     setEgoData(null);
     setEgoError(null);
   }
@@ -341,7 +334,7 @@ export default function GraphCanvas({
       <div className="flex flex-wrap items-center gap-2 border-b border-[#C9A96E]/15 p-3">
         <span id="graph-counter" data-testid="graph-counter" className="text-xs text-[#C9A96E]">
           {capped.nodes.length} nodes · {capped.edges.length} edges
-          {capped.pagedOut > 0 ? ` · ${capped.pagedOut} paged out` : ""}
+          {pagedOut > 0 ? ` · ${pagedOut} paged out` : ""}
         </span>
         {hasSubclauseNodes ? (
           <button
@@ -349,7 +342,8 @@ export default function GraphCanvas({
             id="expand-subclauses"
             className="rp-btn"
             aria-pressed={showSubclauses}
-            onClick={() => setShowSubclauses((value) => !value)}
+            disabled={egoLoading}
+            onClick={() => egoData ? enterEgoFocus(egoData.center, !showSubclauses) : setShowSubclauses((value) => !value)}
           >
             {showSubclauses ? "Collapse Sub-Clauses on Graph" : "Expand Sub-Clauses on Graph"}
           </button>
@@ -376,13 +370,13 @@ export default function GraphCanvas({
         </button>
       </div>
       {egoError ? <p className="px-3 py-2 text-xs text-[#EF4444]">{egoError}</p> : null}
-      {capped.pagedOut > 0 || egoData?.truncated ? (
+      {pagedOut > 0 || egoData?.truncated ? (
         <p
           id="graph-paged-indicator"
           className="border-b border-[#C9A96E]/15 px-3 py-2 text-xs text-[#F59E0B]"
         >
-          {capped.pagedOut > 0
-            ? `${capped.pagedOut} nodes paged out (60-node cap)`
+          {pagedOut > 0
+            ? `${pagedOut} nodes paged out (60-node cap)`
             : "Additional neighbors paged out (60-node cap)"}
         </p>
       ) : null}

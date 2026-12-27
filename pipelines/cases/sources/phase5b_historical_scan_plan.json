@@ -1,0 +1,69 @@
+{
+  "ocr": {
+    "tool": "Tesseract 5.5.4 via tesserocr 2.13.0",
+    "model": "tessdata_fast eng, local machine extraction",
+    "uncertainty": "Uncorrected page OCR. Verify against original image before using citations, dates, coram, quoted text or paragraph boundaries."
+  },
+  "cases": [
+    {
+      "case_id": "CASE_1913_ALL_LALMAN_SHUKLA",
+      "court": "Allahabad High Court",
+      "item": "dli.calcutta.06751",
+      "local_prefix": "lalman",
+      "leaf_range": [492, 496],
+      "reported_pages": [489, 493],
+      "source_report": "Allahabad Law Journal Reports, vol. 11, pp. 489–493 (1913)",
+      "rights_basis": "Public-domain 1913 report facsimile; only targeted pages retained privately; no later editorial matter or OCR published.",
+      "source_notes": "Parties match; report is not the manifest citation ILR 40 All 313. The first page carries 13 March and 17 April 1913 and Banerji J.; distinguish hearing from decision before recording a date. Last page contains the disposition. Retain the stable case ID.",
+      "ocr_checks": {"opening": "Lalman\\s+Shukla.*Gauri\\s+Datt", "closing": "Application dismissed"}
+    },
+    {
+      "case_id": "CASE_1914_ALL_ABDUL_AZIZ",
+      "court": "Allahabad High Court",
+      "item": "dli.calcutta.06752",
+      "local_prefix": "abdul",
+      "leaf_range": [365, 369],
+      "reported_pages": [351, 355],
+      "source_report": "Allahabad Law Journal Reports, vol. 12, pp. 351–355 (1914)",
+      "rights_basis": "Public-domain 1914 report facsimile; only targeted pages retained privately; no later editorial matter or OCR published.",
+      "source_notes": "Parties match exactly; this scan does not independently establish the parallel AIR 1914 All 22. Printed header 11 March 1914; Richards C.J. and Banerji J. The appeal disposition precedes unrelated material on p. 355.",
+      "ocr_checks": {"opening": "Abdul Aziz.*Masum Ali", "closing": "we allow the appeal"}
+    },
+    {
+      "case_id": "CASE_1918_MAD_CHIKKAM_AMMIRAJU",
+      "court": "Madras High Court",
+      "item": "dli.ernet.469868",
+      "local_prefix": "chikkam",
+      "leaf_range": [497, 499],
+      "reported_pages": [414, 416],
+      "source_report": "AIR 1918 Mad 414–416",
+      "rights_basis": "Public-domain 1918 report facsimile; only targeted pages retained privately; no later editorial matter or OCR published.",
+      "source_notes": "Special Bench and parties match. First page states decision 23 February 1917 in Letters Patent Appeal 121 of 1916; 1918 is the reporter year. The scan does not itself establish the parallel ILR citation. Beginning and final pages also include adjacent decisions.",
+      "ocr_checks": {"opening": "Chikkam\\s+Ammiraju.*Chikkam\\s+Seshamma.*23rd February 1917", "closing": "appeal should be dismissed"}
+    },
+    {
+      "case_id": "CASE_1925_ALL_HARBHAJAN_LAL",
+      "court": "Allahabad High Court",
+      "item": "dli.ernet.285670",
+      "local_prefix": "har",
+      "leaf_range": [605, 605],
+      "reported_pages": [539, 539],
+      "source_report": "AIR 1925 All 539",
+      "rights_basis": "Public-domain 1925 report facsimile; only the target page retained privately; no later editorial matter or OCR published.",
+      "source_notes": "Other case ends at top of page. Har Bhajan starts at its separate AIR heading and ends at Application allowed on the same numbered page. Civil Revision No. 2 of 1925, 8 May 1925, Mears C.J.",
+      "ocr_checks": {"opening": "Civil Revision No\\.\\s*2 of 1925.*8th May 1925", "closing": "Application allowed"}
+    },
+    {
+      "case_id": "CASE_1928_LAH_KHAN_GUL",
+      "court": "Lahore High Court",
+      "item": "dli.ernet.286039",
+      "local_prefix": "khan",
+      "leaf_range": [681, 699],
+      "reported_pages": [609, 627],
+      "source_report": "AIR 1928 Lah 609–627",
+      "rights_basis": "Public-domain 1928 report facsimile; only targeted pages retained privately; no later editorial matter or OCR published.",
+      "source_notes": "Parties and citation match. Report image shows First Appeal No. 2569 of 1922, decided 2 April 1928, and a five-judge bench: Shadi Lal C.J., Broadway, Harrison, Tek Chand and Dalip Singh JJ. First and final pages include unrelated cases; the case ends at Reference answered on p. 627.",
+      "ocr_checks": {"opening": "Khan Gul.*Lakha Singh.*April", "closing": "Reference answered"}
+    }
+  ]
+}

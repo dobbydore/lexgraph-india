@@ -131,17 +131,40 @@ release status and skips reactivation of `REL_PILOT_2` once it is `ROLLED_BACK`.
 - No release ever references a mutable fixed manifest path; manifest resolution is
   `active_release -> release_manifests -> r2_key`.
 
+## Phase 5B local candidate (never a staging change)
+
+```bash
+# Independent page/line audit of the pinned statutory reference (read-only)
+python3 pipelines/seed/build_reference_manifest.py --check
+# Deterministic offline candidate from the frozen Phase 5A seed; no private evidence needed
+python3 pipelines/seed/build_ica_seed_176.py --out-dir /tmp/lexgraph-5b-candidate
+# Fail-closed eligibility and exact artifact digest (the same check CI runs)
+python3 scripts/ci_release_gate.py \
+  --expect-manifest-sha256 0ff8c584dbe600e1564f388c70513385e9ab274469bc1da2660036896002d5b8
+# Focused offline tests: statutory mutation gates, review controls, candidate lifecycle
+python3 -m unittest tests.verify_statutory_v2 tests.verify_reference_audit \
+  tests.verify_case_review tests.verify_phase5b_candidate
+```
+
+`build_ica_seed_176.py --require-full` refuses while fewer than 50 cases are reviewed;
+pending cases get no R2 asset, search row, edge or D1 row. Private acquisition evidence
+and the review queue live outside the checkout (`~/.lexgraph-evidence/phase5b/`) and are
+never committed. `pipelines/seed/local_candidate.py` activates and rolls back the
+candidate only in a disposable SQLite directory; it accepts no Cloudflare credentials.
+
 ## GitHub Actions CI
 
-`.github/workflows/ci.yml` runs on push and pull requests to `main`. It uses
-Python 3.12 and local Wrangler only (no Cloudflare secrets):
+`.github/workflows/ci.yml` runs on push and pull requests to `main` on Node.js 24 LTS
+(`node-version: "24"`, matching `.nvmrc` and the `>=22.23.4` engine floor Astro 7
+requires) and Python 3.12, using local Wrangler only (no Cloudflare secrets):
 
-- Single pilot gate: Node.js 24 LTS (`node-version: "24"`, matching `.nvmrc` and
-  the `>=22.23.4` engine floor Astro 7 requires) + Python 3.12 runs
-  `verify_v1`, `validate_corpus`, `verify_double_import`, `npm run check`,
-  `npm run build`, `npx vitest run`, `load_local.sh --reset`,
-  `verify_phase2_api.py`, and `npx playwright test`; Playwright reports are uploaded
-  on failure.
+- `pilot-gate` and `seed-regression` run in parallel, each rebuilding and hash-checking
+  its own disposable fixture (`scripts/ci_fixture.py`) and running the API, D1/R2,
+  corpus and Playwright checks. Playwright reports are uploaded on failure.
+- `release-gate` needs both jobs, runs the offline statutory/review/candidate tests and
+  `scripts/ci_release_gate.py`. It checks the 176-record target, the 50-case review
+  threshold and the exact artifact digest, reports the release ineligible and never
+  deploys. Green regression jobs do not authorize deployment.
 
 ## Troubleshooting
 
