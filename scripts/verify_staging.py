@@ -514,7 +514,8 @@ def benchmark(base_url: str, expected_release: str, output: Path, cold_runs: int
     markdown = render_benchmark_markdown(base_url, expected_release, results, cold_runs, warm_runs)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(markdown, encoding="utf-8")
-    print(f"  wrote {output.relative_to(ROOT)}")
+    shown = output.relative_to(ROOT) if output.resolve().is_relative_to(ROOT) else output
+    print(f"  wrote {shown}")
     for label, row in results.items():
         print(
             f"  {label}: cold p50={row['cold_p50']:.1f} p95={row['cold_p95']:.1f} | "
