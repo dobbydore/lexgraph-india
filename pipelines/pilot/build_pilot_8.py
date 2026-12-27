@@ -104,8 +104,8 @@ def build_node_bodies() -> tuple[list[dict], dict]:
     }
     bare = {
         "root": raw_text["root"],
-        "prelim": "PRELIMINARY",
-        "ch2": "CHAPTER II\nOF CONTRACTS, VOIDABLE CONTRACTS AND VOID AGREEMENTS",
+        "prelim": raw_text["prelim"],
+        "ch2": raw_text["ch2"],
         "s2": raw_text["s2"],
         "s11": raw_text["s11"],
         "s25": raw_text["s25"],
@@ -410,7 +410,7 @@ def build_node_bodies() -> tuple[list[dict], dict]:
         "decision_year": None,
         "status": "IN_FORCE",
         "provenance": prov("p. 11"),
-        "bareAct": f"(d) When, at the desire of the promisor, the promisee or any other person has done or abstained from doing, or does or abstains from doing, or promises to do or to abstain from doing, something, such act or abstinence or promise is called a consideration for the promise;",
+        "bareAct": f"(d) {clause_d_text}",
         "breadcrumbs": [
             {"node_id": INSTRUMENT_ID, "title": "The Indian Contract Act, 1872"},
             {"node_id": "IN_CEN_1872_09:S2", "title": "Interpretation-clause"},
@@ -790,7 +790,12 @@ def build_release(
     manifest.update(manifest_extra)
     manifest_bytes = canonical_json_bytes(manifest)
     manifest_hash = sha256_hex(manifest_bytes)
-    manifest_key = f"acts/{INSTRUMENT_ID}/manifest.{manifest_hash}.json"
+    # Baseline manifest uses the canonical key named in SPEC; later releases use
+    # immutable content-addressed keys so published objects are never overwritten.
+    if release_id == "REL_PILOT_1":
+        manifest_key = f"acts/{INSTRUMENT_ID}/manifest.json"
+    else:
+        manifest_key = f"acts/{INSTRUMENT_ID}/manifest.{manifest_hash}.json"
     r2_records.append({"r2_key": manifest_key, "bytes": manifest_bytes, "sha256": manifest_hash})
 
     release = {

@@ -97,7 +97,7 @@ def main() -> int:
 
     # 5. manifest
     st, d = req("/api/acts/IN_CEN_1872_09/manifest")
-    checks.append(("manifest REL_PILOT_1 baseline hash + 8 nodes", st == 200 and d["release_id"] == "REL_PILOT_1" and d["meta"]["manifest_hash"].startswith("373e7ba4c613") and len(d["manifest"]["nodes"]) == 8))
+    checks.append(("manifest REL_PILOT_1 baseline hash + 8 nodes", st == 200 and d["release_id"] == "REL_PILOT_1" and d["meta"]["manifest_hash"].startswith("9f6a06eb0440") and len(d["manifest"]["nodes"]) == 8))
     st, _ = req("/api/acts/not-an-act/manifest")
     checks.append(("manifest invalid instrument -> 400", st == 400))
     st, _ = req("/api/acts/IN_CEN_9999_00/manifest")
