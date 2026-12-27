@@ -11,6 +11,13 @@ const actPath = actNode?.canonical_path ?? "/acts/indian-contract-act-1872";
 const nodeLinks = [...graph.nodes].sort(
   (a, b) => a.authority_score - b.authority_score || a.node_id.localeCompare(b.node_id)
 );
+const isSeedRelease = graph.nodes.length > 8;
+const provisionCount = graph.nodes.filter((node) => node.node_type === "PROVISION").length;
+const divisionCount = graph.nodes.filter((node) => node.node_type === "DIVISION").length;
+const subClauseCount = graph.nodes.filter((node) => node.node_type === "SUB_CLAUSE").length;
+const description = isSeedRelease
+  ? `Read-only Indian Contract Act, 1872 seed: Sections 1–75 (including 19A), Chapter VII repealed, Chapters VIII onward excluded. ${graph.nodes.length} nodes including ${provisionCount} provisions, ${subClauseCount} sub-clause child pages and Mohori Bibee (1903).`
+  : "Read-only 8-node Indian Contract Act, 1872 pilot with verified Bare Act text, Section 25 illustrations, and the Mohori Bibee case. Explicitly partial coverage.";
 const jsonLd = jsonLdGraph([
   legislationLd({
     name: "The Indian Contract Act, 1872",
@@ -22,27 +29,43 @@ const jsonLd = jsonLdGraph([
 ---
 
 <BaseLayout
-  title="LexGraph India — Indian Contract Act, 1872 Pilot"
-  description="Read-only 8-node Indian Contract Act, 1872 pilot with verified Bare Act text, Section 25 illustrations, and the Mohori Bibee case. Explicitly partial coverage."
+  title="LexGraph India — Indian Contract Act, 1872"
+  description={description}
   canonical={canonical}
   jsonLd={jsonLd}
 >
   <section class="mb-6 rounded-2xl border border-[#C9A96E]/25 bg-[#1A2135] p-5 sm:p-7">
-    <p class="text-[11px] uppercase tracking-[0.2em] text-[#C9A96E]">Read-only pilot</p>
+    <p class="text-[11px] uppercase tracking-[0.2em] text-[#C9A96E]">
+      {isSeedRelease ? "Read-only statutory seed" : "Read-only pilot"}
+    </p>
     <h1 class="mt-2 text-3xl font-semibold tracking-tight text-[#F5F0E8] sm:text-4xl">
       LexGraph India
     </h1>
     <p class="mt-3 max-w-3xl text-sm leading-relaxed text-[#F5F0E8]/75 sm:text-base">
-      A verified, release-isolated knowledge graph for Indian law. This pilot publishes 8 nodes from
-      <em>The Indian Contract Act, 1872</em> — the Preliminary division, Chapter II selections
-      (Sections 11 and 25), the definition of consideration in Section 2(d), and
-      <em>Mohori Bibee v. Dharmodas Ghose</em> (1903).
+      {isSeedRelease ? (
+        <>
+          A verified, release-isolated knowledge graph for Indian law. This seed publishes{" "}
+          {graph.nodes.length} nodes from <em>The Indian Contract Act, 1872</em> — Sections 1–75
+          (including Section 19A) across {divisionCount} divisions, {provisionCount} provisions and{" "}
+          {subClauseCount} sub-clause child pages, plus <em>Mohori Bibee v. Dharmodas Ghose</em>{" "}
+          (1903). Chapter VII is repealed; Chapters VIII onward are excluded.
+        </>
+      ) : (
+        <>
+          A verified, release-isolated knowledge graph for Indian law. This pilot publishes{" "}
+          {graph.nodes.length} nodes from <em>The Indian Contract Act, 1872</em> — the Preliminary
+          division, Chapter II selections (Sections 11 and 25), the definition of consideration in
+          Section 2(d), and <em>Mohori Bibee v. Dharmodas Ghose</em> (1903).
+        </>
+      )}
     </p>
     <div class="mt-4 flex flex-wrap items-center gap-3">
       <a href={actPath} class="rp-btn no-underline">
-        Open ICA, 1872 pilot
+        Open ICA, 1872 {isSeedRelease ? "seed" : "pilot"}
       </a>
-      <span class="text-xs text-[#F5F0E8]/55">Partial coverage · Chapters VIII onward excluded</span>
+      <span class="text-xs text-[#F5F0E8]/55">
+        Partial coverage · Sections 1–75 + 19A only · Chapter VII repealed · Chapters VIII onward excluded
+      </span>
     </div>
   </section>
 
@@ -51,7 +74,7 @@ const jsonLd = jsonLdGraph([
   </section>
 
   <section aria-labelledby="pilot-nodes-heading" class="rounded-2xl border border-[#C9A96E]/20 bg-[#1A2135] p-5">
-    <h2 id="pilot-nodes-heading" class="text-lg font-semibold text-[#F5F0E8]">Pilot nodes</h2>
+    <h2 id="pilot-nodes-heading" class="text-lg font-semibold text-[#F5F0E8]">Release nodes</h2>
     <p class="mt-1 text-sm text-[#F5F0E8]/60">Direct no-JavaScript navigation to every SSR page in this release.</p>
     <ul class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
       {nodeLinks.map((node) => (

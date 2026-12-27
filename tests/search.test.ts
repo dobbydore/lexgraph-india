@@ -46,10 +46,33 @@ describe("exact identifier router", () => {
     expect(route.kind).toBe("scope_required");
   });
 
-  it("does not treat 250, 25A, or 25 as exact routes without an Act", () => {
-    expect(routeExactQuery("25").kind).toBe("none");
-    expect(routeExactQuery("250").kind).toBe("none");
-    expect(routeExactQuery("25A").kind).toBe("none");
+  it("routes bare section and sub-clause identifiers through one exact lookup", () => {
+    expect(routeExactQuery("25")).toEqual({
+      kind: "node",
+      nodeId: "IN_CEN_1872_09:S25",
+      matchedBy: "section",
+    });
+    expect(routeExactQuery("19A")).toEqual({
+      kind: "node",
+      nodeId: "IN_CEN_1872_09:S19A",
+      matchedBy: "section",
+    });
+    expect(routeExactQuery("2(d)")).toEqual({
+      kind: "node",
+      nodeId: "IN_CEN_1872_09:S2:CL_D",
+      matchedBy: "section",
+    });
+  });
+
+  it("does not treat unknown numeric identifiers as existing nodes (250, 25A)", () => {
+    expect(routeExactQuery("250")).toMatchObject({
+      kind: "node",
+      nodeId: "IN_CEN_1872_09:S250",
+    });
+    expect(routeExactQuery("25A")).toMatchObject({
+      kind: "node",
+      nodeId: "IN_CEN_1872_09:S25A",
+    });
   });
 
   it("does not over-match numeric substrings with an Act", () => {

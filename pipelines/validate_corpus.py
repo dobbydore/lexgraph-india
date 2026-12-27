@@ -89,6 +89,9 @@ def validate_corpus(corpus_dir: Path) -> list[str]:
     if not corpus_path.exists():
         return [f"missing {corpus_path}"]
     corpus = json.loads(corpus_path.read_text(encoding="utf-8"))
+    if corpus.get("phase") == "5A" or "REL_SEED_STATUTES_1" in corpus.get("releases", {}):
+        from pipelines.seed.validate_seed import validate_seed_corpus
+        return validate_seed_corpus(corpus_dir)
     r2_root = corpus_dir / "r2"
 
     # ---------- Frozen source snapshot integrity ----------
@@ -485,27 +488,93 @@ def self_test_negative_illustration_g(base_dir: Path | None = None) -> tuple[boo
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--corpus-dir", default=str(BUILD_DIR))
+    parser.add_argument("--corpus-dir", default=None)
+    parser.add_argument("--seed-dir", default=str(ROOT / "build" / "seed"))
     parser.add_argument("--no-self-test", action="store_true")
     args = parser.parse_args()
 
-    corpus_dir = Path(args.corpus_dir)
-    errors = validate_corpus(corpus_dir)
-    if errors:
-        print(f"CORPUS VALIDATION FAILED ({len(errors)} errors):")
-        for err in errors:
+    from pipelines.seed.validate_seed import (
+        self_test_seed_idempotency,
+        self_test_seed_negative_drops,
+        validate_seed_corpus,
+    )
+
+    if args.corpus_dir is not None:
+        corpus_dir = Path(args.corpus_dir)
+        corpus_file = corpus_dir / "corpus.json"
+        is_seed = False
+        if corpus_file.exists():
+            data = json.loads(corpus_file.read_text(encoding="utf-8"))
+            is_seed = data.get("phase") == "5A" or "REL_SEED_STATUTES_1" in data.get("releases", {})
+        if is_seed:
+            errors = validate_seed_corpus(corpus_dir)
+            if errors:
+                print(f"SEED VALIDATION FAILED ({len(errors)} errors):")
+                for err in errors[:80]:
+                    print(f"  - {err}")
+                return 1
+            print("SEED VALIDATION PASSED")
+            if not args.no_self_test:
+                ok, msg = self_test_seed_idempotency()
+                print(f"SEED IDEMPOTENCY TEST {'PASSED' if ok else 'FAILED'}: {msg}")
+                if not ok:
+                    return 1
+                ok2, msg2 = self_test_seed_negative_drops(corpus_dir)
+                print(f"SEED NEGATIVE TEST (drop S2 clause / S19A, recomputed hashes) {'PASSED' if ok2 else 'FAILED'}: {msg2}")
+                if not ok2:
+                    return 1
+            return 0
+        errors = validate_corpus(corpus_dir)
+        if errors:
+            print(f"CORPUS VALIDATION FAILED ({len(errors)} errors):")
+            for err in errors:
+                print(f"  - {err}")
+            return 1
+        print("CORPUS VALIDATION PASSED")
+        if not args.no_self_test:
+            ok, msg = self_test_idempotency()
+            print(f"IDEMPOTENCY TEST {'PASSED' if ok else 'FAILED'}: {msg}")
+            if not ok:
+                return 1
+            ok2, msg2 = self_test_negative_illustration_g(corpus_dir)
+            print(f"NEGATIVE TEST (strip illustration (g), recomputed hashes) {'PASSED' if ok2 else 'FAILED'}: {msg2}")
+            if not ok2:
+                return 1
+        return 0
+
+    pilot_errors = validate_corpus(Path(BUILD_DIR))
+    if pilot_errors:
+        print(f"CORPUS VALIDATION FAILED ({len(pilot_errors)} errors):")
+        for err in pilot_errors:
             print(f"  - {err}")
         return 1
     print("CORPUS VALIDATION PASSED")
+
+    seed_dir = Path(args.seed_dir)
+    seed_errors = validate_seed_corpus(seed_dir)
+    if seed_errors:
+        print(f"SEED VALIDATION FAILED ({len(seed_errors)} errors):")
+        for err in seed_errors[:80]:
+            print(f"  - {err}")
+        return 1
+    print("SEED VALIDATION PASSED (75 provisions, 43 child pages, 127-node release)")
 
     if not args.no_self_test:
         ok, msg = self_test_idempotency()
         print(f"IDEMPOTENCY TEST {'PASSED' if ok else 'FAILED'}: {msg}")
         if not ok:
             return 1
-        ok2, msg2 = self_test_negative_illustration_g(corpus_dir)
+        ok2, msg2 = self_test_negative_illustration_g(Path(BUILD_DIR))
         print(f"NEGATIVE TEST (strip illustration (g), recomputed hashes) {'PASSED' if ok2 else 'FAILED'}: {msg2}")
         if not ok2:
+            return 1
+        ok3, msg3 = self_test_seed_idempotency()
+        print(f"SEED IDEMPOTENCY TEST {'PASSED' if ok3 else 'FAILED'}: {msg3}")
+        if not ok3:
+            return 1
+        ok4, msg4 = self_test_seed_negative_drops(seed_dir)
+        print(f"SEED NEGATIVE TEST (drop S2 clause / S19A, recomputed hashes) {'PASSED' if ok4 else 'FAILED'}: {msg4}")
+        if not ok4:
             return 1
     return 0
 

@@ -18,6 +18,13 @@ interface ConnectedNodeItem {
   canonical_path?: string;
 }
 
+interface SiblingItem {
+  node_id: string;
+  code_label?: string;
+  title?: string;
+  canonical_path?: string;
+}
+
 interface NodeResponse {
   release_id: string;
   data: Record<string, unknown>;
@@ -215,6 +222,14 @@ export default function ReadingPanel({ selectedNodeId, onSelectNode }: ReadingPa
       }
     | null;
   const dropboxes = (content.dropboxes ?? {}) as Record<string, unknown>;
+  const prevSibling =
+    content.prevSibling && typeof content.prevSibling === "object"
+      ? (content.prevSibling as SiblingItem)
+      : null;
+  const nextSibling =
+    content.nextSibling && typeof content.nextSibling === "object"
+      ? (content.nextSibling as SiblingItem)
+      : null;
   const parentCrumb = breadcrumbs.length >= 2 ? breadcrumbs[breadcrumbs.length - 2] : null;
 
   function renderConnectedList(items: ConnectedNodeItem[]) {
@@ -349,6 +364,45 @@ export default function ReadingPanel({ selectedNodeId, onSelectNode }: ReadingPa
             ) : null}
             {nodeType === "CASE" && metadataGrid ? <CaseMetadataGrid metadata={metadataGrid} /> : null}
           </header>
+
+          {prevSibling || nextSibling ? (
+            <nav
+              aria-label="Sibling navigation"
+              data-testid="sibling-navigation"
+              className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#A78BFA]/25 bg-[#141B2D] px-3 py-2 text-xs"
+            >
+              {prevSibling ? (
+                <a
+                  href={prevSibling.canonical_path ?? "#"}
+                  data-testid="previous-sibling"
+                  className="text-[#A78BFA] underline decoration-[#A78BFA]/50 underline-offset-2"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onSelectNode(prevSibling.node_id);
+                  }}
+                >
+                  ← Previous{prevSibling.code_label ? `: ${prevSibling.code_label}` : ""}
+                </a>
+              ) : (
+                <span className="text-[#F5F0E8]/35">← Previous</span>
+              )}
+              {nextSibling ? (
+                <a
+                  href={nextSibling.canonical_path ?? "#"}
+                  data-testid="next-sibling"
+                  className="text-[#A78BFA] underline decoration-[#A78BFA]/50 underline-offset-2"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onSelectNode(nextSibling.node_id);
+                  }}
+                >
+                  Next{nextSibling.code_label ? `: ${nextSibling.code_label}` : ""} →
+                </a>
+              ) : (
+                <span className="text-[#F5F0E8]/35">Next →</span>
+              )}
+            </nav>
+          ) : null}
 
           <div className="rp-dropboxes mt-4">
             {bareAct ? (

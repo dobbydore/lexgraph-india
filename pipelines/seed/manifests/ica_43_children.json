@@ -1,0 +1,696 @@
+{
+  "manifest_version": "1.0",
+  "instrument_id": "IN_CEN_1872_09",
+  "source_document_sha256": "85a7a066098255c93001d678aeaf483f91d3080918363c03b78d40c3eeb8b386",
+  "count": 43,
+  "children": [
+    {
+      "id": "IN_CEN_1872_09:S2:CL_A",
+      "legal_marker": "(a)",
+      "kind": "CLAUSE",
+      "parent_id": "IN_CEN_1872_09:S2",
+      "sort_order": 1,
+      "code_label": "2(a)",
+      "title": "Proposal — clause (a)",
+      "slug": "indian-contract-act-1872-section-2-clause-a",
+      "source_span": {
+        "page": 10,
+        "page_end": 10,
+        "start_anchor": "(a) When one person signifies to another his willingness to do or to abstain from doing anything, with a view to obtaining the assent of that other to such act or abstinence, he is said to make a proposal;",
+        "end_anchor": "(b) When the person to whom the proposal is made signifies his assent thereto, the proposal is said to be accepted. A proposal, when accepted, becomes a promise;"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S2:CL_B",
+      "legal_marker": "(b)",
+      "kind": "CLAUSE",
+      "parent_id": "IN_CEN_1872_09:S2",
+      "sort_order": 2,
+      "code_label": "2(b)",
+      "title": "Acceptance and promise — clause (b)",
+      "slug": "indian-contract-act-1872-section-2-clause-b",
+      "source_span": {
+        "page": 11,
+        "page_end": 11,
+        "start_anchor": "(b) When the person to whom the proposal is made signifies his assent thereto, the proposal is said to be accepted. A proposal, when accepted, becomes a promise;",
+        "end_anchor": "(c) The person making the proposal is called the “promisor”, and the person accepting the proposal is called the “promisee”;"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S2:CL_C",
+      "legal_marker": "(c)",
+      "kind": "CLAUSE",
+      "parent_id": "IN_CEN_1872_09:S2",
+      "sort_order": 3,
+      "code_label": "2(c)",
+      "title": "Promisor and promisee — clause (c)",
+      "slug": "indian-contract-act-1872-section-2-clause-c",
+      "source_span": {
+        "page": 11,
+        "page_end": 11,
+        "start_anchor": "(c) The person making the proposal is called the “promisor”, and the person accepting the proposal is called the “promisee”;",
+        "end_anchor": "(d) When, at the desire of the promisor, the promisee or any other person has done or abstained from doing, or does or abstains from doing, or promises to do or to abstain from doing, something, such act or abstinence or promise is called a consideration for the promise;"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S2:CL_D",
+      "legal_marker": "(d)",
+      "kind": "CLAUSE",
+      "parent_id": "IN_CEN_1872_09:S2",
+      "sort_order": 4,
+      "code_label": "2(d)",
+      "title": "Consideration — clause (d)",
+      "slug": "indian-contract-act-1872-section-2-clause-d",
+      "source_span": {
+        "page": 11,
+        "page_end": 11,
+        "start_anchor": "(d) When, at the desire of the promisor, the promisee or any other person has done or abstained from doing, or does or abstains from doing, or promises to do or to abstain from doing, something, such act or abstinence or promise is called a consideration for the promise;",
+        "end_anchor": "(e) Every promise and every set of promises, forming the consideration for each other, is an agreement;"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S2:CL_E",
+      "legal_marker": "(e)",
+      "kind": "CLAUSE",
+      "parent_id": "IN_CEN_1872_09:S2",
+      "sort_order": 5,
+      "code_label": "2(e)",
+      "title": "Agreement — clause (e)",
+      "slug": "indian-contract-act-1872-section-2-clause-e",
+      "source_span": {
+        "page": 11,
+        "page_end": 11,
+        "start_anchor": "(e) Every promise and every set of promises, forming the consideration for each other, is an agreement;",
+        "end_anchor": "(f) Promises which form the consideration or part of the consideration for each other are called reciprocal promises;"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S2:CL_F",
+      "legal_marker": "(f)",
+      "kind": "CLAUSE",
+      "parent_id": "IN_CEN_1872_09:S2",
+      "sort_order": 6,
+      "code_label": "2(f)",
+      "title": "Reciprocal promises — clause (f)",
+      "slug": "indian-contract-act-1872-section-2-clause-f",
+      "source_span": {
+        "page": 11,
+        "page_end": 11,
+        "start_anchor": "(f) Promises which form the consideration or part of the consideration for each other are called reciprocal promises;",
+        "end_anchor": "(g) An agreement not enforceable by law is said to be void;"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S2:CL_G",
+      "legal_marker": "(g)",
+      "kind": "CLAUSE",
+      "parent_id": "IN_CEN_1872_09:S2",
+      "sort_order": 7,
+      "code_label": "2(g)",
+      "title": "Void agreement — clause (g)",
+      "slug": "indian-contract-act-1872-section-2-clause-g",
+      "source_span": {
+        "page": 11,
+        "page_end": 11,
+        "start_anchor": "(g) An agreement not enforceable by law is said to be void;",
+        "end_anchor": "(h) An agreement enforceable by law is a contract;"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S2:CL_H",
+      "legal_marker": "(h)",
+      "kind": "CLAUSE",
+      "parent_id": "IN_CEN_1872_09:S2",
+      "sort_order": 8,
+      "code_label": "2(h)",
+      "title": "Contract — clause (h)",
+      "slug": "indian-contract-act-1872-section-2-clause-h",
+      "source_span": {
+        "page": 11,
+        "page_end": 11,
+        "start_anchor": "(h) An agreement enforceable by law is a contract;",
+        "end_anchor": "(i) An agreement which is enforceable by law at the option of one or more of the parties thereto, but not at the option of the other or others, is a voidable contract;"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S2:CL_I",
+      "legal_marker": "(i)",
+      "kind": "CLAUSE",
+      "parent_id": "IN_CEN_1872_09:S2",
+      "sort_order": 9,
+      "code_label": "2(i)",
+      "title": "Voidable contract — clause (i)",
+      "slug": "indian-contract-act-1872-section-2-clause-i",
+      "source_span": {
+        "page": 11,
+        "page_end": 11,
+        "start_anchor": "(i) An agreement which is enforceable by law at the option of one or more of the parties thereto, but not at the option of the other or others, is a voidable contract;",
+        "end_anchor": "(j) A contract which ceases to be enforceable by law becomes void when it ceases to be enforceable."
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S2:CL_J",
+      "legal_marker": "(j)",
+      "kind": "CLAUSE",
+      "parent_id": "IN_CEN_1872_09:S2",
+      "sort_order": 10,
+      "code_label": "2(j)",
+      "title": "Void when unenforceable — clause (j)",
+      "slug": "indian-contract-act-1872-section-2-clause-j",
+      "source_span": {
+        "page": 11,
+        "page_end": 11,
+        "start_anchor": "(j) A contract which ceases to be enforceable by law becomes void when it ceases to be enforceable.",
+        "end_anchor": "CHAPTER I OF THE COMMUNICATION"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S16:SUB_1",
+      "legal_marker": "(1)",
+      "kind": "SUB_SECTION",
+      "parent_id": "IN_CEN_1872_09:S16",
+      "sort_order": 1,
+      "code_label": "16(1)",
+      "title": "Undue influence — sub-section (1)",
+      "slug": "indian-contract-act-1872-section-16-sub-section-1",
+      "source_span": {
+        "page": 14,
+        "page_end": 14,
+        "start_anchor": "(1) A contract is said to be induced by",
+        "end_anchor": "(2) In particular and without prejudice"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S16:SUB_2",
+      "legal_marker": "(2)",
+      "kind": "SUB_SECTION",
+      "parent_id": "IN_CEN_1872_09:S16",
+      "sort_order": 2,
+      "code_label": "16(2)",
+      "title": "Undue influence — sub-section (2)",
+      "slug": "indian-contract-act-1872-section-16-sub-section-2",
+      "source_span": {
+        "page": 14,
+        "page_end": 14,
+        "start_anchor": "(2) In particular and without prejudice",
+        "end_anchor": "(3) Where a person who is in a position"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S16:SUB_3",
+      "legal_marker": "(3)",
+      "kind": "SUB_SECTION",
+      "parent_id": "IN_CEN_1872_09:S16",
+      "sort_order": 3,
+      "code_label": "16(3)",
+      "title": "Undue influence — sub-section (3)",
+      "slug": "indian-contract-act-1872-section-16-sub-section-3",
+      "source_span": {
+        "page": 14,
+        "page_end": 14,
+        "start_anchor": "(3) Where a person who is in a position",
+        "end_anchor": "Illustrations"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S17:CL_1",
+      "legal_marker": "(1)",
+      "kind": "CLAUSE",
+      "parent_id": "IN_CEN_1872_09:S17",
+      "sort_order": 1,
+      "code_label": "17(1)",
+      "title": "Fraud — clause (1)",
+      "slug": "indian-contract-act-1872-section-17-clause-1",
+      "source_span": {
+        "page": 14,
+        "page_end": 14,
+        "start_anchor": "(1) the suggestion, as a fact",
+        "end_anchor": "(2) the active concealment"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S17:CL_2",
+      "legal_marker": "(2)",
+      "kind": "CLAUSE",
+      "parent_id": "IN_CEN_1872_09:S17",
+      "sort_order": 2,
+      "code_label": "17(2)",
+      "title": "Fraud — clause (2)",
+      "slug": "indian-contract-act-1872-section-17-clause-2",
+      "source_span": {
+        "page": 14,
+        "page_end": 14,
+        "start_anchor": "(2) the active concealment",
+        "end_anchor": "(3) a promise made without"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S17:CL_3",
+      "legal_marker": "(3)",
+      "kind": "CLAUSE",
+      "parent_id": "IN_CEN_1872_09:S17",
+      "sort_order": 3,
+      "code_label": "17(3)",
+      "title": "Fraud — clause (3)",
+      "slug": "indian-contract-act-1872-section-17-clause-3",
+      "source_span": {
+        "page": 14,
+        "page_end": 14,
+        "start_anchor": "(3) a promise made without",
+        "end_anchor": "(4) any other act fitted"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S17:CL_4",
+      "legal_marker": "(4)",
+      "kind": "CLAUSE",
+      "parent_id": "IN_CEN_1872_09:S17",
+      "sort_order": 4,
+      "code_label": "17(4)",
+      "title": "Fraud — clause (4)",
+      "slug": "indian-contract-act-1872-section-17-clause-4",
+      "source_span": {
+        "page": 14,
+        "page_end": 14,
+        "start_anchor": "(4) any other act fitted",
+        "end_anchor": "(5) any such act or omission"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S17:CL_5",
+      "legal_marker": "(5)",
+      "kind": "CLAUSE",
+      "parent_id": "IN_CEN_1872_09:S17",
+      "sort_order": 5,
+      "code_label": "17(5)",
+      "title": "Fraud — clause (5)",
+      "slug": "indian-contract-act-1872-section-17-clause-5",
+      "source_span": {
+        "page": 14,
+        "page_end": 14,
+        "start_anchor": "(5) any such act or omission",
+        "end_anchor": "Explanation.—Mere silence"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S17:EXP_1",
+      "legal_marker": "Explanation",
+      "kind": "EXPLANATION",
+      "parent_id": "IN_CEN_1872_09:S17",
+      "sort_order": 6,
+      "code_label": "17 · Explanation",
+      "title": "Mere silence — Explanation",
+      "slug": "indian-contract-act-1872-section-17-explanation-1",
+      "source_span": {
+        "page": 14,
+        "page_end": 14,
+        "start_anchor": "Explanation.—Mere silence",
+        "end_anchor": "Illustrations"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S18:CL_1",
+      "legal_marker": "(1)",
+      "kind": "CLAUSE",
+      "parent_id": "IN_CEN_1872_09:S18",
+      "sort_order": 1,
+      "code_label": "18(1)",
+      "title": "Misrepresentation — clause (1)",
+      "slug": "indian-contract-act-1872-section-18-clause-1",
+      "source_span": {
+        "page": 15,
+        "page_end": 15,
+        "start_anchor": "(1) the positive assertion",
+        "end_anchor": "(2) any breach of duty"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S18:CL_2",
+      "legal_marker": "(2)",
+      "kind": "CLAUSE",
+      "parent_id": "IN_CEN_1872_09:S18",
+      "sort_order": 2,
+      "code_label": "18(2)",
+      "title": "Misrepresentation — clause (2)",
+      "slug": "indian-contract-act-1872-section-18-clause-2",
+      "source_span": {
+        "page": 15,
+        "page_end": 15,
+        "start_anchor": "(2) any breach of duty",
+        "end_anchor": "(3) causing, however innocently"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S18:CL_3",
+      "legal_marker": "(3)",
+      "kind": "CLAUSE",
+      "parent_id": "IN_CEN_1872_09:S18",
+      "sort_order": 3,
+      "code_label": "18(3)",
+      "title": "Misrepresentation — clause (3)",
+      "slug": "indian-contract-act-1872-section-18-clause-3",
+      "source_span": {
+        "page": 15,
+        "page_end": 15,
+        "start_anchor": "(3) causing, however innocently",
+        "end_anchor": "19. Voidability of agreements"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S25:CL_1",
+      "legal_marker": "(1)",
+      "kind": "CLAUSE",
+      "parent_id": "IN_CEN_1872_09:S25",
+      "sort_order": 1,
+      "code_label": "25(1)",
+      "title": "Agreement without consideration — clause (1)",
+      "slug": "indian-contract-act-1872-section-25-clause-1",
+      "source_span": {
+        "page": 17,
+        "page_end": 17,
+        "start_anchor": "(1) it is expressed in writing",
+        "end_anchor": "(2) it is a promise to compensate"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S25:CL_2",
+      "legal_marker": "(2)",
+      "kind": "CLAUSE",
+      "parent_id": "IN_CEN_1872_09:S25",
+      "sort_order": 2,
+      "code_label": "25(2)",
+      "title": "Agreement without consideration — clause (2)",
+      "slug": "indian-contract-act-1872-section-25-clause-2",
+      "source_span": {
+        "page": 17,
+        "page_end": 17,
+        "start_anchor": "(2) it is a promise to compensate",
+        "end_anchor": "(3) it is a promise, made in writing"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S25:CL_3",
+      "legal_marker": "(3)",
+      "kind": "CLAUSE",
+      "parent_id": "IN_CEN_1872_09:S25",
+      "sort_order": 3,
+      "code_label": "25(3)",
+      "title": "Agreement without consideration — clause (3)",
+      "slug": "indian-contract-act-1872-section-25-clause-3",
+      "source_span": {
+        "page": 18,
+        "page_end": 18,
+        "start_anchor": "(3) it is a promise, made in writing",
+        "end_anchor": "In any of these cases, such an agreement is a contract."
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S25:EXP_1",
+      "legal_marker": "Explanation 1",
+      "kind": "EXPLANATION",
+      "parent_id": "IN_CEN_1872_09:S25",
+      "sort_order": 4,
+      "code_label": "25 · Explanation 1",
+      "title": "Gifts — Explanation 1",
+      "slug": "indian-contract-act-1872-section-25-explanation-1",
+      "source_span": {
+        "page": 18,
+        "page_end": 18,
+        "start_anchor": "Explanation 1.—Nothing in this section",
+        "end_anchor": "Explanation 2.—An agreement to which"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S25:EXP_2",
+      "legal_marker": "Explanation 2",
+      "kind": "EXPLANATION",
+      "parent_id": "IN_CEN_1872_09:S25",
+      "sort_order": 5,
+      "code_label": "25 · Explanation 2",
+      "title": "Inadequacy of consideration — Explanation 2",
+      "slug": "indian-contract-act-1872-section-25-explanation-2",
+      "source_span": {
+        "page": 18,
+        "page_end": 18,
+        "start_anchor": "Explanation 2.—An agreement to which",
+        "end_anchor": "Illustrations"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S27:EXC_1",
+      "legal_marker": "Exception 1",
+      "kind": "EXCEPTION",
+      "parent_id": "IN_CEN_1872_09:S27",
+      "sort_order": 1,
+      "code_label": "27 · Exception 1",
+      "title": "Saving of agreement not to carry on business of which good-will is sold",
+      "slug": "indian-contract-act-1872-section-27-exception-1",
+      "source_span": {
+        "page": 18,
+        "page_end": 18,
+        "start_anchor": "Exception 1.—Saving of agreement not to carry on",
+        "end_anchor": "28.Agreements in restraint of legal"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S28:CL_A",
+      "legal_marker": "(a)",
+      "kind": "CLAUSE",
+      "parent_id": "IN_CEN_1872_09:S28",
+      "sort_order": 1,
+      "code_label": "28(a)",
+      "title": "Restriction on enforcing rights — clause (a)",
+      "slug": "indian-contract-act-1872-section-28-clause-a",
+      "source_span": {
+        "page": 18,
+        "page_end": 18,
+        "start_anchor": "(a) by which any party thereto is restricted",
+        "end_anchor": "(b) which extinguishes the rights"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S28:CL_B",
+      "legal_marker": "(b)",
+      "kind": "CLAUSE",
+      "parent_id": "IN_CEN_1872_09:S28",
+      "sort_order": 2,
+      "code_label": "28(b)",
+      "title": "Extinguishment of rights on expiry — clause (b)",
+      "slug": "indian-contract-act-1872-section-28-clause-b",
+      "source_span": {
+        "page": 18,
+        "page_end": 18,
+        "start_anchor": "(b) which extinguishes the rights",
+        "end_anchor": "Exception 1.—Saving of contract to refer to arbitration dispute that may arise"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S28:EXC_1",
+      "legal_marker": "Exception 1",
+      "kind": "EXCEPTION",
+      "parent_id": "IN_CEN_1872_09:S28",
+      "sort_order": 3,
+      "code_label": "28 · Exception 1",
+      "title": "Saving of contract to refer to arbitration dispute that may arise",
+      "slug": "indian-contract-act-1872-section-28-exception-1",
+      "source_span": {
+        "page": 18,
+        "page_end": 18,
+        "start_anchor": "Exception 1.—Saving of contract to refer to arbitration dispute that may arise",
+        "end_anchor": "Exception 2.—Saving of contract to refer questions"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S28:EXC_2",
+      "legal_marker": "Exception 2",
+      "kind": "EXCEPTION",
+      "parent_id": "IN_CEN_1872_09:S28",
+      "sort_order": 4,
+      "code_label": "28 · Exception 2",
+      "title": "Saving of contract to refer questions that have already arisen",
+      "slug": "indian-contract-act-1872-section-28-exception-2",
+      "source_span": {
+        "page": 18,
+        "page_end": 19,
+        "start_anchor": "Exception 2.—Saving of contract to refer questions that have already arisen",
+        "end_anchor": "Exception 3.—Saving of a guarantee agreement"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S28:EXC_3",
+      "legal_marker": "Exception 3",
+      "kind": "EXCEPTION",
+      "parent_id": "IN_CEN_1872_09:S28",
+      "sort_order": 5,
+      "code_label": "28 · Exception 3",
+      "title": "Saving of a guarantee agreement of a bank or a financial institution",
+      "slug": "indian-contract-act-1872-section-28-exception-3",
+      "source_span": {
+        "page": 19,
+        "page_end": 19,
+        "start_anchor": "Exception 3.—Saving of a guarantee agreement",
+        "end_anchor": "Explanation.—(i) In Exception 3"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S28:EXP_1",
+      "legal_marker": "Explanation (i)",
+      "kind": "EXPLANATION",
+      "parent_id": "IN_CEN_1872_09:S28",
+      "sort_order": 6,
+      "code_label": "28 · Explanation (i)",
+      "title": "Bank definition — Explanation (i)",
+      "slug": "indian-contract-act-1872-section-28-explanation-1",
+      "source_span": {
+        "page": 19,
+        "page_end": 19,
+        "start_anchor": "Explanation.—(i) In Exception 3",
+        "end_anchor": "(ii) In Exception 3, the expression “a financial institution”"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S28:EXP_2",
+      "legal_marker": "Explanation (ii)",
+      "kind": "EXPLANATION",
+      "parent_id": "IN_CEN_1872_09:S28",
+      "sort_order": 7,
+      "code_label": "28 · Explanation (ii)",
+      "title": "Financial institution definition — Explanation (ii)",
+      "slug": "indian-contract-act-1872-section-28-explanation-2",
+      "source_span": {
+        "page": 19,
+        "page_end": 19,
+        "start_anchor": "(ii) In Exception 3, the expression “a financial institution”",
+        "end_anchor": "29. Agreements void for uncertainty"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S56:PARA_2",
+      "legal_marker": "Contract to do an act afterwards becoming impossible or unlawful",
+      "kind": "PARAGRAPH",
+      "parent_id": "IN_CEN_1872_09:S56",
+      "sort_order": 1,
+      "code_label": "56 · Paragraph 2",
+      "title": "Contract to do an act afterwards becoming impossible or unlawful",
+      "slug": "indian-contract-act-1872-section-56-paragraph-2",
+      "source_span": {
+        "page": 26,
+        "page_end": 26,
+        "start_anchor": "Contract to do an act afterwards becoming impossible or unlawful",
+        "end_anchor": "Compensation for loss through non-performance of act known to be impossible or unlawful"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S56:PARA_3",
+      "legal_marker": "Compensation for loss through non-performance of act known to be impossible or unlawful",
+      "kind": "PARAGRAPH",
+      "parent_id": "IN_CEN_1872_09:S56",
+      "sort_order": 2,
+      "code_label": "56 · Paragraph 3",
+      "title": "Compensation for loss through non-performance of act known to be impossible or unlawful",
+      "slug": "indian-contract-act-1872-section-56-paragraph-3",
+      "source_span": {
+        "page": 26,
+        "page_end": 26,
+        "start_anchor": "Compensation for loss through non-performance of act known to be impossible or unlawful",
+        "end_anchor": "Illustrations"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S73:PARA_2",
+      "legal_marker": "Such compensation is not to be given",
+      "kind": "PARAGRAPH",
+      "parent_id": "IN_CEN_1872_09:S73",
+      "sort_order": 1,
+      "code_label": "73 · Paragraph 2",
+      "title": "Remote and indirect loss not recoverable",
+      "slug": "indian-contract-act-1872-section-73-paragraph-2",
+      "source_span": {
+        "page": 29,
+        "page_end": 29,
+        "start_anchor": "Such compensation is not to be given for any remote and indirect loss",
+        "end_anchor": "Compensation for failure to discharge obligation"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S73:PARA_3",
+      "legal_marker": "Compensation for failure to discharge obligation resembling those created by contract",
+      "kind": "PARAGRAPH",
+      "parent_id": "IN_CEN_1872_09:S73",
+      "sort_order": 2,
+      "code_label": "73 · Paragraph 3",
+      "title": "Compensation for failure to discharge obligation resembling those created by contract",
+      "slug": "indian-contract-act-1872-section-73-paragraph-3",
+      "source_span": {
+        "page": 29,
+        "page_end": 29,
+        "start_anchor": "Compensation for failure to discharge obligation resembling those created by contract",
+        "end_anchor": "Explanation.—In estimating the loss or damage"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S73:EXP_1",
+      "legal_marker": "Explanation",
+      "kind": "EXPLANATION",
+      "parent_id": "IN_CEN_1872_09:S73",
+      "sort_order": 3,
+      "code_label": "73 · Explanation",
+      "title": "Mitigation of loss — Explanation",
+      "slug": "indian-contract-act-1872-section-73-explanation-1",
+      "source_span": {
+        "page": 29,
+        "page_end": 29,
+        "start_anchor": "Explanation.—In estimating the loss or damage",
+        "end_anchor": "Illustrations"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S74:EXP_1",
+      "legal_marker": "Explanation 1",
+      "kind": "EXPLANATION",
+      "parent_id": "IN_CEN_1872_09:S74",
+      "sort_order": 1,
+      "code_label": "74 · Explanation 1",
+      "title": "Increased interest as penalty — Explanation 1",
+      "slug": "indian-contract-act-1872-section-74-explanation-1",
+      "source_span": {
+        "page": 31,
+        "page_end": 31,
+        "start_anchor": "Explanation.—A stipulation for increased interest",
+        "end_anchor": "Exception.—When any person enters into any bail-bond"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S74:EXC_1",
+      "legal_marker": "Exception",
+      "kind": "EXCEPTION",
+      "parent_id": "IN_CEN_1872_09:S74",
+      "sort_order": 2,
+      "code_label": "74 · Exception",
+      "title": "Bail-bond and public duty exception",
+      "slug": "indian-contract-act-1872-section-74-exception-1",
+      "source_span": {
+        "page": 31,
+        "page_end": 31,
+        "start_anchor": "Exception.—When any person enters into any bail-bond",
+        "end_anchor": "Explanation.—A person who enters into a contract with Government"
+      }
+    },
+    {
+      "id": "IN_CEN_1872_09:S74:EXP_2",
+      "legal_marker": "Explanation 2",
+      "kind": "EXPLANATION",
+      "parent_id": "IN_CEN_1872_09:S74",
+      "sort_order": 3,
+      "code_label": "74 · Explanation 2",
+      "title": "Government contract not necessarily public duty — Explanation 2",
+      "slug": "indian-contract-act-1872-section-74-explanation-2",
+      "source_span": {
+        "page": 31,
+        "page_end": 31,
+        "start_anchor": "Explanation.—A person who enters into a contract with Government",
+        "end_anchor": "Illustrations"
+      }
+    }
+  ]
+}

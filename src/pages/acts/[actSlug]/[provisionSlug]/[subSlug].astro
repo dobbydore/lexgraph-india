@@ -27,6 +27,14 @@ const bareAct = typeof data.bareAct === "string" ? data.bareAct : "";
 const editorial = (data.editorial ?? {}) as { simpleLanguage?: string[] };
 const simpleLanguage = Array.isArray(editorial.simpleLanguage) ? editorial.simpleLanguage : [];
 const connected = page?.content.connectedNodes ?? [];
+const prevSibling =
+  data.prevSibling && typeof data.prevSibling === "object"
+    ? (data.prevSibling as { node_id?: string; canonical_path?: string; code_label?: string })
+    : null;
+const nextSibling =
+  data.nextSibling && typeof data.nextSibling === "object"
+    ? (data.nextSibling as { node_id?: string; canonical_path?: string; code_label?: string })
+    : null;
 const provenance = (data.provenance ?? {}) as Record<string, unknown>;
 const canonicalPath = typeof data.canonical_path === "string" ? data.canonical_path : page ? `/acts/${actSlug}/${provisionSlug}/${subSlug}` : "/";
 const canonical = absoluteUrl(canonicalPath);
@@ -96,6 +104,29 @@ const jsonLd = jsonLdGraph([
           </span>
         </p>
       </header>
+
+      {prevSibling || nextSibling ? (
+        <nav
+          aria-label="Sibling navigation"
+          data-testid="sibling-navigation"
+          class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#A78BFA]/25 bg-[#141B2D] px-3 py-2 text-xs"
+        >
+          {prevSibling ? (
+            <a href={prevSibling.canonical_path ?? "#"} data-testid="previous-sibling" class="text-[#A78BFA] underline decoration-[#A78BFA]/50 underline-offset-2">
+              ← Previous{prevSibling.code_label ? `: ${prevSibling.code_label}` : ""}
+            </a>
+          ) : (
+            <span class="text-[#F5F0E8]/35">← Previous</span>
+          )}
+          {nextSibling ? (
+            <a href={nextSibling.canonical_path ?? "#"} data-testid="next-sibling" class="text-[#A78BFA] underline decoration-[#A78BFA]/50 underline-offset-2">
+              Next{nextSibling.code_label ? `: ${nextSibling.code_label}` : ""} →
+            </a>
+          ) : (
+            <span class="text-[#F5F0E8]/35">Next →</span>
+          )}
+        </nav>
+      ) : null}
 
       <div data-rp-scope>
         <div class="page-toolbar">

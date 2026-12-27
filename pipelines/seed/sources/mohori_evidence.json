@@ -1,0 +1,30 @@
+[
+  {
+    "document_hash": "034ee37b92e4b6f1da5242372745300f44b8bb05df71b2d5dd361fcd7b1351df",
+    "evidence_id": "EV_MOHORI_1903_ARCHIVE",
+    "final_url": "https://student.manupatra.com/Academic/Studentmodules/Judgments/2022/June/MANU_PR_0049_1903.pdf",
+    "licence": "Historic law report — public record",
+    "page_or_para": "MANU/PR/0049/1903, pp. 1–5 (Coram and judgment of Sir Ford North)",
+    "provenance": "HISTORIC_ARCHIVE_VERIFIED",
+    "retrieved_at": "2026-12-27T04:00:00Z",
+    "review_state": "VERIFIED",
+    "reviewed_at": "2026-12-27T04:10:00Z",
+    "reviewer": "Avish Kumar (pilot corpus audit)",
+    "source_authority": "HISTORIC_ARCHIVE",
+    "source_url": "https://student.manupatra.com/Academic/Studentmodules/Judgments/2022/June/MANU_PR_0049_1903.pdf"
+  },
+  {
+    "document_hash": "034ee37b92e4b6f1da5242372745300f44b8bb05df71b2d5dd361fcd7b1351df",
+    "evidence_id": "EV_MOHORI_1903_TREATS_S11",
+    "final_url": "https://student.manupatra.com/Academic/Studentmodules/Judgments/2022/June/MANU_PR_0049_1903.pdf",
+    "licence": "Historic law report — public record",
+    "page_or_para": "MANU/PR/0049/1903 p. 4: s. 11 makes competence essential and the minor's agreement is void",
+    "provenance": "HISTORIC_ARCHIVE_VERIFIED",
+    "retrieved_at": "2026-12-27T04:00:00Z",
+    "review_state": "VERIFIED",
+    "reviewed_at": "2026-12-27T04:10:00Z",
+    "reviewer": "Avish Kumar (pilot corpus audit)",
+    "source_authority": "HISTORIC_ARCHIVE",
+    "source_url": "https://student.manupatra.com/Academic/Studentmodules/Judgments/2022/June/MANU_PR_0049_1903.pdf"
+  }
+]

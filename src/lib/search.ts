@@ -39,6 +39,7 @@ const CANONICAL_ID_RE = /^(?:IN_[A-Z]{2,3}_[0-9]{4}_[0-9A-Z]+(?::[A-Z0-9_]+)*|CA
 const SECTION_RE =
   /^(?:SECTION|SEC\.?|S\.?)?\s*(\d+[A-Z]*)\s*(?:\(([0-9A-Za-z]+)\))?\s*(?:(?:OF|UNDER)\s+)?(.*)$/i;
 const BARE_SECTION_RE = /^(\d+[A-Z]*)(?:\(([0-9A-Za-z]+)\))?\s+(.+)$/i;
+const BARE_IDENTIFIER_RE = /^(\d+[A-Z]*)(?:\(([0-9A-Za-z]+)\))?$/i;
 
 function normalize(input: string): string {
   return input
@@ -114,6 +115,17 @@ export function routeExactQuery(raw: string): ExactRoute {
         matchedBy: "section",
       };
     }
+  }
+
+  // Bare section / sub-clause identifier (e.g. "25", "19A", "2(d)"):
+  // route through one indexed exact lookup; unknown numbers (250, 25A) return [].
+  m = BARE_IDENTIFIER_RE.exec(q);
+  if (m) {
+    return {
+      kind: "node",
+      nodeId: sectionNodeId(ACT_ALIASES[0].instrumentId, m[1].toUpperCase(), m[2] ? m[2].toUpperCase() : undefined),
+      matchedBy: "section",
+    };
   }
 
   // Bare act alias -> instrument root.

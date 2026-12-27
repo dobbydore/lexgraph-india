@@ -37,6 +37,13 @@ async function waitForHydration(page: Page) {
   );
 }
 
+async function activeRelease(page: Page): Promise<string> {
+  const response = await page.request.get("/api/acts/IN_CEN_1872_09/manifest");
+  if (!response.ok()) return "";
+  const data = (await response.json()) as { release_id?: string };
+  return data.release_id ?? "";
+}
+
 async function expectNoHorizontalOverflow(page: Page, maxWidth = 390) {
   const metrics = await page.evaluate(() => ({
     documentWidth: document.documentElement.scrollWidth,
@@ -259,9 +266,56 @@ test("drop boxes closed by default, Expand All / Collapse All, Copy Bare Act", a
 
 test("graph sub-clause bloom, reading panel, breadcrumbs, history sync and ego focus", async ({ page }, testInfo) => {
   test.skip(!isDesktop(testInfo), "desktop coverage");
+  const release = await activeRelease(page);
   await page.goto("/");
   await waitForHydration(page);
   const counter = page.getByTestId("graph-counter");
+  const panel = page.locator("#reading-panel");
+
+  if (release === "REL_SEED_STATUTES_1") {
+    // Phase 5A: selected Section 2 compound provision spawns all ten violet
+    // sub-clause children (2(a)-2(j)), respects the 60-node cap, and updates
+    // the live counter. Node-list selection then walks sibling navigation.
+    const s2Button = page.locator("#graph-node-list [data-node-id='IN_CEN_1872_09:S2']");
+    await expect(s2Button).toBeVisible();
+    await s2Button.click();
+    await expect(page).toHaveURL(new RegExp(`${S2_PATH}$`));
+    await expect(panel.locator("h2")).toHaveText("Interpretation-clause");
+    const beforeExpand = (await counter.textContent()) ?? "";
+    await page.getByRole("button", { name: "Expand Sub-Clauses on Graph" }).click();
+    const childButtons = page.locator("#graph-node-list [data-node-type='SUB_CLAUSE']");
+    await expect(childButtons).toHaveCount(10);
+    for (const letter of "abcdefghij") {
+      await expect(page.locator("#graph-node-list button", { hasText: `2(${letter})` })).toBeVisible();
+    }
+    expect(await childButtons.first().getAttribute("class")).toContain("subclause-node");
+    await expect(counter).not.toHaveText(beforeExpand);
+    await expect(page.locator("#graph-paged-indicator")).toBeVisible();
+    await expect(page.locator("#graph-paged-indicator")).toContainText("60-node cap");
+
+    // 2(a) -> 2(b) -> 2(c) -> 2(d) -> 2(e) via Next sibling navigation.
+    const first = page.locator("#graph-node-list button", { hasText: "2(a)" });
+    await first.click();
+    await expect(page).toHaveURL(/\/acts\/indian-contract-act-1872\/section-2\/clause-a$/);
+    await expect(panel.locator("h2")).toHaveText("Proposal — clause (a)");
+    await expect(panel.getByTestId("sibling-navigation")).toBeVisible();
+    const expectedNext: Array<[string, string]> = [
+      ["clause-b", "Acceptance and promise — clause (b)"],
+      ["clause-c", "Promisor and promisee — clause (c)"],
+      ["clause-d", "Consideration — clause (d)"],
+      ["clause-e", "Agreement — clause (e)"],
+    ];
+    for (const [slug, title] of expectedNext) {
+      await panel.getByTestId("next-sibling").click();
+      await expect(page).toHaveURL(new RegExp(`/acts/indian-contract-act-1872/section-2/${slug}$`));
+      await expect(panel.locator("h2")).toHaveText(title);
+    }
+    await panel.getByTestId("previous-sibling").click();
+    await expect(page).toHaveURL(new RegExp(`${CL_D_PATH}$`));
+    await expect(panel.locator("h2")).toHaveText("Consideration — clause (d)");
+    return;
+  }
+
   await expect(counter).toHaveText("7 nodes · 7 edges");
   await expect(page.locator("#graph-node-list")).not.toContainText("s. 2(d)");
   await page.getByRole("button", { name: "Expand Sub-Clauses on Graph" }).click();
@@ -271,7 +325,6 @@ test("graph sub-clause bloom, reading panel, breadcrumbs, history sync and ego f
   const clDButton = page.locator("#graph-node-list button", { hasText: "s. 2(d)" });
   await clDButton.click();
   await expect(page).toHaveURL(new RegExp(`${CL_D_PATH}$`));
-  const panel = page.locator("#reading-panel");
   await expect(panel.locator("h2")).toHaveText("Consideration — clause (d)");
   await expect(panel.locator("nav[aria-label='Breadcrumb']")).toContainText("ICA, 1872");
   await expect(panel.locator("nav[aria-label='Breadcrumb']")).toContainText("Section 2");
@@ -295,6 +348,44 @@ test("graph sub-clause bloom, reading panel, breadcrumbs, history sync and ego f
   await expect(page.locator("#ego-mode-indicator")).toContainText("Ego Focus Mode");
   await page.getByRole("button", { name: "Exit Ego Focus" }).click();
   await expect(page.locator("#ego-mode-indicator")).toHaveCount(0);
+});
+
+test("Phase 5A seed: exact search precision (Section 1 ICA, 19A ICA, 25, 2(d), 250, 25A)", async ({ page }, testInfo) => {
+  test.skip(!isDesktop(testInfo), "desktop coverage");
+  test.skip((await activeRelease(page)) !== "REL_SEED_STATUTES_1", "requires REL_SEED_STATUTES_1");
+  await page.goto("/");
+  await waitForHydration(page);
+  await page.keyboard.press("Control+K");
+  await expect(page.getByTestId("search-dialog")).toBeVisible();
+  const input = page.locator("#global-search-input");
+  const results = page.locator("#search-results a");
+
+  await input.fill("Section 1 ICA");
+  await expect(results).toHaveCount(1);
+  await expect(results.first()).toContainText("The Indian Contract Act, 1872");
+  await expect(results.first()).toHaveAttribute("href", ACT_ROOT);
+
+  await input.fill("Section 19A ICA");
+  await expect(results).toHaveCount(1);
+  await expect(results.first()).toContainText("19A");
+  await expect(results.first()).toHaveAttribute("href", "/acts/indian-contract-act-1872/section-19a");
+
+  await input.fill("Section 25");
+  await expect(page.getByTestId("search-scope")).toContainText("Specify an Act for Section 25");
+  await expect(page.getByTestId("search-scope").getByRole("link", { name: "Indian Contract Act, 1872" })).toHaveAttribute("href", ACT_ROOT);
+
+  await input.fill("2(d)");
+  await expect(results).toHaveCount(1);
+  await expect(results.first()).toContainText("2(d)");
+  await expect(results.first()).toHaveAttribute("href", CL_D_PATH);
+
+  await input.fill("250");
+  await expect(page.getByTestId("search-empty")).toContainText("No matching nodes");
+  await expect(page.locator("#search-results")).toHaveCount(0);
+
+  await input.fill("25A");
+  await expect(page.getByTestId("search-empty")).toContainText("No matching nodes");
+  await expect(page.locator("#search-results")).toHaveCount(0);
 });
 
 test("resizer drag, localStorage persistence, double-click reset and width toggle", async ({ page }, testInfo) => {

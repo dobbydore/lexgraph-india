@@ -84,9 +84,27 @@ export default function GraphCanvas({
 
   const visibleNodes = useMemo(() => {
     if (egoData) return graphNodes;
-    if (showSubclauses) return graphNodes;
-    return graphNodes.filter((node) => node.node_type !== "SUB_CLAUSE");
-  }, [egoData, graphNodes, showSubclauses]);
+    if (!showSubclauses) return graphNodes.filter((node) => node.node_type !== "SUB_CLAUSE");
+    // "Expand Sub-Clauses on Graph" spawns the satellites for the selected
+    // compound provision (or the siblings of a selected child). When the
+    // instrument root is selected, all sub-clauses in the release are eligible.
+    const selected = graphNodes.find((node) => node.node_id === selectedNodeId);
+    let subclauseParentId: string | null = null;
+    if (selected?.node_type === "PROVISION" && selected.has_subclauses) {
+      subclauseParentId = selected.node_id;
+    } else if (selected?.node_type === "SUB_CLAUSE") {
+      subclauseParentId = selected.parent_id ?? null;
+    }
+    if (subclauseParentId) {
+      return graphNodes.filter(
+        (node) =>
+          node.node_type !== "SUB_CLAUSE" ||
+          node.parent_id === subclauseParentId ||
+          node.node_id === selectedNodeId
+      );
+    }
+    return graphNodes;
+  }, [egoData, graphNodes, selectedNodeId, showSubclauses]);
 
   const visibleEdges = useMemo(() => {
     const ids = new Set(visibleNodes.map((node) => node.node_id));
@@ -97,7 +115,7 @@ export default function GraphCanvas({
     });
   }, [egoData, graphEdges, showSubclauses, visibleNodes]);
 
-  const centerId = egoData?.center ?? "IN_CEN_1872_09";
+  const centerId = egoData?.center ?? (initialById.has(selectedNodeId) ? selectedNodeId : "IN_CEN_1872_09");
   const capped = useMemo(
     () => applyNodeCap(visibleNodes, visibleEdges, centerId),
     [visibleNodes, visibleEdges, centerId]
@@ -323,6 +341,7 @@ export default function GraphCanvas({
       <div className="flex flex-wrap items-center gap-2 border-b border-[#C9A96E]/15 p-3">
         <span id="graph-counter" data-testid="graph-counter" className="text-xs text-[#C9A96E]">
           {capped.nodes.length} nodes · {capped.edges.length} edges
+          {capped.pagedOut > 0 ? ` · ${capped.pagedOut} paged out` : ""}
         </span>
         {hasSubclauseNodes ? (
           <button
@@ -388,8 +407,12 @@ export default function GraphCanvas({
                   type="button"
                   id={elementId}
                   data-node-id={node.node_id}
+                  data-node-type={node.node_type}
+                  data-parent-id={node.parent_id ?? ""}
                   data-testid="node-list-item"
-                  className={`rp-btn text-left ${node.node_id === selectedNodeId ? "active" : ""}`}
+                  className={`rp-btn text-left ${node.node_id === selectedNodeId ? "active" : ""} ${
+                    node.node_type === "SUB_CLAUSE" ? "subclause-node" : ""
+                  }`}
                   onClick={() => {
                     onOpenReader?.(node.node_id, elementId);
                     if (!onOpenReader) onSelectNode(node.node_id);

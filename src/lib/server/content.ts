@@ -211,7 +211,9 @@ export function deriveCanonicalPath(row: {
   const actSlug = PILOT_INSTRUMENT_SLUGS[row.instrument_id ?? "IN_CEN_1872_09"] ?? "indian-contract-act-1872";
   const shortSlug = row.slug.startsWith(`${actSlug}-`) ? row.slug.slice(actSlug.length + 1) : row.slug;
   if (row.node_type === "SUB_CLAUSE") {
-    const match = /^(section-[0-9]+[a-z]*)-(clause-[a-z0-9]+)$/.exec(shortSlug);
+    const match = /^(section-[0-9]+[a-z]*)-((?:clause|sub-section|explanation|exception|paragraph|proviso)-[a-z0-9-]+)$/.exec(
+      shortSlug
+    );
     if (match) return `/acts/${actSlug}/${match[1]}/${match[2]}`;
   }
   return `/acts/${actSlug}/${shortSlug}`;
@@ -538,8 +540,24 @@ export async function getActSubPageData(
     `${actSlug}-${subSlug}`,
     `${provisionSlug}-${subSlug}`,
     `${actSlug}-${provisionSlug}-${subSlug}`,
-    "indian-contract-act-1872-section-2-clause-d",
   ];
+  // Legacy compact aliases: /section-2/2d and /section-2/2(d) resolve to the
+  // frozen sub-clause slug (section-2-clause-d). Keep this generic for any
+  // numbered clause / lettered sub-clause in the canonical route.
+  const aliasMatch = /^(\d+[A-Za-z]?)(?:\(([0-9A-Za-z]+)\))?$/.exec(subSlug);
+  if (aliasMatch) {
+    const clauseSuffix = aliasMatch[2]
+      ? aliasMatch[2].toLowerCase()
+      : aliasMatch[1].slice(-1).toLowerCase();
+    if (clauseSuffix) {
+      const aliasSlug = `clause-${clauseSuffix}`;
+      subCandidates.push(
+        aliasSlug,
+        `${actSlug}-${provisionSlug}-${aliasSlug}`,
+        `${actSlug}-${aliasSlug}`,
+      );
+    }
+  }
   return getNodePageDataBatch({
     slugCandidates: Array.from(new Set(subCandidates)),
     nodeTypes: ["SUB_CLAUSE"],

@@ -36,7 +36,7 @@ app.get("/api/health", (c) => {
   return c.json({
     ok: true,
     service: "lexgraph-india",
-    milestone: "Phase 1 — 8-node pilot",
+    milestone: "Phase 5A — Indian Contract Act, 1872 statutory seed",
     public_enrichment_enabled: false,
   });
 });
@@ -193,6 +193,7 @@ app.get("/api/acts/:instrumentId/manifest", async (c) => {
       release_id: result.release_id,
       instrument_id: result.instrument_id,
       meta: result.meta,
+      counts: (result.manifest as Record<string, unknown>).counts ?? null,
       manifest: result.manifest,
     });
   } catch {
