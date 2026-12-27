@@ -1,10 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
 
 const ACT_ROOT = "/acts/indian-contract-act-1872";
-const S25_PATH = "/acts/indian-contract-act-1872/indian-contract-act-1872-section-25";
-const S2_PATH = "/acts/indian-contract-act-1872/indian-contract-act-1872-section-2";
-const CL_D_PATH =
-  "/acts/indian-contract-act-1872/indian-contract-act-1872-section-2/indian-contract-act-1872-section-2-clause-d";
+const S25_PATH = "/acts/indian-contract-act-1872/section-25";
+const S2_PATH = "/acts/indian-contract-act-1872/section-2";
+const CL_D_PATH = "/acts/indian-contract-act-1872/section-2/clause-d";
 const CASE_PATH = "/cases/mohori-bibee-v-dharmodas-ghose";
 
 const pageErrors = new WeakMap<Page, string[]>();

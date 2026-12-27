@@ -115,6 +115,30 @@ export async function getReleaseNodeBySlugAndType(
     .first<ReleaseNodeRow>();
 }
 
+export const PILOT_INSTRUMENT_SLUGS: Record<string, string> = {
+  IN_CEN_1872_09: "indian-contract-act-1872",
+};
+
+/**
+ * Pure derivation of a public URL from a release-node row.
+ * Used by the exact-identifier search route so it stays at one DB row read.
+ */
+export function deriveCanonicalPath(row: {
+  node_type: string;
+  slug: string;
+  instrument_id?: string | null;
+}): string {
+  if (row.node_type === "INSTRUMENT") return `/acts/${row.slug}`;
+  if (row.node_type === "CASE") return `/cases/${row.slug}`;
+  const actSlug = PILOT_INSTRUMENT_SLUGS[row.instrument_id ?? "IN_CEN_1872_09"] ?? "indian-contract-act-1872";
+  const shortSlug = row.slug.startsWith(`${actSlug}-`) ? row.slug.slice(actSlug.length + 1) : row.slug;
+  if (row.node_type === "SUB_CLAUSE") {
+    const match = /^(section-[0-9]+[a-z]*)-(clause-[a-z0-9]+)$/.exec(shortSlug);
+    if (match) return `/acts/${actSlug}/${match[1]}/${match[2]}`;
+  }
+  return `/acts/${actSlug}/${shortSlug}`;
+}
+
 export interface CanonicalPathMap {
   byId: Map<string, string>;
   bySlug: Map<string, { node_id: string; canonical_path: string }>;
@@ -140,6 +164,8 @@ export async function getCanonicalPaths(db: D1Database, releaseId: string): Prom
   const bySlug = new Map<string, { node_id: string; canonical_path: string }>();
   const actSlugByInstrument = new Map<string, string>();
   const rowsById = new Map(results.map((row) => [row.node_id, row]));
+  const stripActPrefix = (actSlug: string, slug: string) =>
+    slug.startsWith(`${actSlug}-`) ? slug.slice(actSlug.length + 1) : slug;
 
   for (const row of results) {
     if (row.node_type === "INSTRUMENT") {
@@ -155,11 +181,20 @@ export async function getCanonicalPaths(db: D1Database, releaseId: string): Prom
     } else {
       const instrumentId = row.instrument_id ?? "IN_CEN_1872_09";
       const actSlug = actSlugByInstrument.get(instrumentId) ?? "indian-contract-act-1872";
+      const shortSlug = stripActPrefix(actSlug, row.slug);
       if (row.node_type === "SUB_CLAUSE" && row.parent_id) {
         const parent = rowsById.get(row.parent_id);
-        path = parent ? `/acts/${actSlug}/${parent.slug}/${row.slug}` : `/acts/${actSlug}/${row.slug}`;
+        if (parent) {
+          const parentShort = stripActPrefix(actSlug, parent.slug);
+          const subShort = shortSlug.startsWith(`${parentShort}-`)
+            ? shortSlug.slice(parentShort.length + 1)
+            : shortSlug;
+          path = `/acts/${actSlug}/${parentShort}/${subShort}`;
+        } else {
+          path = `/acts/${actSlug}/${shortSlug}`;
+        }
       } else {
-        path = `/acts/${actSlug}/${row.slug}`;
+        path = `/acts/${actSlug}/${shortSlug}`;
       }
     }
     byId.set(row.node_id, path);
@@ -372,10 +407,14 @@ export async function getActChildPageData(
   const db = getBindings().DB;
   const act = await getReleaseNodeBySlugAndType(db, actSlug, ["INSTRUMENT"]);
   if (!act) return null;
-  const row = await getReleaseNodeBySlugAndType(db, nodeSlug, nodeTypes);
-  if (!row || row.instrument_id !== act.node_id) return null;
-  if (row.node_id === act.node_id) return null;
-  return getNodePageDataByRow(db, row);
+  const candidates = [nodeSlug, `${actSlug}-${nodeSlug}`];
+  for (const candidate of candidates) {
+    const row = await getReleaseNodeBySlugAndType(db, candidate, nodeTypes);
+    if (row && row.instrument_id === act.node_id && row.node_id !== act.node_id) {
+      return getNodePageDataByRow(db, row);
+    }
+  }
+  return null;
 }
 
 export async function getActSubPageData(
@@ -386,11 +425,36 @@ export async function getActSubPageData(
   const db = getBindings().DB;
   const act = await getReleaseNodeBySlugAndType(db, actSlug, ["INSTRUMENT"]);
   if (!act) return null;
-  const provision = await getReleaseNodeBySlugAndType(db, provisionSlug, ["PROVISION"]);
-  if (!provision || provision.instrument_id !== act.node_id) return null;
-  const sub = await getReleaseNodeBySlugAndType(db, subSlug, ["SUB_CLAUSE"]);
-  if (!sub || sub.parent_id !== provision.node_id) return null;
-  return getNodePageDataByRow(db, sub);
+  let provision: ReleaseNodeRow | null = null;
+  for (const candidate of [provisionSlug, `${actSlug}-${provisionSlug}`]) {
+    const row = await getReleaseNodeBySlugAndType(db, candidate, ["PROVISION"]);
+    if (row && row.instrument_id === act.node_id) {
+      provision = row;
+      break;
+    }
+  }
+  if (!provision) return null;
+
+  const normalizedSub = subSlug.toLowerCase().replace(/[()]/g, "");
+  const candidates = [
+    subSlug,
+    `${actSlug}-${subSlug}`,
+    `${provision.slug}-${subSlug}`,
+    `${actSlug}-${provisionSlug}-${subSlug}`,
+  ];
+  if (
+    provision.node_id === "IN_CEN_1872_09:S2" &&
+    ["2d", "2-d", "clause-d", "claused"].includes(normalizedSub)
+  ) {
+    candidates.push("indian-contract-act-1872-section-2-clause-d");
+  }
+  for (const candidate of candidates) {
+    const sub = await getReleaseNodeBySlugAndType(db, candidate, ["SUB_CLAUSE"]);
+    if (sub && sub.parent_id === provision.node_id) {
+      return getNodePageDataByRow(db, sub);
+    }
+  }
+  return null;
 }
 
 export async function getCasePageDataBySlug(caseSlug: string): Promise<NodePageData | null> {

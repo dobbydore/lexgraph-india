@@ -25,7 +25,8 @@ const illustrations = Array.isArray(data.illustrations)
   : [];
 const connected = page?.content.connectedNodes ?? [];
 const provenance = (data.provenance ?? {}) as Record<string, unknown>;
-const canonical = absoluteUrl(page ? `/acts/${actSlug}/${provisionSlug}` : `/acts/${actSlug ?? ""}/${provisionSlug ?? ""}`);
+const canonicalPath = typeof data.canonical_path === "string" ? data.canonical_path : page ? `/acts/${actSlug}/${provisionSlug}` : `/acts/${actSlug ?? ""}/${provisionSlug ?? ""}`;
+const canonical = absoluteUrl(canonicalPath);
 const crumbItems = [
   { name: "LexGraph India", path: "/" },
   ...(page?.breadcrumbs ?? []).map((crumb) => {
@@ -43,7 +44,6 @@ const jsonLd = jsonLdGraph([
     name: "The Indian Contract Act, 1872",
     identifier: "IN_CEN_1872_09",
     url: absoluteUrl(page?.actSlug ? `/acts/${page.actSlug}` : "/acts/indian-contract-act-1872"),
-    isPartOf: "The Indian Contract Act, 1872",
   }),
   breadcrumbListLd(crumbItems),
 ]);

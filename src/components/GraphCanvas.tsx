@@ -16,6 +16,7 @@ interface EgoGraphState {
   center: string;
   nodes: GraphNodeData[];
   edges: GraphEdgeData[];
+  truncated?: boolean;
 }
 
 function applyNodeCap(
@@ -278,6 +279,7 @@ export default function GraphCanvas({
         center: string;
         nodes: Array<Omit<GraphNodeData, "instrument_id" | "parent_id" | "canonical_path" | "has_subclauses">>;
         edges: GraphEdgeData[];
+        truncated?: boolean;
       };
       const knownById = initialById;
       setEgoData({
@@ -293,6 +295,7 @@ export default function GraphCanvas({
           };
         }),
         edges: data.edges,
+        truncated: Boolean(data.truncated),
       });
     } catch {
       setEgoError("Ego focus could not be loaded.");
@@ -354,12 +357,14 @@ export default function GraphCanvas({
         </button>
       </div>
       {egoError ? <p className="px-3 py-2 text-xs text-[#EF4444]">{egoError}</p> : null}
-      {capped.pagedOut > 0 ? (
+      {capped.pagedOut > 0 || egoData?.truncated ? (
         <p
           id="graph-paged-indicator"
           className="border-b border-[#C9A96E]/15 px-3 py-2 text-xs text-[#F59E0B]"
         >
-          {capped.pagedOut} nodes paged out (60-node cap)
+          {capped.pagedOut > 0
+            ? `${capped.pagedOut} nodes paged out (60-node cap)`
+            : "Additional neighbors paged out (60-node cap)"}
         </p>
       ) : null}
       <div

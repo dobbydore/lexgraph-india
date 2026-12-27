@@ -7,9 +7,9 @@ import {
 } from "../lib/search";
 import {
   MAX_GRAPH_NODES,
+  deriveCanonicalPath,
   getActiveRelease,
   getBindings,
-  getCanonicalPaths,
   getGraphEgo,
   getManifestForInstrument,
   getNodeContent,
@@ -68,13 +68,10 @@ app.get("/api/search", async (c) => {
     });
   }
   if (exact.kind === "node") {
+    // Exactly one indexed active_release -> release_nodes lookup (LIMIT 1); no FTS5 call.
     const row = await db.prepare(EXACT_NODE_SQL).bind(exact.nodeId).first<SearchRow>();
     if (row) {
-      const active = await getActiveRelease(db);
-      if (active) {
-        const paths = await getCanonicalPaths(db, active.release_id);
-        row.canonical_path = paths.byId.get(row.node_id) ?? null;
-      }
+      row.canonical_path = deriveCanonicalPath(row);
     }
     return c.json({
       query: raw,
@@ -105,9 +102,8 @@ app.get("/api/search", async (c) => {
     .prepare(SEARCH_SQL)
     .bind(active.release_id, ftsQuery, limit)
     .all<SearchRow>();
-  const paths = await getCanonicalPaths(db, active.release_id);
   for (const row of results) {
-    row.canonical_path = paths.byId.get(row.node_id) ?? null;
+    row.canonical_path = deriveCanonicalPath(row);
   }
 
   return c.json({ query: raw, mode: "fts", release_id: active.release_id, results });
