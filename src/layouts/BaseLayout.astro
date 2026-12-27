@@ -1,0 +1,121 @@
+---
+import "../styles/global.css";
+import SearchBar from "../components/SearchBar";
+import DirectoryModal from "../components/DirectoryModal";
+import { safeJsonLd } from "../lib/seo";
+
+export interface Props {
+  title: string;
+  description: string;
+  canonical: string;
+  jsonLd?: unknown;
+}
+
+const { title, description, canonical, jsonLd } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {jsonLd ? <script type="application/ld+json" set:html={safeJsonLd(jsonLd)} /> : null}
+  </head>
+  <body class="min-h-screen bg-[#111624] text-[#F5F0E8] antialiased">
+    <header class="sticky top-0 z-40 border-b border-[#C9A96E]/20 bg-[#111624]/95 backdrop-blur">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-3">
+        <a href="/" class="mr-1 text-base font-semibold tracking-wide text-[#F5F0E8] no-underline">
+          Lex<span class="text-[#C9A96E]">Graph</span> India
+        </a>
+        <span class="rounded-full border border-[#C9A96E]/50 px-2 py-0.5 text-[10px] uppercase tracking-widest text-[#C9A96E]">
+          Pilot · Partial coverage
+        </span>
+        <div class="ml-auto flex flex-wrap items-center gap-2">
+          <SearchBar client:load />
+          <DirectoryModal client:load />
+        </div>
+      </div>
+      <div class="border-t border-[#C9A96E]/10 bg-[#141B2D] px-4 py-1.5 text-center text-[11px] text-[#F5F0E8]/65">
+        Partial coverage — 8-node Indian Contract Act, 1872 pilot · Chapters VIII onward excluded · Public AI enrichment disabled
+      </div>
+    </header>
+
+    <main class="mx-auto w-full max-w-6xl px-4 py-6">
+      <slot />
+    </main>
+
+    <footer class="mx-auto max-w-6xl px-4 pb-10 pt-6 text-xs text-[#F5F0E8]/55">
+      <p>
+        Educational reference only. LexGraph India is a read-only pilot and is not legal advice.
+        Bare Act text is sourced from the official India Code snapshot; case summaries are reviewed
+        summaries of public-domain judgments.
+      </p>
+    </footer>
+
+    <script is:inline>
+      (function () {
+        window.addEventListener("keydown", function (event) {
+          if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+            event.preventDefault();
+            window.__lexgraphSearchPending = true;
+            var trigger = document.querySelector("[data-search-trigger]");
+            if (trigger && typeof trigger.click === "function") trigger.click();
+            window.dispatchEvent(new CustomEvent("lexgraph:open-search"));
+          }
+        });
+        function copyText(text) {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            return navigator.clipboard.writeText(text).then(
+              function () { return true; },
+              function () { return legacyCopy(text); }
+            );
+          }
+          return Promise.resolve(legacyCopy(text));
+        }
+        function legacyCopy(text) {
+          try {
+            var area = document.createElement("textarea");
+            area.value = text;
+            area.setAttribute("readonly", "");
+            area.style.position = "fixed";
+            area.style.opacity = "0";
+            document.body.appendChild(area);
+            area.select();
+            var exec = document.execCommand ? document.execCommand.bind(document) : null;
+            var ok = exec ? exec("copy") : false;
+            document.body.removeChild(area);
+            return ok;
+          } catch (error) {
+            return false;
+          }
+        }
+        document.addEventListener("click", function (event) {
+          var target = event.target instanceof Element ? event.target.closest("[data-rp-action]") : null;
+          if (!target) return;
+          var action = target.getAttribute("data-rp-action");
+          var scope = target.closest("[data-rp-scope]") || document;
+          if (action === "expand" || action === "collapse") {
+            var open = action === "expand";
+            scope.querySelectorAll("details.rp-dropbox").forEach(function (details) {
+              details.open = open;
+            });
+          }
+          if (action === "copy") {
+            var source = scope.querySelector("[data-bare-act-source]");
+            var text = source ? source.textContent || "" : "";
+            var original = target.textContent || "Copy Bare Act";
+            copyText(text).then(function () {
+              target.textContent = "Copied";
+              window.setTimeout(function () { target.textContent = original; }, 1800);
+            });
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

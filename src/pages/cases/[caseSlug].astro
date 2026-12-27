@@ -1,0 +1,133 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import SsrDropBox from "../../components/SsrDropBox.astro";
+import CaseMetadataGrid from "../../components/CaseMetadataGrid";
+import { getCasePageDataBySlug } from "../../lib/server/content";
+import { absoluteUrl, breadcrumbListLd, jsonLdGraph, legislationLd } from "../../lib/seo";
+
+const { caseSlug } = Astro.params;
+const page = caseSlug ? await getCasePageDataBySlug(caseSlug) : null;
+if (!page) {
+  Astro.response.status = 404;
+}
+const data = (page?.content.data ?? {}) as Record<string, unknown>;
+const title = typeof data.title === "string" ? data.title : "Landmark case";
+const citation = typeof data.citation === "string" ? data.citation : "(1903) 30 IA 114";
+const metadata = (data.metadataGrid ?? {}) as {
+  citation?: string | null;
+  neutralCitation?: string | null;
+  court?: string | null;
+  year?: number | string | null;
+  bench?: string[] | string | null;
+  status?: string | null;
+};
+const dropboxes = (data.dropboxes ?? {}) as Record<string, unknown>;
+const provenance = (data.provenance ?? {}) as Record<string, unknown>;
+const connected = page?.content.connectedNodes ?? [];
+const canonical = absoluteUrl(page ? `/cases/${caseSlug}` : "/");
+const crumbItems = [
+  { name: "LexGraph India", path: "/" },
+  { name: "Cases", path: "/" },
+  { name: title, path: page ? `/cases/${caseSlug}` : "/" },
+];
+const jsonLd = jsonLdGraph([
+  legislationLd({
+    name: "The Indian Contract Act, 1872",
+    identifier: "IN_CEN_1872_09",
+    url: absoluteUrl("/acts/indian-contract-act-1872"),
+  }),
+  {
+    "@type": "LegalCase",
+    name: title,
+    citation,
+    dateDecided: "1903-03-04",
+    court: metadata.court ?? "Judicial Committee of the Privy Council",
+    url: canonical,
+  },
+  breadcrumbListLd(crumbItems),
+]);
+
+const caseBoxes: Array<{ key: string; title: string }> = [
+  { key: "factsInSummary", title: "Facts in Summary" },
+  { key: "legalIssuesDiscussed", title: "Legal Issues Discussed" },
+  { key: "judgment", title: "Judgment" },
+  { key: "keyLegalTakeaways", title: "Key Legal Takeaways" },
+];
+
+function boxItems(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map((item) => String(item));
+  if (typeof value === "string") return [value];
+  return [];
+}
+---
+
+<BaseLayout
+  title={page ? `${title} — LexGraph India` : "Case not found — LexGraph India"}
+  description={page ? `${title}, ${citation} — six-field metadata grid, verified summary, issues, judgment and takeaways. Partial coverage pilot on LexGraph India.` : "Case not found"}
+  canonical={canonical}
+  jsonLd={jsonLd}
+>
+  {!page ? (
+    <section class="rounded-2xl border border-[#C9A96E]/25 bg-[#1A2135] p-6">
+      <h1 class="text-2xl font-semibold">Case not found</h1>
+      <a href="/" class="rp-btn mt-4 no-underline">Return to pilot home</a>
+    </section>
+  ) : (
+    <article data-testid="case-page" data-node-id={page.row.node_id}>
+      <nav aria-label="Breadcrumb" class="breadcrumbs mb-3">
+        <a href="/">LexGraph India</a>
+        <span aria-hidden="true">›</span>
+        <span aria-current="page">{title}</span>
+      </nav>
+
+      <header class="mb-4">
+        <p class="text-[11px] uppercase tracking-[0.2em] text-[#C9A96E]">Landmark case · HISTORIC_ARCHIVE</p>
+        <h1 class="mt-1 text-2xl font-semibold tracking-tight text-[#F5F0E8] sm:text-3xl">{title}</h1>
+        <p class="mt-2 text-lg text-[#C9A96E]" data-testid="case-primary-citation">{citation}</p>
+        <p class="mt-3">
+          <span class="provenance-badge" data-testid="provenance-badge">
+            {String(provenance.source_authority ?? "HISTORIC_ARCHIVE")} ·
+            {String(provenance.provenance ?? "HISTORIC_ARCHIVE_VERIFIED")}
+            {provenance.page_or_para ? ` · ${String(provenance.page_or_para)}` : ""}
+          </span>
+        </p>
+        <div class="mt-4">
+          <CaseMetadataGrid metadata={metadata} />
+        </div>
+      </header>
+
+      <div data-rp-scope>
+        <div class="page-toolbar">
+          <button type="button" class="rp-btn" data-rp-action="expand">Expand All</button>
+          <button type="button" class="rp-btn" data-rp-action="collapse">Collapse All</button>
+        </div>
+
+        {caseBoxes.map(({ key, title: boxTitle }) => {
+          const items = boxItems(dropboxes[key]);
+          return (
+            <SsrDropBox title={boxTitle} count={items.length}>
+              <ul class="space-y-2 text-sm text-[#F5F0E8]/85">
+                {items.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+            </SsrDropBox>
+          );
+        })}
+
+        <SsrDropBox title="Connected Nodes" count={connected.length}>
+          <ul class="space-y-2 text-sm">
+            {connected.map((node) => (
+              <li>
+                <a href={node.canonical_path}>
+                  {node.code_label} — {node.title}
+                  <span class="ml-2 text-[10px] uppercase text-[#F5F0E8]/45">{node.rel_type}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </SsrDropBox>
+      </div>
+    </article>
+  )}
+</BaseLayout>

@@ -57,6 +57,7 @@ The development server starts on `http://127.0.0.1:4321`.
 python3 tests/verify_v1.py            # schema + canonical ID checks (37 assertions)
 python3 pipelines/validate_corpus.py  # corpus integrity, idempotency, negative illustration test
 npx vitest run                        # TypeScript unit tests
+npx playwright test                   # Playwright E2E (desktop + mobile)
 python3 tests/verify_double_import.py # deterministic double-import hash comparison
 npm run check                         # Astro/TypeScript diagnostics
 npm run build                         # Astro + Cloudflare build
@@ -128,6 +129,6 @@ build/pilot/                 Generated corpus, R2 objects, SQL, build report
 
 - **Phase 1** — workspace, tooling, and strict TypeScript setup: complete.
 - **Phase 2** — 8-node pilot corpus, validator, local D1/R2 load, and API verification: complete.
-- **Phase 3** — Astro SSR pages, Obsidian reading panel, Cytoscape explorer, and Playwright E2E: in progress.
+- **Phase 3** — Astro SSR pages, Obsidian reading panel, Cytoscape explorer, search/directory, and Playwright E2E: complete.
 
 See [`SPEC.md`](SPEC.md) for the technical specification and [`AGENTS.md`](AGENTS.md) for engineering and legal guardrails.

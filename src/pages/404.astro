@@ -1,0 +1,33 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { absoluteUrl, breadcrumbListLd, jsonLdGraph, legislationLd } from "../lib/seo";
+
+Astro.response.status = 404;
+const canonical = absoluteUrl("/404");
+const jsonLd = jsonLdGraph([
+  legislationLd({
+    name: "The Indian Contract Act, 1872",
+    identifier: "IN_CEN_1872_09",
+    url: absoluteUrl("/acts/indian-contract-act-1872"),
+  }),
+  breadcrumbListLd([
+    { name: "LexGraph India", path: "/" },
+    { name: "Not found", path: "/404" },
+  ]),
+]);
+---
+
+<BaseLayout
+  title="Page not found — LexGraph India"
+  description="The requested page is not part of the 8-node Indian Contract Act, 1872 pilot."
+  canonical={canonical}
+  jsonLd={jsonLd}
+>
+  <section class="rounded-2xl border border-[#C9A96E]/25 bg-[#1A2135] p-6">
+    <h1 class="text-2xl font-semibold text-[#F5F0E8]">Page not found</h1>
+    <p class="mt-2 text-sm text-[#F5F0E8]/70">
+      The requested page is not part of the 8-node Indian Contract Act, 1872 pilot.
+    </p>
+    <a href="/" class="rp-btn mt-4 no-underline">Return to pilot home</a>
+  </section>
+</BaseLayout>

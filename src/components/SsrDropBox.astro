@@ -1,0 +1,19 @@
+---
+interface Props {
+  title: string;
+  count: number;
+}
+const { title, count } = Astro.props;
+---
+<details class="rp-dropbox">
+  <summary>
+    <span class="rp-summary-title">{title}</span>
+    <span class="rp-summary-meta">
+      <span class="rp-count" aria-label={`${count} items`}>{count}</span>
+      <span class="rp-chevron" aria-hidden="true">▸</span>
+    </span>
+  </summary>
+  <div class="rp-dropbox-body">
+    <slot />
+  </div>
+</details>

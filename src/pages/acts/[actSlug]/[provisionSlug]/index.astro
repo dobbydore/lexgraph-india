@@ -1,0 +1,153 @@
+---
+import BaseLayout from "../../../../layouts/BaseLayout.astro";
+import SsrDropBox from "../../../../components/SsrDropBox.astro";
+import { getActChildPageData } from "../../../../lib/server/content";
+import { absoluteUrl, breadcrumbListLd, jsonLdGraph, legislationLd } from "../../../../lib/seo";
+
+const { actSlug, provisionSlug } = Astro.params;
+const page = actSlug && provisionSlug
+  ? await getActChildPageData(actSlug, provisionSlug, ["DIVISION", "PROVISION"])
+  : null;
+if (!page) {
+  Astro.response.status = 404;
+}
+const data = (page?.content.data ?? {}) as Record<string, unknown>;
+const title = typeof data.title === "string" ? data.title : "Provision";
+const codeLabel = typeof data.code_label === "string" ? data.code_label : "";
+const bareAct = typeof data.bareAct === "string" ? data.bareAct : "";
+const editorial = (data.editorial ?? {}) as { simpleLanguage?: string[] };
+const simpleLanguage = Array.isArray(editorial.simpleLanguage) ? editorial.simpleLanguage : [];
+const explanations = Array.isArray(data.explanations)
+  ? (data.explanations as Array<{ label?: string; text?: string }>)
+  : [];
+const illustrations = Array.isArray(data.illustrations)
+  ? (data.illustrations as Array<{ label?: string; text?: string }>)
+  : [];
+const connected = page?.content.connectedNodes ?? [];
+const provenance = (data.provenance ?? {}) as Record<string, unknown>;
+const canonical = absoluteUrl(page ? `/acts/${actSlug}/${provisionSlug}` : `/acts/${actSlug ?? ""}/${provisionSlug ?? ""}`);
+const crumbItems = [
+  { name: "LexGraph India", path: "/" },
+  ...(page?.breadcrumbs ?? []).map((crumb) => {
+    const label =
+      crumb.node_id === "IN_CEN_1872_09"
+        ? "ICA, 1872"
+        : crumb.node_id === "IN_CEN_1872_09:S2"
+          ? "Section 2"
+          : crumb.code_label || crumb.title;
+    return { name: label, path: crumb.canonical_path };
+  }),
+];
+const jsonLd = jsonLdGraph([
+  legislationLd({
+    name: "The Indian Contract Act, 1872",
+    identifier: "IN_CEN_1872_09",
+    url: absoluteUrl(page?.actSlug ? `/acts/${page.actSlug}` : "/acts/indian-contract-act-1872"),
+    isPartOf: "The Indian Contract Act, 1872",
+  }),
+  breadcrumbListLd(crumbItems),
+]);
+---
+
+<BaseLayout
+  title={page ? `${codeLabel ? `${codeLabel} — ` : ""}${title} — LexGraph India` : "Provision not found — LexGraph India"}
+  description={page ? `${codeLabel || title} of the Indian Contract Act, 1872 — full Bare Act text, verified explanations and connected nodes on LexGraph India.` : "Provision not found"}
+  canonical={canonical}
+  jsonLd={jsonLd}
+>
+  {!page ? (
+    <section class="rounded-2xl border border-[#C9A96E]/25 bg-[#1A2135] p-6">
+      <h1 class="text-2xl font-semibold">Provision not found</h1>
+      <p class="mt-2 text-sm text-[#F5F0E8]/70">This provision is not part of the active pilot release.</p>
+      <a href="/" class="rp-btn mt-4 no-underline">Return to pilot home</a>
+    </section>
+  ) : (
+    <article data-testid="provision-page" data-node-id={page.row.node_id}>
+      <nav aria-label="Breadcrumb" class="breadcrumbs mb-3">
+        {crumbItems.map((crumb, index) => (
+          <span class="inline-flex items-center gap-1">
+            {index > 0 ? <span aria-hidden="true">›</span> : null}
+            {index === crumbItems.length - 1 ? (
+              <span aria-current="page">{crumb.name}</span>
+            ) : (
+              <a href={crumb.path}>{crumb.name}</a>
+            )}
+          </span>
+        ))}
+      </nav>
+
+      <header class="mb-4">
+        <p class="text-[11px] uppercase tracking-[0.2em] text-[#C9A96E]">{codeLabel}</p>
+        <h1 class="mt-1 text-2xl font-semibold tracking-tight text-[#F5F0E8] sm:text-3xl">{title}</h1>
+        <p class="mt-3">
+          <span class="provenance-badge" data-testid="provenance-badge">
+            {String(provenance.source_authority ?? "OFFICIAL_GOVERNMENT")} ·
+            {String(provenance.provenance ?? "OFFICIAL_TEXT")}
+            {provenance.page_or_para ? ` · ${String(provenance.page_or_para)}` : ""}
+          </span>
+        </p>
+      </header>
+
+      <div data-rp-scope>
+        <div class="page-toolbar">
+          <button type="button" class="rp-btn" data-rp-action="expand">Expand All</button>
+          <button type="button" class="rp-btn" data-rp-action="collapse">Collapse All</button>
+        </div>
+
+        <SsrDropBox title="Bare Act" count={1}>
+          <div class="bare-act" data-bare-act-source>{bareAct}</div>
+          <div class="mt-3 flex justify-end">
+            <button type="button" class="rp-btn" data-rp-action="copy">Copy Bare Act</button>
+          </div>
+        </SsrDropBox>
+
+        {simpleLanguage.length > 0 ? (
+          <SsrDropBox title="Simple Language" count={simpleLanguage.length}>
+            <ul class="space-y-1 text-sm text-[#F5F0E8]/85">
+              {simpleLanguage.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          </SsrDropBox>
+        ) : null}
+
+        {explanations.length > 0 ? (
+          <SsrDropBox title="Explanations" count={explanations.length}>
+            <ul class="space-y-2 text-sm text-[#F5F0E8]/85">
+              {explanations.map((item) => (
+                <li>
+                  <strong class="text-[#C9A96E]">{item.label}</strong> — {item.text}
+                </li>
+              ))}
+            </ul>
+          </SsrDropBox>
+        ) : null}
+
+        {illustrations.length > 0 ? (
+          <SsrDropBox title="Illustrations" count={illustrations.length}>
+            <ul class="space-y-2 text-sm text-[#F5F0E8]/85">
+              {illustrations.map((item) => (
+                <li>
+                  <strong class="text-[#C9A96E]">{item.label}</strong> {item.text}
+                </li>
+              ))}
+            </ul>
+          </SsrDropBox>
+        ) : null}
+
+        <SsrDropBox title="Connected Nodes" count={connected.length}>
+          <ul class="space-y-1 text-sm">
+            {connected.map((node) => (
+              <li>
+                <a href={node.canonical_path}>
+                  {node.code_label} — {node.title}
+                  <span class="ml-2 text-[10px] uppercase text-[#F5F0E8]/45">{node.rel_type}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </SsrDropBox>
+      </div>
+    </article>
+  )}
+</BaseLayout>

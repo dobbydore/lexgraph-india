@@ -2,13 +2,303 @@
 
 :root {
   color-scheme: dark;
+  --obsidian-canvas: #111624;
+  --obsidian-panel: #1a2135;
+  --obsidian-dropbox: #141b2d;
+  --obsidian-ivory: #f5f0e8;
+  --obsidian-gold: #c9a96e;
+  --obsidian-violet: #a78bfa;
+  --obsidian-amber: #f59e0b;
+  --obsidian-danger: #ef4444;
 }
 
 html,
 body {
   min-height: 100%;
+  max-width: 100%;
   margin: 0;
-  background-color: #111624;
-  color: #f5f0e8;
+  background-color: var(--obsidian-canvas);
+  color: var(--obsidian-ivory);
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  overflow-x: clip;
+}
+
+a {
+  color: var(--obsidian-gold);
+}
+
+:focus-visible {
+  outline: 2px solid var(--obsidian-gold);
+  outline-offset: 2px;
+}
+
+/* ---------- Legal typography ---------- */
+.bare-act {
+  white-space: pre-line;
+  font-family: Georgia, Cambria, "Times New Roman", serif;
+  font-size: 1.04rem;
+  line-height: 1.85;
+  color: var(--obsidian-ivory);
+  overflow-wrap: anywhere;
+}
+
+.font-legal {
+  font-family: Georgia, Cambria, "Times New Roman", serif;
+}
+
+/* ---------- Buttons ---------- */
+.rp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border-radius: 0.45rem;
+  border: 1px solid rgba(201, 169, 110, 0.45);
+  background: rgba(201, 169, 110, 0.1);
+  color: var(--obsidian-ivory);
+  font-size: 0.78rem;
+  line-height: 1.1;
+  padding: 0.45rem 0.7rem;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.rp-btn:hover {
+  background: rgba(201, 169, 110, 0.22);
+  border-color: var(--obsidian-gold);
+}
+.rp-btn[aria-pressed="true"],
+.rp-btn.active {
+  background: rgba(201, 169, 110, 0.28);
+  border-color: var(--obsidian-gold);
+}
+.rp-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------- Drop boxes ---------- */
+details.rp-dropbox {
+  background: var(--obsidian-dropbox);
+  border: 1px solid rgba(201, 169, 110, 0.22);
+  border-radius: 0.65rem;
+  margin-bottom: 0.7rem;
+  overflow: hidden;
+}
+details.rp-dropbox > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  list-style: none;
+  cursor: pointer;
+  padding: 0.85rem 1rem;
+  color: var(--obsidian-ivory);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  user-select: none;
+}
+details.rp-dropbox > summary::-webkit-details-marker {
+  display: none;
+}
+details.rp-dropbox > summary:hover {
+  background: rgba(201, 169, 110, 0.08);
+}
+.rp-summary-title {
+  min-width: 0;
+}
+.rp-summary-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-shrink: 0;
+}
+.rp-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.45rem;
+  height: 1.45rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: rgba(201, 169, 110, 0.16);
+  border: 1px solid rgba(201, 169, 110, 0.35);
+  color: var(--obsidian-gold);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+.rp-chevron {
+  display: inline-block;
+  color: var(--obsidian-gold);
+  font-size: 0.9rem;
+  transition: transform 0.16s ease;
+}
+details.rp-dropbox[open] .rp-chevron {
+  transform: rotate(90deg);
+}
+.rp-dropbox-body {
+  border-top: 1px solid rgba(201, 169, 110, 0.14);
+  padding: 0.9rem 1rem 1rem;
+  background: rgba(20, 27, 45, 0.65);
+}
+.rp-dropbox-body ul {
+  list-style: disc;
+  padding-left: 1.2rem;
+}
+.rp-dropbox-body li + li {
+  margin-top: 0.45rem;
+}
+
+/* ---------- Provenance / badges ---------- */
+.provenance-badge {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  border: 1px solid rgba(201, 169, 110, 0.4);
+  background: rgba(201, 169, 110, 0.1);
+  color: var(--obsidian-gold);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  padding: 0.25rem 0.65rem;
+  text-transform: uppercase;
+}
+
+/* ---------- Case metadata grid ---------- */
+.case-metadata-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+}
+.case-metadata-cell {
+  background: var(--obsidian-panel);
+  border: 1px solid rgba(201, 169, 110, 0.2);
+  border-radius: 0.55rem;
+  padding: 0.65rem 0.75rem;
+  min-width: 0;
+}
+.case-metadata-cell dt {
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(245, 240, 232, 0.55);
+}
+.case-metadata-cell dd {
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  color: var(--obsidian-ivory);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 639px) {
+  .case-metadata-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Reading panel + resizer ---------- */
+#reading-panel {
+  position: relative;
+  background: var(--obsidian-panel);
+  border: 1px solid rgba(201, 169, 110, 0.2);
+  border-radius: 0.8rem;
+  max-width: 100%;
+  flex-shrink: 0;
+}
+#rp-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  width: 8px;
+  cursor: col-resize;
+  border-radius: 999px;
+  background: transparent;
+  touch-action: none;
+  z-index: 20;
+}
+#rp-resizer:hover,
+#rp-resizer.dragging {
+  background: var(--obsidian-gold);
+  box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.25);
+}
+body.rp-dragging {
+  user-select: none !important;
+  cursor: col-resize;
+}
+body.rp-dragging * {
+  user-select: none !important;
+}
+
+/* ---------- Graph ---------- */
+.graph-shell {
+  background: var(--obsidian-canvas);
+  border: 1px solid rgba(201, 169, 110, 0.2);
+  border-radius: 0.8rem;
+  min-width: 0;
+}
+#graph-canvas {
+  width: 100%;
+  height: 540px;
+  min-height: 360px;
+  background: var(--obsidian-canvas);
+}
+@media (max-width: 767px) {
+  #graph-canvas {
+    height: 360px;
+  }
+  #reading-panel {
+    width: 100% !important;
+  }
+  #rp-resizer {
+    display: none;
+  }
+}
+
+/* ---------- Search / directory modals ---------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  background: rgba(6, 9, 18, 0.72);
+  padding: 10vh 1rem 1rem;
+  overflow-y: auto;
+}
+.modal-card {
+  width: 100%;
+  max-width: 42rem;
+  max-height: 78vh;
+  overflow-y: auto;
+  background: var(--obsidian-panel);
+  border: 1px solid rgba(201, 169, 110, 0.35);
+  border-radius: 0.9rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  padding: 1rem;
+}
+
+/* ---------- Page toolbar ---------- */
+.page-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.85rem 0;
+}
+
+/* ---------- Breadcrumbs ---------- */
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  color: rgba(245, 240, 232, 0.65);
+}
+.breadcrumbs a {
+  color: var(--obsidian-gold);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
