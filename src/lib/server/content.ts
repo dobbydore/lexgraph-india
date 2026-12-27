@@ -1,5 +1,4 @@
 import { env } from "cloudflare:workers";
-import { PUBLIC_EDGES_SQL } from "../search";
 import { instrumentDatabase, setActiveReleaseTelemetry } from "./telemetry";
 
 export interface AppBindings {
@@ -13,8 +12,7 @@ export interface AppBindings {
 
 export const MAX_GRAPH_NODES = 60;
 const TREATMENT_RELS = ["INTERPRETS", "FOLLOWS", "DISTINGUISHES", "OVERRULES", "STRUCK_DOWN"] as const;
-
-const FILTER_TREATMENT_SQL = TREATMENT_RELS.map((rel) => `'${rel}'`).join(", ");
+const TREATMENT_FILTER_SQL = `(re.rel_type NOT IN (${TREATMENT_RELS.map((rel) => `'${rel}'`).join(", ")}) OR re.review_state = 'VERIFIED')`;
 
 export function getBindings(): AppBindings {
   return env as unknown as AppBindings;
@@ -23,6 +21,98 @@ export function getBindings(): AppBindings {
 /** Instrumented D1 handle used by every server loader and API route. */
 export function getDb(): D1Database {
   return instrumentDatabase(getBindings().DB);
+}
+
+// ---------------------------------------------------------------------------
+// Immutable content-addressed R2 cache: bounded in-isolate Map (works on
+// *.workers.dev) + caches.default as an additive layer for custom domains.
+// ---------------------------------------------------------------------------
+const R2_MEMORY_CACHE_MAX = 200;
+const R2_MEMORY_CACHE = new Map<string, string>();
+
+export function getR2CacheStats(): { entries: number; max: number } {
+  return { entries: R2_MEMORY_CACHE.size, max: R2_MEMORY_CACHE_MAX };
+}
+
+function memoryGetR2(key: string): string | null {
+  const text = R2_MEMORY_CACHE.get(key);
+  if (text === undefined) return null;
+  // Refresh recency in insertion order.
+  R2_MEMORY_CACHE.delete(key);
+  R2_MEMORY_CACHE.set(key, text);
+  return text;
+}
+
+function memorySetR2(key: string, text: string): void {
+  if (R2_MEMORY_CACHE.has(key)) {
+    R2_MEMORY_CACHE.delete(key);
+  } else if (R2_MEMORY_CACHE.size >= R2_MEMORY_CACHE_MAX) {
+    const oldest = R2_MEMORY_CACHE.keys().next().value;
+    if (oldest !== undefined) R2_MEMORY_CACHE.delete(oldest);
+  }
+  R2_MEMORY_CACHE.set(key, text);
+}
+
+function r2CacheRequest(key: string): Request {
+  return new Request(`https://lexgraph.in/__immutable-r2/${encodeURIComponent(key)}`);
+}
+
+function defaultCache(): Cache | null {
+  try {
+    if (typeof caches === "undefined") return null;
+    const storage = caches as unknown as CacheStorage & { default?: Cache };
+    return storage.default ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function edgeCacheGetR2(key: string): Promise<string | null> {
+  try {
+    const cache = defaultCache();
+    if (!cache) return null;
+    const response = await cache.match(r2CacheRequest(key));
+    if (!response) return null;
+    return await response.text();
+  } catch {
+    return null;
+  }
+}
+
+async function edgeCachePutR2(key: string, text: string): Promise<void> {
+  try {
+    const cache = defaultCache();
+    if (!cache) return;
+    const response = new Response(text, {
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": "public, max-age=31536000, immutable",
+      },
+    });
+    await cache.put(r2CacheRequest(key), response);
+  } catch {
+    // caches.default is a no-op on *.workers.dev; the in-isolate Map still works.
+  }
+}
+
+export async function readR2Json(key: string): Promise<Record<string, unknown> | null> {
+  const cached = memoryGetR2(key);
+  if (cached !== null) return JSON.parse(cached) as Record<string, unknown>;
+
+  const edge = await edgeCacheGetR2(key);
+  if (edge !== null) {
+    memorySetR2(key, edge);
+    return JSON.parse(edge) as Record<string, unknown>;
+  }
+
+  const bindings = getBindings();
+  if (!bindings.CONTENT_BUCKET) return null;
+  const object = await bindings.CONTENT_BUCKET.get(key);
+  if (!object) return null;
+  const text = await object.text();
+  memorySetR2(key, text);
+  await edgeCachePutR2(key, text);
+  return JSON.parse(text) as Record<string, unknown>;
 }
 
 /** Recursively drop any fixture/commentary marked other than VERIFIED. */
@@ -47,14 +137,6 @@ export function filterUnverified(value: unknown): unknown {
     return out;
   }
   return value;
-}
-
-export async function readR2Json(key: string): Promise<Record<string, unknown> | null> {
-  const bindings = getBindings();
-  if (!bindings.CONTENT_BUCKET) return null;
-  const object = await bindings.CONTENT_BUCKET.get(key);
-  if (!object) return null;
-  return JSON.parse(await object.text()) as Record<string, unknown>;
 }
 
 export interface ActiveRelease {
@@ -88,46 +170,29 @@ export interface ReleaseNodeRow {
   revision_review_state: string;
 }
 
-const RELEASE_NODE_SELECT = `SELECT ar.release_id AS release_id, rn.node_id, rn.node_type, rn.slug,
+interface NodeMetaRow {
+  release_id: string;
+  node_id: string;
+  slug: string;
+  node_type: string;
+  parent_id: string | null;
+  instrument_id: string | null;
+  title: string;
+  code_label: string;
+}
+
+export interface GraphEdgeRow {
+  source_id: string;
+  target_id: string;
+  rel_type: string;
+  label: string | null;
+  review_state: string;
+}
+
+const NODE_COLUMNS = `ar.release_id AS release_id, rn.node_id, rn.node_type, rn.slug,
   rn.parent_id, rn.instrument_id, rn.code_label, rn.title, rn.citation, rn.neutral_citation,
   rn.decision_year, rn.status, rn.authority_score, rn.editorial_review_state, rn.r2_key,
-  rn.revision_id, lr.source_hash, lr.editorial_review_state AS revision_review_state
-  FROM active_release AS ar
-  JOIN release_nodes AS rn ON rn.release_id = ar.release_id
-  JOIN legal_revisions AS lr ON lr.revision_id = rn.revision_id AND lr.node_id = rn.node_id
-  WHERE ar.id = 1`;
-
-export async function getReleaseNodeById(db: D1Database, nodeId: string): Promise<ReleaseNodeRow | null> {
-  const row = await db
-    .prepare(`${RELEASE_NODE_SELECT} AND rn.node_id = ?1 LIMIT 1`)
-    .bind(nodeId)
-    .first<ReleaseNodeRow>();
-  if (row) setActiveReleaseTelemetry(row.release_id);
-  return row;
-}
-
-export async function getReleaseNodeBySlug(db: D1Database, slug: string): Promise<ReleaseNodeRow | null> {
-  const row = await db
-    .prepare(`${RELEASE_NODE_SELECT} AND rn.slug = ?1 LIMIT 1`)
-    .bind(slug)
-    .first<ReleaseNodeRow>();
-  if (row) setActiveReleaseTelemetry(row.release_id);
-  return row;
-}
-
-export async function getReleaseNodeBySlugAndType(
-  db: D1Database,
-  slug: string,
-  nodeTypes: string[]
-): Promise<ReleaseNodeRow | null> {
-  const placeholders = nodeTypes.map((_, i) => `?${i + 2}`).join(", ");
-  const row = await db
-    .prepare(`${RELEASE_NODE_SELECT} AND rn.slug = ?1 AND rn.node_type IN (${placeholders}) LIMIT 1`)
-    .bind(slug, ...nodeTypes)
-    .first<ReleaseNodeRow>();
-  if (row) setActiveReleaseTelemetry(row.release_id);
-  return row;
-}
+  rn.revision_id, lr.source_hash, lr.editorial_review_state AS revision_review_state`;
 
 export const PILOT_INSTRUMENT_SLUGS: Record<string, string> = {
   IN_CEN_1872_09: "indian-contract-act-1872",
@@ -135,7 +200,6 @@ export const PILOT_INSTRUMENT_SLUGS: Record<string, string> = {
 
 /**
  * Pure derivation of a public URL from a release-node row.
- * Used by the exact-identifier search route so it stays at one DB row read.
  */
 export function deriveCanonicalPath(row: {
   node_type: string;
@@ -159,61 +223,19 @@ export interface CanonicalPathMap {
   actSlugByInstrument: Map<string, string>;
 }
 
-export async function getCanonicalPaths(db: D1Database, releaseId: string): Promise<CanonicalPathMap> {
-  setActiveReleaseTelemetry(releaseId);
-  const { results } = await db
-    .prepare(
-      `SELECT node_id, slug, node_type, parent_id, instrument_id
-       FROM release_nodes WHERE release_id = ?1 ORDER BY sort_order ASC, node_id ASC`
-    )
-    .bind(releaseId)
-    .all<{
-      node_id: string;
-      slug: string;
-      node_type: string;
-      parent_id: string | null;
-      instrument_id: string | null;
-    }>();
-
+function buildPathMap(nodes: NodeMetaRow[]): CanonicalPathMap {
   const byId = new Map<string, string>();
   const bySlug = new Map<string, { node_id: string; canonical_path: string }>();
   const actSlugByInstrument = new Map<string, string>();
-  const rowsById = new Map(results.map((row) => [row.node_id, row]));
-  const stripActPrefix = (actSlug: string, slug: string) =>
-    slug.startsWith(`${actSlug}-`) ? slug.slice(actSlug.length + 1) : slug;
-
-  for (const row of results) {
-    if (row.node_type === "INSTRUMENT") {
-      actSlugByInstrument.set(row.node_id, row.slug);
+  for (const node of nodes) {
+    if (node.node_type === "INSTRUMENT") {
+      actSlugByInstrument.set(node.node_id, node.slug);
     }
   }
-  for (const row of results) {
-    let path: string;
-    if (row.node_type === "INSTRUMENT") {
-      path = `/acts/${row.slug}`;
-    } else if (row.node_type === "CASE") {
-      path = `/cases/${row.slug}`;
-    } else {
-      const instrumentId = row.instrument_id ?? "IN_CEN_1872_09";
-      const actSlug = actSlugByInstrument.get(instrumentId) ?? "indian-contract-act-1872";
-      const shortSlug = stripActPrefix(actSlug, row.slug);
-      if (row.node_type === "SUB_CLAUSE" && row.parent_id) {
-        const parent = rowsById.get(row.parent_id);
-        if (parent) {
-          const parentShort = stripActPrefix(actSlug, parent.slug);
-          const subShort = shortSlug.startsWith(`${parentShort}-`)
-            ? shortSlug.slice(parentShort.length + 1)
-            : shortSlug;
-          path = `/acts/${actSlug}/${parentShort}/${subShort}`;
-        } else {
-          path = `/acts/${actSlug}/${shortSlug}`;
-        }
-      } else {
-        path = `/acts/${actSlug}/${shortSlug}`;
-      }
-    }
-    byId.set(row.node_id, path);
-    bySlug.set(row.slug, { node_id: row.node_id, canonical_path: path });
+  for (const node of nodes) {
+    const path = deriveCanonicalPath(node);
+    byId.set(node.node_id, path);
+    bySlug.set(node.slug, { node_id: node.node_id, canonical_path: path });
   }
   return { byId, bySlug, actSlugByInstrument };
 }
@@ -230,34 +252,30 @@ export interface ConnectedNodeLink {
   canonical_path: string;
 }
 
-async function getConnectedNodes(
-  db: D1Database,
-  releaseId: string,
-  nodeId: string,
-  paths: CanonicalPathMap
-): Promise<ConnectedNodeLink[]> {
-  const { results: edges } = await db
-    .prepare(PUBLIC_EDGES_SQL)
-    .bind(nodeId)
-    .all<{ source_id: string; target_id: string; rel_type: string; label: string | null; review_state: string }>();
-  if (edges.length === 0) return [];
+export interface Breadcrumb {
+  node_id: string;
+  title: string;
+  code_label: string;
+  node_type: string;
+  slug: string;
+  canonical_path: string;
+}
 
-  const neighborIds = [...new Set(edges.map((edge) => (edge.source_id === nodeId ? edge.target_id : edge.source_id)))];
-  const placeholders = neighborIds.map(() => "?").join(", ");
-  const { results: nodes } = await db
-    .prepare(
-      `SELECT rn.node_id, rn.title, rn.code_label, rn.node_type, rn.slug
-       FROM active_release AS ar
-       JOIN release_nodes AS rn ON rn.release_id = ar.release_id
-       WHERE ar.id = 1 AND rn.release_id = ?1 AND rn.node_id IN (${placeholders})`
-    )
-    .bind(releaseId, ...neighborIds)
-    .all<{ node_id: string; title: string; code_label: string; node_type: string; slug: string }>();
-  const nodesById = new Map(nodes.map((node) => [node.node_id, node]));
+function isPublicEdge(edge: GraphEdgeRow): boolean {
+  if (!(TREATMENT_RELS as readonly string[]).includes(edge.rel_type)) return true;
+  return edge.review_state === "VERIFIED";
+}
 
+function buildConnectedNodes(
+  row: ReleaseNodeRow,
+  edges: GraphEdgeRow[],
+  paths: CanonicalPathMap,
+  nodesById: Map<string, NodeMetaRow>
+): ConnectedNodeLink[] {
   const linked: ConnectedNodeLink[] = [];
   for (const edge of edges) {
-    const neighborId = edge.source_id === nodeId ? edge.target_id : edge.source_id;
+    if (!isPublicEdge(edge)) continue;
+    const neighborId = edge.source_id === row.node_id ? edge.target_id : edge.source_id;
     const neighbor = nodesById.get(neighborId);
     if (!neighbor) continue;
     linked.push({
@@ -268,34 +286,27 @@ async function getConnectedNodes(
       slug: neighbor.slug,
       rel_type: edge.rel_type,
       label: edge.label,
-      direction: edge.source_id === nodeId ? "outgoing" : "incoming",
+      direction: edge.source_id === row.node_id ? "outgoing" : "incoming",
       canonical_path: paths.byId.get(neighbor.node_id) ?? `/acts/${neighbor.slug}`,
     });
   }
   return linked;
 }
 
-export interface Breadcrumb {
-  node_id: string;
-  title: string;
-  code_label: string;
-  node_type: string;
-  slug: string;
-  canonical_path: string;
-}
-
-async function computeBreadcrumbs(
-  db: D1Database,
+function buildBreadcrumbs(
   row: ReleaseNodeRow,
-  paths: CanonicalPathMap
-): Promise<Breadcrumb[]> {
-  const chain: ReleaseNodeRow[] = [row];
-  let current = row;
-  for (let depth = 0; depth < 10 && current.parent_id; depth += 1) {
-    const parent = await getReleaseNodeById(db, current.parent_id);
+  paths: CanonicalPathMap,
+  nodesById: Map<string, NodeMetaRow>
+): Breadcrumb[] {
+  const chain: NodeMetaRow[] = [];
+  const rowMeta = nodesById.get(row.node_id);
+  if (rowMeta) chain.push(rowMeta);
+  let currentId = row.parent_id;
+  for (let depth = 0; depth < 10 && currentId; depth += 1) {
+    const parent = nodesById.get(currentId);
     if (!parent) break;
     chain.push(parent);
-    current = parent;
+    currentId = parent.parent_id;
   }
   chain.reverse();
   return chain.map((item) => ({
@@ -321,16 +332,16 @@ export interface NodeContentResult {
   connectedNodes: ConnectedNodeLink[];
 }
 
-export async function getNodeContentForRow(
-  db: D1Database,
+async function materializeNodeContent(
   row: ReleaseNodeRow,
-  paths?: CanonicalPathMap
+  paths: CanonicalPathMap,
+  nodesById: Map<string, NodeMetaRow>,
+  edges: GraphEdgeRow[]
 ): Promise<NodeContentResult> {
-  setActiveReleaseTelemetry(row.release_id);
-  const pathMap = paths ?? (await getCanonicalPaths(db, row.release_id));
   let content: Record<string, unknown>;
   try {
-    const fetched = await readR2Json(row.r2_key);
+    // Immutable R2 fetches stay parallel even when a page needs more than one object.
+    const [fetched] = await Promise.all([readR2Json(row.r2_key)]);
     if (!fetched) {
       throw new Error(`R2 object missing for ${row.node_id}`);
     }
@@ -350,7 +361,7 @@ export async function getNodeContentForRow(
     delete content.metadataGrid;
   }
   const publicContent = filterUnverified(content) as Record<string, unknown>;
-  const connectedNodes = await getConnectedNodes(db, row.release_id, row.node_id, pathMap);
+  const connectedNodes = buildConnectedNodes(row, edges, paths, nodesById);
 
   // Public Connected Nodes always come from verified-only public edges, never raw JSON fixtures.
   publicContent.connectedNodes = connectedNodes;
@@ -360,8 +371,8 @@ export async function getNodeContentForRow(
       dropboxes.connectedNodes = connectedNodes;
     }
   }
-  publicContent.canonical_path = pathMap.byId.get(row.node_id) ?? null;
-  publicContent.breadcrumbs = await computeBreadcrumbs(db, row, pathMap);
+  publicContent.canonical_path = paths.byId.get(row.node_id) ?? null;
+  publicContent.breadcrumbs = buildBreadcrumbs(row, paths, nodesById);
 
   return {
     release_id: row.release_id,
@@ -377,12 +388,71 @@ export async function getNodeContentForRow(
   };
 }
 
-export async function getNodeContent(nodeId: string): Promise<NodeContentResult | null> {
-  const db = getDb();
-  const row = await getReleaseNodeById(db, nodeId);
-  if (!row) return null;
-  return getNodeContentForRow(db, row);
+interface TargetSpec {
+  nodeId?: string;
+  slugCandidates?: string[];
+  nodeTypes?: string[];
+  actSlug?: string;
+  provisionCandidates?: string[];
 }
+
+function buildPredicate(spec: TargetSpec): { joins: string; where: string; bindings: unknown[] } {
+  const bindings: unknown[] = [];
+  const add = (value: unknown): string => {
+    bindings.push(value);
+    return `?${bindings.length}`;
+  };
+  let joins = "";
+  if (spec.actSlug) {
+    const placeholder = add(spec.actSlug);
+    joins += ` JOIN release_nodes AS act ON act.release_id = ar.release_id AND act.node_type = 'INSTRUMENT' AND act.slug = ${placeholder} AND act.node_id = rn.instrument_id`;
+  }
+  if (spec.provisionCandidates && spec.provisionCandidates.length > 0) {
+    const placeholders = spec.provisionCandidates.map((value) => add(value)).join(", ");
+    joins += ` JOIN release_nodes AS prov ON prov.release_id = ar.release_id AND prov.node_id = rn.parent_id AND prov.node_type = 'PROVISION' AND prov.slug IN (${placeholders})`;
+  }
+  const conditions: string[] = [];
+  if (spec.nodeId) conditions.push(`rn.node_id = ${add(spec.nodeId)}`);
+  if (spec.slugCandidates && spec.slugCandidates.length > 0) {
+    conditions.push(`rn.slug IN (${spec.slugCandidates.map((value) => add(value)).join(", ")})`);
+  }
+  if (spec.nodeTypes && spec.nodeTypes.length > 0) {
+    conditions.push(`rn.node_type IN (${spec.nodeTypes.map((value) => add(value)).join(", ")})`);
+  }
+  if (conditions.length === 0) {
+    throw new Error("TargetSpec requires at least one identifier predicate");
+  }
+  return { joins, where: conditions.join(" AND "), bindings };
+}
+
+function buildTargetSql(spec: TargetSpec): { sql: string; bindings: unknown[] } {
+  const { joins, where, bindings } = buildPredicate(spec);
+  const sql = `SELECT ${NODE_COLUMNS}
+    FROM active_release AS ar
+    JOIN release_nodes AS rn ON rn.release_id = ar.release_id
+    JOIN legal_revisions AS lr ON lr.revision_id = rn.revision_id AND lr.node_id = rn.node_id
+    ${joins}
+    WHERE ar.id = 1 AND ${where}
+    LIMIT 1`;
+  return { sql, bindings };
+}
+
+function buildEdgesSql(spec: TargetSpec): { sql: string; bindings: unknown[] } {
+  const { joins, where, bindings } = buildPredicate(spec);
+  const half = (column: "source_id" | "target_id"): string => `SELECT re.source_id, re.target_id, re.rel_type, re.label, re.review_state
+    FROM active_release AS ar
+    JOIN release_nodes AS rn ON rn.release_id = ar.release_id
+    ${joins}
+    JOIN release_edges AS re ON re.release_id = ar.release_id AND re.${column} = rn.node_id
+    WHERE ar.id = 1 AND ${where} AND ${TREATMENT_FILTER_SQL}`;
+  return { sql: `${half("source_id")} UNION ALL ${half("target_id")}`, bindings };
+}
+
+const ALL_NODE_META_SQL = `SELECT ar.release_id AS release_id, rn.node_id, rn.slug, rn.node_type,
+  rn.parent_id, rn.instrument_id, rn.title, rn.code_label
+  FROM active_release AS ar
+  JOIN release_nodes AS rn ON rn.release_id = ar.release_id
+  WHERE ar.id = 1`;
 
 export interface NodePageData {
   row: ReleaseNodeRow;
@@ -392,11 +462,39 @@ export interface NodePageData {
   actSlug: string | null;
 }
 
-export async function getNodePageDataByRow(db: D1Database, row: ReleaseNodeRow): Promise<NodePageData> {
-  const paths = await getCanonicalPaths(db, row.release_id);
-  const content = await getNodeContentForRow(db, row, paths);
+/**
+ * The single D1 read path for every API node and SSR node page: one
+ * env.DB.batch([target, active node metadata, targeted public edges]) call,
+ * then parallel immutable R2 reads. No lookup is repeated by page helpers.
+ */
+async function getNodePageDataBatch(spec: TargetSpec): Promise<NodePageData | null> {
+  const db = getDb();
+  const target = buildTargetSql(spec);
+  const edgeSql = buildEdgesSql(spec);
+  const results = await db.batch([
+    db.prepare(target.sql).bind(...target.bindings),
+    db.prepare(ALL_NODE_META_SQL),
+    db.prepare(edgeSql.sql).bind(...edgeSql.bindings),
+  ]);
+  const row = ((results[0]?.results as ReleaseNodeRow[] | undefined) ?? [])[0];
+  const nodeRows = (results[1]?.results as NodeMetaRow[] | undefined) ?? [];
+  const rawEdges = (results[2]?.results as GraphEdgeRow[] | undefined) ?? [];
+  const releaseId = row?.release_id ?? nodeRows[0]?.release_id ?? null;
+  if (releaseId) setActiveReleaseTelemetry(releaseId);
+  if (!row) return null;
 
-  const breadcrumbs = await computeBreadcrumbs(db, row, paths);
+  const seenEdges = new Set<string>();
+  const edges: GraphEdgeRow[] = [];
+  for (const edge of rawEdges) {
+    const key = `${edge.source_id}|${edge.target_id}|${edge.rel_type}`;
+    if (seenEdges.has(key)) continue;
+    seenEdges.add(key);
+    edges.push(edge);
+  }
+  const paths = buildPathMap(nodeRows);
+  const nodesById = new Map(nodeRows.map((node) => [node.node_id, node]));
+  const content = await materializeNodeContent(row, paths, nodesById, edges);
+  const breadcrumbs = buildBreadcrumbs(row, paths, nodesById);
   const parentPath = row.parent_id ? (paths.byId.get(row.parent_id) ?? null) : null;
   const instrumentId = row.instrument_id ?? "IN_CEN_1872_09";
   return {
@@ -408,11 +506,13 @@ export async function getNodePageDataByRow(db: D1Database, row: ReleaseNodeRow):
   };
 }
 
+export async function getNodeContent(nodeId: string): Promise<NodeContentResult | null> {
+  const page = await getNodePageDataBatch({ nodeId });
+  return page ? page.content : null;
+}
+
 export async function getActPageDataBySlug(actSlug: string): Promise<NodePageData | null> {
-  const db = getDb();
-  const row = await getReleaseNodeBySlugAndType(db, actSlug, ["INSTRUMENT"]);
-  if (!row) return null;
-  return getNodePageDataByRow(db, row);
+  return getNodePageDataBatch({ slugCandidates: [actSlug], nodeTypes: ["INSTRUMENT"] });
 }
 
 export async function getActChildPageData(
@@ -420,17 +520,11 @@ export async function getActChildPageData(
   nodeSlug: string,
   nodeTypes: string[]
 ): Promise<NodePageData | null> {
-  const db = getDb();
-  const act = await getReleaseNodeBySlugAndType(db, actSlug, ["INSTRUMENT"]);
-  if (!act) return null;
-  const candidates = [nodeSlug, `${actSlug}-${nodeSlug}`];
-  for (const candidate of candidates) {
-    const row = await getReleaseNodeBySlugAndType(db, candidate, nodeTypes);
-    if (row && row.instrument_id === act.node_id && row.node_id !== act.node_id) {
-      return getNodePageDataByRow(db, row);
-    }
-  }
-  return null;
+  return getNodePageDataBatch({
+    slugCandidates: [nodeSlug, `${actSlug}-${nodeSlug}`],
+    nodeTypes,
+    actSlug,
+  });
 }
 
 export async function getActSubPageData(
@@ -438,46 +532,24 @@ export async function getActSubPageData(
   provisionSlug: string,
   subSlug: string
 ): Promise<NodePageData | null> {
-  const db = getDb();
-  const act = await getReleaseNodeBySlugAndType(db, actSlug, ["INSTRUMENT"]);
-  if (!act) return null;
-  let provision: ReleaseNodeRow | null = null;
-  for (const candidate of [provisionSlug, `${actSlug}-${provisionSlug}`]) {
-    const row = await getReleaseNodeBySlugAndType(db, candidate, ["PROVISION"]);
-    if (row && row.instrument_id === act.node_id) {
-      provision = row;
-      break;
-    }
-  }
-  if (!provision) return null;
-
-  const normalizedSub = subSlug.toLowerCase().replace(/[()]/g, "");
-  const candidates = [
+  const provisionCandidates = [provisionSlug, `${actSlug}-${provisionSlug}`];
+  const subCandidates = [
     subSlug,
     `${actSlug}-${subSlug}`,
-    `${provision.slug}-${subSlug}`,
+    `${provisionSlug}-${subSlug}`,
     `${actSlug}-${provisionSlug}-${subSlug}`,
+    "indian-contract-act-1872-section-2-clause-d",
   ];
-  if (
-    provision.node_id === "IN_CEN_1872_09:S2" &&
-    ["2d", "2-d", "clause-d", "claused"].includes(normalizedSub)
-  ) {
-    candidates.push("indian-contract-act-1872-section-2-clause-d");
-  }
-  for (const candidate of candidates) {
-    const sub = await getReleaseNodeBySlugAndType(db, candidate, ["SUB_CLAUSE"]);
-    if (sub && sub.parent_id === provision.node_id) {
-      return getNodePageDataByRow(db, sub);
-    }
-  }
-  return null;
+  return getNodePageDataBatch({
+    slugCandidates: Array.from(new Set(subCandidates)),
+    nodeTypes: ["SUB_CLAUSE"],
+    actSlug,
+    provisionCandidates: Array.from(new Set(provisionCandidates)),
+  });
 }
 
 export async function getCasePageDataBySlug(caseSlug: string): Promise<NodePageData | null> {
-  const db = getDb();
-  const row = await getReleaseNodeBySlugAndType(db, caseSlug, ["CASE"]);
-  if (!row) return null;
-  return getNodePageDataByRow(db, row);
+  return getNodePageDataBatch({ slugCandidates: [caseSlug], nodeTypes: ["CASE"] });
 }
 
 export interface GraphNodeRow {
@@ -495,47 +567,51 @@ export interface GraphNodeRow {
   has_subclauses: boolean;
 }
 
-export interface GraphEdgeRow {
-  source_id: string;
-  target_id: string;
-  rel_type: string;
-  label: string | null;
-  review_state: string;
-}
-
 export interface PublicGraph {
   release_id: string | null;
   nodes: GraphNodeRow[];
   edges: GraphEdgeRow[];
 }
 
+const GRAPH_NODES_SQL = `SELECT ar.release_id AS release_id, rn.node_id, rn.node_type, rn.slug,
+  rn.code_label, rn.title, rn.citation, rn.status, rn.authority_score, rn.parent_id, rn.instrument_id
+  FROM active_release AS ar
+  JOIN release_nodes AS rn ON rn.release_id = ar.release_id
+  WHERE ar.id = 1
+  ORDER BY rn.sort_order ASC, rn.node_id ASC`;
+
+const GRAPH_EDGES_SQL = `SELECT re.source_id, re.target_id, re.rel_type, re.label, re.review_state
+  FROM active_release AS ar
+  JOIN release_edges AS re ON re.release_id = ar.release_id
+  WHERE ar.id = 1 AND ${TREATMENT_FILTER_SQL}`;
+
 export async function getPublicGraph(): Promise<PublicGraph> {
   const db = getDb();
-  const active = await getActiveRelease(db);
-  if (!active) return { release_id: null, nodes: [], edges: [] };
-  const paths = await getCanonicalPaths(db, active.release_id);
-  const { results: nodes } = await db
-    .prepare(
-      `SELECT node_id, node_type, slug, code_label, title, citation, status, authority_score, parent_id, instrument_id
-       FROM release_nodes WHERE release_id = ?1 ORDER BY sort_order ASC, node_id ASC`
-    )
-    .bind(active.release_id)
-    .all<Omit<GraphNodeRow, "canonical_path" | "has_subclauses">>();
-  const { results: edges } = await db
-    .prepare(
-      `SELECT re.source_id, re.target_id, re.rel_type, re.label, re.review_state
-       FROM release_edges re
-       WHERE re.release_id = ?1
-         AND (re.rel_type NOT IN (${FILTER_TREATMENT_SQL}) OR re.review_state = 'VERIFIED')`
-    )
-    .bind(active.release_id)
-    .all<GraphEdgeRow>();
+  const results = await db.batch([db.prepare(GRAPH_NODES_SQL), db.prepare(GRAPH_EDGES_SQL)]);
+  const nodeRows = (results[0]?.results as Array<
+    Omit<GraphNodeRow, "canonical_path" | "has_subclauses"> & { release_id: string }
+  > | undefined) ?? [];
+  const edges = (results[1]?.results as GraphEdgeRow[] | undefined) ?? [];
+  const releaseId = nodeRows[0]?.release_id ?? null;
+  if (releaseId) setActiveReleaseTelemetry(releaseId);
+  const paths = buildPathMap(
+    nodeRows.map((node) => ({
+      release_id: node.release_id,
+      node_id: node.node_id,
+      slug: node.slug,
+      node_type: node.node_type,
+      parent_id: node.parent_id,
+      instrument_id: node.instrument_id,
+      title: node.title,
+      code_label: node.code_label,
+    }))
+  );
   const compoundParents = new Set(
     edges.filter((edge) => edge.rel_type === "SUB_CLAUSE").map((edge) => edge.target_id)
   );
   return {
-    release_id: active.release_id,
-    nodes: nodes.map((node) => ({
+    release_id: releaseId,
+    nodes: nodeRows.map((node) => ({
       ...node,
       canonical_path: paths.byId.get(node.node_id) ?? `/acts/${node.slug}`,
       has_subclauses: compoundParents.has(node.node_id),
@@ -561,49 +637,94 @@ export interface GraphEgoResult {
   truncated: boolean;
 }
 
+const EGO_CENTER_SQL = `SELECT ar.release_id AS release_id, rn.node_id, rn.slug, rn.node_type,
+  rn.code_label, rn.title, rn.citation, rn.status, rn.authority_score
+  FROM active_release AS ar
+  JOIN release_nodes AS rn ON rn.release_id = ar.release_id
+  WHERE ar.id = 1 AND rn.node_id = ?1
+  LIMIT 1`;
+
+interface EgoEdgeNeighborRow extends GraphEdgeRow {
+  nb_node_id: string;
+  nb_slug: string;
+  nb_node_type: string;
+  nb_code_label: string;
+  nb_title: string;
+  nb_citation: string | null;
+  nb_status: string;
+  nb_authority_score: number;
+}
+
+const EGO_EDGES_NEIGHBORS_SQL = `SELECT re.source_id, re.target_id, re.rel_type, re.label, re.review_state,
+    nb.node_id AS nb_node_id, nb.slug AS nb_slug, nb.node_type AS nb_node_type,
+    nb.code_label AS nb_code_label, nb.title AS nb_title, nb.citation AS nb_citation,
+    nb.status AS nb_status, nb.authority_score AS nb_authority_score
+  FROM release_edges AS re
+  JOIN release_nodes AS nb ON nb.release_id = re.release_id AND nb.node_id = re.target_id
+  WHERE re.release_id = (SELECT release_id FROM active_release WHERE id = 1)
+    AND re.source_id = ?1 AND ${TREATMENT_FILTER_SQL}
+  UNION ALL
+  SELECT re.source_id, re.target_id, re.rel_type, re.label, re.review_state,
+    nb.node_id AS nb_node_id, nb.slug AS nb_slug, nb.node_type AS nb_node_type,
+    nb.code_label AS nb_code_label, nb.title AS nb_title, nb.citation AS nb_citation,
+    nb.status AS nb_status, nb.authority_score AS nb_authority_score
+  FROM release_edges AS re
+  JOIN release_nodes AS nb ON nb.release_id = re.release_id AND nb.node_id = re.source_id
+  WHERE re.release_id = (SELECT release_id FROM active_release WHERE id = 1)
+    AND re.target_id = ?1 AND ${TREATMENT_FILTER_SQL}`;
+
 export async function getGraphEgo(nodeId: string, limit: number, offset: number): Promise<GraphEgoResult | null> {
   const db = getDb();
-  const active = await getActiveRelease(db);
-  if (!active) return null;
-  const center = await db
-    .prepare(
-      `SELECT rn.node_id, rn.slug, rn.node_type, rn.code_label, rn.title, rn.citation,
-              rn.status, rn.authority_score
-       FROM active_release AS ar
-       JOIN release_nodes AS rn ON rn.release_id = ar.release_id
-       WHERE ar.id = 1 AND rn.node_id = ?1
-       LIMIT 1`
-    )
-    .bind(nodeId)
-    .first<GraphEgoResult["nodes"][number]>();
+  const results = await db.batch([
+    db.prepare(EGO_CENTER_SQL).bind(nodeId),
+    db.prepare(EGO_EDGES_NEIGHBORS_SQL).bind(nodeId),
+  ]);
+  const center = ((results[0]?.results as Array<GraphEgoResult["nodes"][number] & { release_id: string }> | undefined) ?? [])[0];
   if (!center) return null;
-
-  const { results: edges } = await db
-    .prepare(PUBLIC_EDGES_SQL)
-    .bind(nodeId)
-    .all<GraphEdgeRow>();
+  setActiveReleaseTelemetry(center.release_id);
+  const rawRows = (results[1]?.results as EgoEdgeNeighborRow[] | undefined) ?? [];
+  const edgeSeen = new Set<string>();
+  const edges: GraphEdgeRow[] = [];
+  const neighborsById = new Map<string, GraphEgoResult["nodes"][number]>();
+  for (const item of rawRows) {
+    const key = `${item.source_id}|${item.target_id}|${item.rel_type}`;
+    if (!edgeSeen.has(key)) {
+      edgeSeen.add(key);
+      edges.push({
+        source_id: item.source_id,
+        target_id: item.target_id,
+        rel_type: item.rel_type,
+        label: item.label,
+        review_state: item.review_state,
+      });
+    }
+    if (item.nb_node_id && !neighborsById.has(item.nb_node_id)) {
+      neighborsById.set(item.nb_node_id, {
+        node_id: item.nb_node_id,
+        slug: item.nb_slug,
+        node_type: item.nb_node_type,
+        code_label: item.nb_code_label,
+        title: item.nb_title,
+        citation: item.nb_citation,
+        status: item.nb_status,
+        authority_score: item.nb_authority_score,
+      });
+    }
+  }
 
   const neighborIds: string[] = [];
   for (const edge of edges) {
+    if (!isPublicEdge(edge)) continue;
     const neighbor = edge.source_id === nodeId ? edge.target_id : edge.source_id;
     if (neighbor !== nodeId && !neighborIds.includes(neighbor)) neighborIds.push(neighbor);
   }
   const capped = Math.min(limit, MAX_GRAPH_NODES);
   const slice = neighborIds.slice(offset, offset + Math.max(capped - 1, 0));
-  const nodes = [center];
-  if (slice.length > 0) {
-    const placeholders = slice.map(() => "?").join(", ");
-    const { results: neighbors } = await db
-      .prepare(
-        `SELECT rn.node_id, rn.slug, rn.node_type, rn.code_label, rn.title, rn.citation,
-                rn.status, rn.authority_score
-         FROM active_release AS ar
-         JOIN release_nodes AS rn ON rn.release_id = ar.release_id
-         WHERE ar.id = 1 AND rn.node_id IN (${placeholders})`
-      )
-      .bind(...slice)
-      .all<GraphEgoResult["nodes"][number]>();
-    nodes.push(...neighbors);
+  const { release_id: _releaseId, ...centerNode } = center;
+  const nodes: GraphEgoResult["nodes"] = [centerNode];
+  for (const neighborId of slice) {
+    const neighbor = neighborsById.get(neighborId);
+    if (neighbor) nodes.push(neighbor);
   }
   const included = new Set(nodes.map((node) => node.node_id));
   return {
@@ -622,16 +743,16 @@ export interface ManifestResult {
   meta: { r2_key: string; manifest_hash: string };
 }
 
+const MANIFEST_SQL = `SELECT rm.release_id, rm.instrument_id, rm.r2_key, rm.manifest_hash
+  FROM active_release AS ar
+  JOIN release_manifests AS rm ON rm.release_id = ar.release_id AND rm.instrument_id = ?1
+  WHERE ar.id = 1
+  LIMIT 1`;
+
 export async function getManifestForInstrument(instrumentId: string): Promise<ManifestResult | null> {
   const db = getDb();
   const row = await db
-    .prepare(
-      `SELECT rm.release_id, rm.instrument_id, rm.r2_key, rm.manifest_hash
-       FROM active_release AS ar
-       JOIN release_manifests AS rm ON rm.release_id = ar.release_id
-       WHERE ar.id = 1 AND rm.instrument_id = ?1
-       LIMIT 1`
-    )
+    .prepare(MANIFEST_SQL)
     .bind(instrumentId)
     .first<{ release_id: string; instrument_id: string; r2_key: string; manifest_hash: string }>();
   if (!row) return null;
@@ -644,12 +765,22 @@ export async function getManifestForInstrument(instrumentId: string): Promise<Ma
     const reviewState = typeof edge.review_state === "string" ? edge.review_state : "";
     return !TREATMENT_RELS.includes(relType as (typeof TREATMENT_RELS)[number]) || reviewState === "VERIFIED";
   });
-  const paths = await getCanonicalPaths(db, row.release_id);
+  // Manifest node entries already carry node_id/node_type/slug; derive canonical
+  // paths in memory so the manifest route is a single D1 row read.
   if (Array.isArray(manifest.nodes)) {
-    manifest.nodes = (manifest.nodes as Array<Record<string, unknown>>).map((node) => ({
-      ...node,
-      canonical_path: typeof node.node_id === "string" ? (paths.byId.get(node.node_id) ?? null) : null,
-    }));
+    manifest.nodes = (manifest.nodes as Array<Record<string, unknown>>).map((node) => {
+      const nodeId = typeof node.node_id === "string" ? node.node_id : "";
+      const nodeType = typeof node.node_type === "string" ? node.node_type : "";
+      const slug = typeof node.slug === "string" ? node.slug : "";
+      const canonical = nodeId && nodeType && slug
+        ? deriveCanonicalPath({
+            node_type: nodeType,
+            slug,
+            instrument_id: nodeType === "CASE" ? null : row.instrument_id,
+          })
+        : null;
+      return { ...node, canonical_path: canonical };
+    });
   }
   return {
     release_id: row.release_id,

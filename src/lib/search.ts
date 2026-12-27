@@ -140,10 +140,11 @@ export function sanitizeFtsQuery(raw: string): string | null {
   return tokens.map((token) => `"${token}"*`).join(" AND ");
 }
 
-export const SEARCH_SQL = `-- 1. RELEASE-ISOLATED FTS5 SEARCH
+export const SEARCH_SQL = `-- 1. RELEASE-ISOLATED FTS5 SEARCH (single D1 round-trip)
 -- Always execute exact identifier routing BEFORE calling this query.
 -- Skip MATCH completely if zero tokens survive sanitization.
 SELECT
+  ar.release_id AS release_id,
   rn.node_id,
   rn.slug,
   rn.node_type,
@@ -153,14 +154,16 @@ SELECT
   rn.status,
   rn.authority_score,
   bm25(release_search_index, 0, 0, 0, 0, 0, 10, 6, 8, 2) AS rank_score
-FROM release_search_index AS f
+FROM active_release AS ar
+JOIN release_search_index AS f
+  ON f.release_id = ar.release_id
 JOIN release_nodes AS rn
-  ON rn.release_id = ?1
+  ON rn.release_id = ar.release_id
  AND rn.node_id = f.node_id
-WHERE f.release_id = ?1
-  AND release_search_index MATCH ?2
+WHERE ar.id = 1
+  AND release_search_index MATCH ?1
 ORDER BY rank_score ASC, rn.authority_score DESC, rn.node_id ASC
-LIMIT ?3;`;
+LIMIT ?2;`;
 
 export const EXACT_NODE_SQL = `SELECT
   ar.release_id AS release_id,

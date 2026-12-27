@@ -1008,6 +1008,7 @@ def build_all(out_dir: Path) -> dict:
             "SET release_id = 'REL_PILOT_1', last_action = 'ROLLBACK', updated_by = 'pilot-loader',\n"
             "    change_reason = 'Rollback to baseline release', updated_at = '2026-12-27T08:00:00Z'\n"
             "WHERE id = 1;\n"
+            "UPDATE releases SET status = 'ROLLED_BACK' WHERE release_id = 'REL_PILOT_2' AND status = 'PUBLISHED';\n"
         ),
     }
     for name, script in activation_sql.items():

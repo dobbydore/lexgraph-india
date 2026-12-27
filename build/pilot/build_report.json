@@ -16,7 +16,7 @@
     "sql/REL_PILOT_2.sql": "2f3b7e4f4ed9b880ff05f6748efafe35847419fbacaad46df5866e4e1a007aba",
     "sql/activate_rel_pilot_1.sql": "4dac8dbb3489fc03ff3b7254fe8adf83d8b04901c93cd8580987860aebbb8597",
     "sql/activate_rel_pilot_2.sql": "cfde2466a682a06095a311ed2d048034fcd4d99c80d62a960ac7cda183b772c3",
-    "sql/rollback_rel_pilot_1.sql": "b51f39a761298958a3c541e389ef66afdd200b9c7952f1111d69539584bc7f31"
+    "sql/rollback_rel_pilot_1.sql": "7d096bbaaec4ce6f1c8ef100a04f5d50ba34c86e762208fbfc985db3ebca297e"
   },
   "node_count": 8,
   "r2_object_count": 11,
@@ -29,5 +29,5 @@
     "REL_PILOT_1.sql": 50,
     "REL_PILOT_2.sql": 32
   },
-  "tree_sha256": "c85b00bcda695dbc2947d005a831edd8bebbb11a94e8f4167a560f6220a79d38"
+  "tree_sha256": "bec34b43f203aa1251311eaf5436b03460848727690e54121dd32c62fa61ce9a"
 }

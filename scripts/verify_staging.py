@@ -231,6 +231,63 @@ def verify_release_surfaces(base_url: str, expected_release: str, verbose: bool 
     return errors
 
 
+def verify_staging_controls(base_url: str) -> list[str]:
+    """Noindex, robots.txt and Obsidian 404 checks for staging hosts."""
+    errors: list[str] = []
+    protected_paths = [SSR_S25, NODE_S25, MANIFEST, SEARCH_EXACT, SEARCH_FTS, EGO_S25]
+    for path in protected_paths:
+        status, headers, _body, _elapsed = http_get(base_url, path)
+        robots = headers.get("x-robots-tag", "")
+        if status != 200:
+            errors.append(f"noindex check {path}: status {status}")
+        if "noindex" not in robots or "nofollow" not in robots:
+            errors.append(f"noindex check {path}: X-Robots-Tag={robots!r}")
+    status, headers, body, _ = http_get(base_url, "/does-not-exist")
+    text = body.decode("utf-8", errors="replace")
+    if status != 404:
+        errors.append(f"/does-not-exist: status {status} != 404")
+    if "Page not found" not in text:
+        errors.append("/does-not-exist: missing Obsidian 404 page content")
+    if "#111624" not in text or "#1A2135" not in text:
+        errors.append("/does-not-exist: 404 page is not using the Obsidian layout palette")
+    if "noindex" not in headers.get("x-robots-tag", ""):
+        errors.append("/does-not-exist: missing noindex X-Robots-Tag")
+    status, headers, body, _ = http_get(base_url, "/robots.txt")
+    robots_text = body.decode("utf-8", errors="replace")
+    if status != 200:
+        errors.append(f"/robots.txt: status {status}")
+    if "User-agent: *" not in robots_text or "Disallow: /" not in robots_text:
+        errors.append(f"/robots.txt: expected staging disallow-all body, got {robots_text!r}")
+    return errors
+
+
+def verify_telemetry_controls(base_url: str, expected_release: str) -> list[str]:
+    """Staging telemetry must expose real D1 meta + d1_queries on pinned routes."""
+    errors: list[str] = []
+    routes = {
+        "SSR section-25": SSR_S25,
+        "search exact": SEARCH_EXACT,
+        "search FTS": SEARCH_FTS,
+        "graph ego S25": EGO_S25,
+        "node S25": NODE_S25,
+        "manifest": MANIFEST,
+    }
+    for label, path in routes.items():
+        status, headers, _body, _elapsed = http_get(base_url, path)
+        if status != 200:
+            errors.append(f"telemetry {label}: status {status}")
+            continue
+        telemetry = parse_telemetry(headers)
+        for key in ("rows_read", "rows_written", "duration", "d1_queries", "release_id"):
+            if key not in telemetry:
+                errors.append(f"telemetry {label}: missing {key}")
+        if telemetry.get("release_id") != expected_release:
+            errors.append(f"telemetry {label}: release_id={telemetry.get('release_id')} != {expected_release}")
+        if telemetry.get("d1_queries") != 1:
+            errors.append(f"telemetry {label}: d1_queries={telemetry.get('d1_queries')} != 1 (single round-trip expected)")
+    return errors
+
+
 def check_history_remote(expected_release: str) -> list[str]:
     rows = wrangler_d1_query(
         "SELECT ar.release_id AS active_release_id, ar.last_action AS active_last_action, "
@@ -301,27 +358,46 @@ def lifecycle_remote(base_url: str) -> int:
     else:
         print("== remote lifecycle: REL_PILOT_1 already active")
 
-    for phase, expected in (("REL_PILOT_1", "REL_PILOT_1"), ("promote REL_PILOT_2", "REL_PILOT_2"), ("rollback REL_PILOT_1", "REL_PILOT_1")):
-        if phase == "promote REL_PILOT_2":
-            print("== remote lifecycle: promote REL_PILOT_2")
-            wrangler_execute_file(BUILD / "sql" / "activate_rel_pilot_2.sql", remote=True)
-        elif phase == "rollback REL_PILOT_1":
-            print("== remote lifecycle: rollback REL_PILOT_1")
-            wrangler_execute_file(BUILD / "sql" / "rollback_rel_pilot_1.sql", remote=True)
-        else:
-            print("== remote lifecycle: verify REL_PILOT_1")
-        surface_errors = wait_for_release(base_url, expected)
+    print("== remote lifecycle: verify REL_PILOT_1")
+    surface_errors = wait_for_release(base_url, "REL_PILOT_1")
+    if surface_errors:
+        errors.extend([f"REL_PILOT_1: {e}" for e in surface_errors])
+    else:
+        verify_release_surfaces(base_url, "REL_PILOT_1")
+    errors.extend([f"REL_PILOT_1: {e}" for e in check_history_remote("REL_PILOT_1")])
+    errors.extend([f"REL_PILOT_1 controls: {e}" for e in verify_staging_controls(base_url)])
+    errors.extend([f"REL_PILOT_1 telemetry: {e}" for e in verify_telemetry_controls(base_url, "REL_PILOT_1")])
+
+    release_status_rows = wrangler_d1_query("SELECT release_id, status FROM releases ORDER BY release_id;", remote=True)
+    status_by_id = {str(row.get("release_id")): str(row.get("status")) for row in release_status_rows}
+    if status_by_id.get("REL_PILOT_2") == "ROLLED_BACK":
+        print("== remote lifecycle: REL_PILOT_2 is terminal ROLLED_BACK — skipping reactivation")
+    else:
+        print("== remote lifecycle: promote REL_PILOT_2")
+        wrangler_execute_file(BUILD / "sql" / "activate_rel_pilot_2.sql", remote=True)
+        surface_errors = wait_for_release(base_url, "REL_PILOT_2")
         if surface_errors:
-            errors.extend([f"{phase}: {e}" for e in surface_errors])
+            errors.extend([f"promote REL_PILOT_2: {e}" for e in surface_errors])
         else:
-            verify_release_surfaces(base_url, expected)
-        errors.extend([f"{phase}: {e}" for e in check_history_remote(expected)])
+            verify_release_surfaces(base_url, "REL_PILOT_2")
+        errors.extend([f"promote REL_PILOT_2: {e}" for e in check_history_remote("REL_PILOT_2")])
+
+        print("== remote lifecycle: rollback REL_PILOT_1")
+        wrangler_execute_file(BUILD / "sql" / "rollback_rel_pilot_1.sql", remote=True)
+        surface_errors = wait_for_release(base_url, "REL_PILOT_1")
+        if surface_errors:
+            errors.extend([f"rollback REL_PILOT_1: {e}" for e in surface_errors])
+        else:
+            verify_release_surfaces(base_url, "REL_PILOT_1")
+        errors.extend([f"rollback REL_PILOT_1: {e}" for e in check_history_remote("REL_PILOT_1")])
+        print("== remote lifecycle: REL_PILOT_2 is now terminal ROLLED_BACK")
+
     if errors:
         print("LIFECYCLE FAILED:")
         for error in errors:
             print(" -", error)
         return 1
-    print("REMOTE LIFECYCLE PASSED: REL_PILOT_1 -> REL_PILOT_2 -> REL_PILOT_1, all surfaces + history atomic")
+    print("REMOTE LIFECYCLE PASSED: REL_PILOT_1 active, surfaces + history atomic, terminal release not reactivated")
     return 0
 
 
@@ -376,7 +452,9 @@ def measure_route(base_url: str, path: str, cold_runs: int, warm_runs: int) -> d
     warm_rows_read = [float(t.get("rows_read", 0)) for t in warm_tel]
     warm_rows_written = [float(t.get("rows_written", 0)) for t in warm_tel]
     warm_d1_duration = [float(t.get("duration", 0)) for t in warm_tel]
+    warm_d1_queries = [float(t.get("d1_queries", 0)) for t in warm_tel]
     release_ids = sorted({str(t.get("release_id")) for t in warm_tel if t.get("release_id")})
+    regions = sorted({str(t.get("served_by_region")) for t in warm_tel if t.get("served_by_region")})
     return {
         "path": path,
         "cold_p50": percentile(cold_lat, 50),
@@ -388,7 +466,9 @@ def measure_route(base_url: str, path: str, cold_runs: int, warm_runs: int) -> d
         "rows_read": percentile(warm_rows_read, 50) if warm_rows_read else 0.0,
         "rows_written": percentile(warm_rows_written, 50) if warm_rows_written else 0.0,
         "d1_duration": percentile(warm_d1_duration, 50) if warm_d1_duration else 0.0,
+        "d1_queries": percentile(warm_d1_queries, 50) if warm_d1_queries else 0.0,
         "release_ids": release_ids,
+        "regions": regions,
         "telemetry_seen": bool(warm_tel),
     }
 
@@ -404,13 +484,13 @@ def render_benchmark_markdown(base_url: str, expected_release: str, results: dic
         f"- Samples: {cold_runs} cold (unique cache-busting query) + {warm_runs} warm sequential requests per route.",
         "- Measurement: wall-clock HTTP latency in ms from the staging run; `rows_read` / `rows_written` / D1 `duration` are medians of real D1 `meta` values from the `X-Lexgraph-Telemetry` response header (staging environment only).",
         "",
-        "| Route | Cold p50 (ms) | Cold p95 (ms) | Warm p50 (ms) | Warm p95 (ms) | rows_read | rows_written | D1 duration (ms) | Release |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---|",
+        "| Route | Cold p50 (ms) | Cold p95 (ms) | Warm p50 (ms) | Warm p95 (ms) | rows_read | rows_written | D1 duration (ms) | d1_queries | served_by_region | Release |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|",
     ]
     for label, row in results.items():
         lines.append(
             f"| `{label}` | {row['cold_p50']:.1f} | {row['cold_p95']:.1f} | {row['warm_p50']:.1f} | {row['warm_p95']:.1f} | "
-            f"{row['rows_read']:.2f} | {row['rows_written']:.2f} | {row['d1_duration']:.2f} | {', '.join(row['release_ids']) or 'n/a'} |"
+            f"{row['rows_read']:.2f} | {row['rows_written']:.2f} | {row['d1_duration']:.2f} | {row['d1_queries']:.0f} | {', '.join(row['regions']) or 'n/a'} | {', '.join(row['release_ids']) or 'n/a'} |"
         )
     lines += [
         "",
@@ -450,22 +530,25 @@ def main() -> int:
     parser.add_argument("--expected-release", choices=sorted(MANIFEST_HASHES), default="REL_PILOT_1")
     parser.add_argument("--lifecycle-remote", action="store_true", help="upload R2, load remote D1, activate/promote/rollback and verify")
     parser.add_argument("--benchmark", action="store_true", help="measure latency/telemetry and write docs/staging-benchmark.md")
+    parser.add_argument("--benchmark-only", action="store_true", help="read-only assertions + 404/noindex checks + benchmark (never touches lifecycle/ROLLED_BACK releases)")
     parser.add_argument("--benchmark-output", default=str(ROOT / "docs" / "staging-benchmark.md"))
     parser.add_argument("--cold-runs", type=int, default=5)
     parser.add_argument("--warm-runs", type=int, default=15)
     args = parser.parse_args()
 
-    if args.lifecycle_remote:
+    if args.lifecycle_remote and not args.benchmark_only:
         return lifecycle_remote(args.base_url)
 
     errors = verify_release_surfaces(args.base_url, args.expected_release)
+    errors.extend(verify_staging_controls(args.base_url))
+    errors.extend(verify_telemetry_controls(args.base_url, args.expected_release))
     if errors:
         print("STAGING VERIFICATION FAILED:")
         for error in errors:
             print(" -", error)
         return 1
-    print(f"STAGING VERIFICATION PASSED: all surfaces match {args.expected_release}")
-    if args.benchmark:
+    print(f"STAGING VERIFICATION PASSED: all surfaces, noindex/404 controls and telemetry match {args.expected_release}")
+    if args.benchmark or args.benchmark_only:
         return benchmark(args.base_url, args.expected_release, Path(args.benchmark_output), args.cold_runs, args.warm_runs)
     return 0
 

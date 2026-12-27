@@ -36,7 +36,7 @@ Bare Act text is extracted deterministically from the frozen PDF snapshot. No Ba
 
 ## Quick start
 
-Prerequisites: Node.js 22+, Python 3.12+ (or 3.13), and `uv` for the optional PDF-extraction environment.
+Prerequisites: Node.js 24 LTS (`>=22.23.4`, see `.nvmrc`), Python 3.12+ (or 3.13), and `uv` for the optional PDF-extraction environment.
 
 ```bash
 npm install

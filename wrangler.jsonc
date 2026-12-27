@@ -43,7 +43,40 @@
     "ENRICHMENT_MODEL": "gemini-3.1-flash-lite-preview"
   },
 
+  "placement": {
+    "mode": "smart"
+  },
+
   "observability": {
     "enabled": true
+  },
+
+  // Production is an explicit non-staging environment: production telemetry and
+  // noindex headers never leak there. Staging deploys use the top-level config.
+  "env": {
+    "production": {
+      "vars": {
+        "ENVIRONMENT": "production",
+        "PUBLIC_SITE_URL": "https://lexgraph.in",
+        "MAX_GRAPH_NODES": "60",
+        "PUBLIC_ENRICHMENT_ENABLED": "false",
+        "ENRICHMENT_MODEL": "gemini-3.1-flash-lite-preview"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "lexgraph-index",
+          "database_id": "27fcd122-3cd6-438b-b849-ce28f846f98f",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "CONTENT_BUCKET",
+          "bucket_name": "lexgraph-content",
+          "preview_bucket_name": "lexgraph-content-preview"
+        }
+      ]
+    }
   }
 }

@@ -98,12 +98,16 @@ npx wrangler d1 execute lexgraph-index --remote --file=build/pilot/sql/rollback_
 
 ```bash
 python3 scripts/verify_staging.py --base-url https://<worker>.workers.dev \
-  --expected-release REL_PILOT_1 --benchmark --cold-runs 5 --warm-runs 15
+  --expected-release REL_PILOT_1 --benchmark-only --cold-runs 5 --warm-runs 15
 ```
 
-This writes `docs/staging-benchmark.md` with cold/warm p50 and p95 latency and real
-remote D1 `rows_read` / `rows_written` / `duration` from the staging-only
-`X-Lexgraph-Telemetry` response header.
+`--benchmark-only` is strictly read-only: it verifies the active release surfaces,
+the Obsidian `404` page, staging `noindex` headers and `/robots.txt`, then writes
+`docs/staging-benchmark.md` with cold/warm p50 and p95 latency and real remote D1
+`rows_read` / `rows_written` / `duration` / `d1_queries` / `served_by_region` from the
+staging-only `X-Lexgraph-Telemetry` response header. It never reactivates a release,
+so a terminal `ROLLED_BACK` release is never touched. `--lifecycle-remote` also checks
+release status and skips reactivation of `REL_PILOT_2` once it is `ROLLED_BACK`.
 
 ## Telemetry and cache policy
 
@@ -113,6 +117,13 @@ remote D1 `rows_read` / `rows_written` / `duration` from the staging-only
 - Dynamic SSR HTML, `/api/node/:nodeId`, `/api/acts/:instrumentId/manifest`, graph
   and search APIs send `Cache-Control: no-cache, must-revalidate`; the lightweight
   `active_release` pointer is resolved on every request.
+- Staging (`ENVIRONMENT != production` or any `*.workers.dev` host) sends
+  `X-Robots-Tag: noindex, nofollow` on all SSR/API responses and serves
+  `User-agent: * / Disallow: /` at `/robots.txt`. `env.production` sets
+  `ENVIRONMENT = "production"` explicitly.
+- `wrangler.jsonc` uses `"placement": { "mode": "smart" }`; immutable R2 objects are
+  cached in a bounded 200-entry in-isolate `Map` (working on `*.workers.dev`) plus
+  `caches.default` as an additive layer.
 - Only immutable R2 objects are long-lived cached. Every object key is
   content-addressed (`nodes/.../<sha256>.json`,
   `acts/IN_CEN_1872_09/manifests/<sha256>.json`) and uploaded with
@@ -125,9 +136,8 @@ remote D1 `rows_read` / `rows_written` / `duration` from the staging-only
 `.github/workflows/ci.yml` runs on push and pull requests to `main`. It uses
 Python 3.12 and local Wrangler only (no Cloudflare secrets):
 
-- Node 20 compatibility job: `python3 tests/verify_v1.py` and
-  `python3 pipelines/validate_corpus.py`.
-- Full pilot gate: Node `22.23.4` (Astro 7 refuses Node < 22.23.4) runs
+- Single pilot gate: Node.js 24 LTS (`node-version: "24"`, matching `.nvmrc` and
+  the `>=22.23.4` engine floor Astro 7 requires) + Python 3.12 runs
   `verify_v1`, `validate_corpus`, `verify_double_import`, `npm run check`,
   `npm run build`, `npx vitest run`, `load_local.sh --reset`,
   `verify_phase2_api.py`, and `npx playwright test`; Playwright reports are uploaded

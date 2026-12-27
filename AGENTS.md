@@ -11,6 +11,7 @@ Read this file alongside `SPEC.md` and `migrations/0001_initial_schema.sql` befo
 * **Graph Engine:** Cytoscape.js (never hand-roll raw `<canvas>` physics).
 * **API Layer:** Hono (TypeScript) mounted via `src/pages/api/[...path].ts`; access bindings via `import { env } from "cloudflare:workers"` (never `Astro.locals.runtime`).
 * **Database & Storage:** Cloudflare D1 (SQLite + lowercase `fts5`) for release-isolated graph metadata/search; Cloudflare R2 for immutable content-addressed JSON documents.
+* **Runtime & Toolchain:** Node.js 24 LTS (`>=22.23.4`) with `.nvmrc` and `package.json` engines; Python 3.12 (`pipelines/`).
 * **Offline Pipelines:** Python 3.12 (`pipelines/`).
 * **Automated QA:** `tests/verify_v1.py`, `pipelines/validate_corpus.py`, and Playwright (`tests/e2e.spec.ts`).
 

@@ -8,8 +8,8 @@ import {
 import { setActiveReleaseTelemetry } from "../lib/server/telemetry";
 import {
   MAX_GRAPH_NODES,
-  deriveCanonicalPath,
   getActiveRelease,
+  deriveCanonicalPath,
   getDb,
   getGraphEgo,
   getManifestForInstrument,
@@ -95,23 +95,29 @@ app.get("/api/search", async (c) => {
     });
   }
 
-  // 3. Release-isolated FTS5 search.
-  const active = await getActiveRelease(db);
-  if (!active) {
-    return c.json({ query: raw, mode: "empty", results: [], message: "No active release." });
-  }
-
+  // 3. Release-isolated FTS5 search: one SQL round-trip (active release JOINed in SQL).
   const { results } = await db
     .prepare(SEARCH_SQL)
-    .bind(active.release_id, ftsQuery, limit)
+    .bind(ftsQuery, limit)
     .all<SearchRow>();
+  let releaseId = results[0]?.release_id ?? null;
+  if (releaseId) setActiveReleaseTelemetry(releaseId);
+  if (!releaseId) {
+    // Preserve release_id on zero-result FTS queries; active release lookup only
+    // happens on this empty-result edge, never on the normal ranked path.
+    const active = await getActiveRelease(db);
+    if (!active) {
+      return c.json({ query: raw, mode: "empty", results: [], message: "No active release." });
+    }
+    releaseId = active.release_id;
+  }
   for (const row of results) {
     row.canonical_path = deriveCanonicalPath(row);
   }
 
   c.header("Cache-Control", "no-cache, must-revalidate");
-  c.header("X-Lexgraph-Release", active.release_id);
-  return c.json({ query: raw, mode: "fts", release_id: active.release_id, results });
+  c.header("X-Lexgraph-Release", releaseId);
+  return c.json({ query: raw, mode: "fts", release_id: releaseId, results });
 });
 
 app.get("/api/graph/ego/:nodeId", async (c) => {

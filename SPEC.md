@@ -1,7 +1,9 @@
 # SPEC.md — LexGraph India Technical Specification (v1.0 — Pilot Ready)
 
+> **Pilot v1.0 — incorporates all post-audit v2.0–v2.2 safeguards**
+
 **Version:** 1.0 (Incorporates all audit & verification fixes from the pre-release v2.x drafts)  
-**Target Stack:** Astro (`@astrojs/cloudflare@^14`) · React Islands · Tailwind CSS 4 (via `@tailwindcss/vite`) · Cytoscape.js · Hono · Cloudflare Workers · Cloudflare D1 (`fts5`) · Cloudflare R2 · Python 3.12 ETL · Playwright  
+**Target Stack:** Astro (`@astrojs/cloudflare@^14`) · React Islands · Tailwind CSS 4 (via `@tailwindcss/vite`) · Cytoscape.js · Hono · Cloudflare Workers · Node.js 24 LTS (`>=22.23.4`) · Cloudflare D1 (`fts5`) · Cloudflare R2 · Python 3.12 ETL · Playwright  
 **Current Milestone:** Read-only **8-node Indian Contract Act, 1872 Pilot** (marked explicitly as partial coverage; public AI generation disabled).
 
 ---
