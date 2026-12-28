@@ -129,7 +129,7 @@ jobs:
       - name: Run Phase 5B.8.4 pre-pilot integrity guards (offline)
         run: |
           python3 -m unittest -v tests.verify_pilot_guards \
-            tests.verify_pilot_preflight
+            tests.verify_pilot_preflight tests.verify_pilot_recovery
       - name: Verify v1 corpus and release invariants
         run: python3 tests/verify_v1.py
       - name: Record scope of automation CI

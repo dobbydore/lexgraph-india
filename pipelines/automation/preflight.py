@@ -78,13 +78,13 @@ def verify_workspace(workspace: Path | None = None) -> dict:
     }
 
 
-def verify_integrity_guards(workspace: Path | None = None, timeout: int = 180) -> dict:
-    workspace = Path(workspace or REPO_ROOT).resolve()
-    tests = workspace / "tests" / "verify_pilot_guards.py"
+def _verify_suite(workspace: Path, module: str, filename: str, prefix: str,
+                  timeout: int) -> dict:
+    tests = workspace / "tests" / filename
     if not tests.is_file():
         return {"passed": False, "returncode": None,
-                "blockers": ["PILOT_GUARDS_TESTS_MISSING"]}
-    command = [sys.executable, "-m", "unittest", "tests.verify_pilot_guards"]
+                "blockers": [f"{prefix}_TESTS_MISSING"]}
+    command = [sys.executable, "-m", "unittest", module]
     try:
         result = subprocess.run(
             command, cwd=workspace, capture_output=True, text=True, timeout=timeout,
@@ -92,7 +92,7 @@ def verify_integrity_guards(workspace: Path | None = None, timeout: int = 180) -
         )
     except (OSError, subprocess.SubprocessError) as error:
         return {"passed": False, "returncode": None,
-                "blockers": ["PILOT_GUARDS_EXECUTION_FAILED"],
+                "blockers": [f"{prefix}_EXECUTION_FAILED"],
                 "detail": type(error).__name__}
     output = (result.stdout or "") + "\n" + (result.stderr or "")
     passed = (
@@ -100,12 +100,29 @@ def verify_integrity_guards(workspace: Path | None = None, timeout: int = 180) -
         and "Ran 7 tests" in output
         and "OK" in output
     )
-    blockers = [] if passed else ["PILOT_GUARD_TESTS_FAILED"]
     return {
+        "module": module,
         "passed": passed,
         "returncode": result.returncode,
         "tests_ran": 7 if "Ran 7 tests" in output else None,
+        "blockers": [] if passed else [f"{prefix}_FAILED"],
+    }
+
+
+def verify_integrity_guards(workspace: Path | None = None, timeout: int = 180) -> dict:
+    workspace = Path(workspace or REPO_ROOT).resolve()
+    guard = _verify_suite(workspace, "tests.verify_pilot_guards",
+                          "verify_pilot_guards.py", "PILOT_GUARDS", timeout)
+    recovery = _verify_suite(workspace, "tests.verify_pilot_recovery",
+                             "verify_pilot_recovery.py", "PILOT_RECOVERY", timeout)
+    blockers = guard["blockers"] + recovery["blockers"]
+    passed = guard["passed"] and recovery["passed"]
+    return {
+        "passed": passed,
+        "returncode": guard["returncode"] if not guard["passed"] else recovery["returncode"],
+        "tests_ran": (guard.get("tests_ran") or 0) + (recovery.get("tests_ran") or 0) if passed else None,
         "blockers": blockers,
+        "suites": {"integrity_guards": guard, "recovery": recovery},
     }
 
 

@@ -581,12 +581,14 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
         agents.write_private(repair_state_path(),
                              json.dumps(state, ensure_ascii=False, sort_keys=True) + "\n")
 
+    def checkpoint(raw_answer, provenance):
+        return {"case_id": case_id, "index_sha256": index["index_sha256"],
+                "answer": raw_answer, "provenance": provenance}
+
     def save_validated(raw_answer, provenance):
         agents.write_private(
             validated_path(),
-            json.dumps({"case_id": case_id, "index_sha256": index["index_sha256"],
-                        "answer": raw_answer, "provenance": provenance},
-                       ensure_ascii=False) + "\n",
+            json.dumps(checkpoint(raw_answer, provenance), ensure_ascii=False) + "\n",
         )
 
     def load_validated():
@@ -595,10 +597,13 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
             return None
         try:
             saved = json.loads(path.read_text(encoding="utf-8"))
-            if saved.get("index_sha256") != index["index_sha256"]:
+            if (not isinstance(saved, dict) or saved.get("case_id", case_id) != case_id
+                    or saved.get("index_sha256") != index["index_sha256"]):
                 return None
             draft_obj, check_ids, binding = validate_writer(case, spec, cache, index, saved["answer"])
             provenance = saved.get("provenance") or {}
+            if not isinstance(provenance, dict):
+                return None
             # Legacy drafts were written under the previous single-writer
             # routing (gemini-3.5-flash-lite); treat that as provenance.
             if not provenance.get("generator_models"):
@@ -679,34 +684,52 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
             "REPAIR_LIMIT_EXHAUSTED_HUMAN_REVIEW:"
             + str(repair_state.get("terminal_reason") or "TERMINAL")
         )
+    correction_round = repair_state["correction_attempts"]
+    if type(correction_round) is not int or not 0 <= correction_round <= agents.REPAIR_LIMIT:
+        raise ValueError("REPAIR_CHECKPOINT_REVIEW_REQUIRED:BAD_COUNT")
     resume = load_validated()
+    pending = pending_path()
+    if resume is None and (correction_round or repair_state.get("last_dispute")
+                           or pending.exists()):
+        # A fresh writer request could load the previously rejected response
+        # from cache and send it for a second audit without a correction.
+        raise ValueError("REPAIR_CHECKPOINT_REVIEW_REQUIRED:MISSING_DRAFT")
     pending_feedback = None
     previous_answer = None
     preferred_auditor = repair_state.get("last_auditor")
     if resume is not None:
         draft_obj, check_ids, binding, resume_raw, provenance = resume
         previous_answer = resume_raw
-        pending = pending_path()
-        if pending.is_file():
+        current_sha = review.digest(draft_obj)
+        if correction_round:
+            # Only resume a fully saved, validated correction. The projected
+            # draft alone does not cover all evidence IDs or author identities.
+            expected = repair_state.get("corrected_snapshot_sha256")
+            if (repair_state.get("current_draft_sha256") != current_sha
+                    or not provenance.get("repair_models")
+                    or expected != review.digest(checkpoint(resume_raw, provenance))):
+                raise ValueError("REPAIR_CHECKPOINT_REVIEW_REQUIRED:INCOMPLETE_OR_CHANGED")
+            # A crash just before pending_path().unlink() can leave the old
+            # dispute beside a valid correction. Only its re-audit is pending.
+        elif provenance.get("repair_models") or repair_state.get("corrected_snapshot_sha256"):
+            raise ValueError("REPAIR_CHECKPOINT_REVIEW_REQUIRED:MISSING_REPAIR_STATE")
+        elif pending.exists():
+            # Pre-upgrade disputes can have a pending file without repair state.
             try:
                 saved = json.loads(pending.read_text(encoding="utf-8"))
-                if saved.get("draft_sha256") == review.digest(draft_obj) and saved.get("check_ids") == check_ids:
-                    pending_feedback = saved.get("disputes") or []
-                    preferred_auditor = saved.get("auditor_model")
-            except (OSError, ValueError, TypeError):
-                pending_feedback = None
-            # Deliberately retain the pending checkpoint until a corrected
-            # draft is validated or the case is accepted; a quota pause must
-            # not discard the preserved adverse finding.
-        current_sha = review.digest(draft_obj)
-        if (
-            int(repair_state.get("correction_attempts") or 0) >= agents.REPAIR_LIMIT
-            and current_sha == repair_state.get("disputed_draft_sha256")
-            and pending_disputes is not None
-        ):
-            repair_state.update(terminal=True, terminal_reason="REPAIR_LIMIT_EXHAUSTED")
-            save_repair_state(repair_state)
-            raise ValueError("REPAIR_LIMIT_EXHAUSTED_HUMAN_REVIEW")
+            except (OSError, ValueError) as exc:
+                raise ValueError("REPAIR_CHECKPOINT_REVIEW_REQUIRED:INVALID_DISPUTE") from exc
+            if (not isinstance(saved, dict) or saved.get("case_id", case_id) != case_id
+                    or saved.get("draft_sha256") != current_sha
+                    or saved.get("check_ids") != check_ids
+                    or not isinstance(saved.get("disputes"), list) or not saved["disputes"]
+                    or (repair_state.get("last_dispute")
+                        and repair_state["last_dispute"] != saved["disputes"])):
+                raise ValueError("REPAIR_CHECKPOINT_REVIEW_REQUIRED:INVALID_DISPUTE")
+            pending_feedback = saved["disputes"]
+            preferred_auditor = saved.get("auditor_model") or preferred_auditor
+        elif repair_state.get("last_dispute"):
+            raise ValueError("REPAIR_CHECKPOINT_REVIEW_REQUIRED:MISSING_DISPUTE")
     else:
         provenance = {"generator_models": [], "repair_models": []}
         feedback = []
@@ -741,7 +764,6 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
             previous_answer = raw
             break
 
-    correction_round = int(repair_state.get("correction_attempts") or 0)
     pending_disputes = pending_feedback
     while True:
         if pending_disputes is not None:
@@ -811,6 +833,7 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
             if correction_model not in provenance["repair_models"]:
                 provenance["repair_models"].append(correction_model)
             repair_state["current_draft_sha256"] = review.digest(draft_obj)
+            repair_state["corrected_snapshot_sha256"] = review.digest(checkpoint(raw, provenance))
             repair_state["last_dispute"] = pending_disputes
             save_repair_state(repair_state)
             save_validated(raw, provenance)

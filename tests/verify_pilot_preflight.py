@@ -54,6 +54,7 @@ class PreflightTests(unittest.TestCase):
         result = preflight.verify_integrity_guards(root)
         self.assertFalse(result["passed"])
         self.assertIn("PILOT_GUARDS_TESTS_MISSING", result["blockers"])
+        self.assertIn("PILOT_RECOVERY_TESTS_MISSING", result["blockers"])
 
 
 if __name__ == "__main__":
