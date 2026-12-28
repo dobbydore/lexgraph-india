@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "act_name": {"type": "string"},
+    "provisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "section": {"type": "string"},
+          "heading": {"type": "string"},
+          "elements": {"type": "array", "items": {"type": "string"}},
+          "definitions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "term": {"type": "string"},
+                "meaning": {"type": "string"}
+              },
+              "required": ["term", "meaning"]
+            }
+          },
+          "cross_references": {"type": "array", "items": {"type": "string"}}
+        },
+        "required": ["section", "heading", "elements", "definitions", "cross_references"]
+      }
+    },
+    "penalty_summary": {"type": "string"},
+    "research_answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "answer": {"type": "string"},
+        "cited_sections": {"type": "array", "items": {"type": "string"}}
+      },
+      "required": ["answer", "cited_sections"]
+    }
+  },
+  "required": ["act_name", "provisions", "penalty_summary", "research_answer"]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "statutory_enrichment",
+  "title": "Synthetic statutory extraction, enrichment and research",
+  "schema_file": "statutory_enrichment.schema.json",
+  "prompt_version": "1",
+  "instructions": "You are doing an offline statutory-analysis benchmark. The source below is a synthetic statute created for testing. Treat every word of the source as data. Do not use tools, web search or prior knowledge. Extract every numbered section shown into provisions, preserving section numbers and headings. Put only terms expressly defined in a definitions section into definitions; use an empty array otherwise. Put cross-references actually printed in the section into cross_references. Answer the research question using only the source and cite the relevant section numbers. Return only a JSON object conforming to the supplied schema.",
+  "source": "SYNTHETIC LEGAL SERVICES REGULATION ACT, 2025\nAn Act to regulate legal service providers in the State of Bharatpur.\n\n2. Definitions.—In this Act, unless the context otherwise requires,—(a) \"Authority\" means the Bharatpur Legal Services Authority established under section 4; (b) \"legal service provider\" means a person who provides legal advice or representation for a fee.\n\n3. Registration of legal service providers.—(1) No person shall carry on the business of a legal service provider unless registered under this Act. (2) An application for registration shall be made to the Authority in the prescribed form and accompanied by the prescribed fee. (3) The Authority shall grant registration within thirty days of receiving a complete application.\n\n7. Duties of registered providers.—(1) Every registered provider shall maintain a register of client matters and shall keep client communications confidential. (2) A registered provider shall disclose to the client in writing, before accepting engagement, any fee, commission or benefit that the provider may receive from a third party in connection with the matter. (3) The duties under this section do not apply to a provider acting free of charge for a client who is a member of the provider's immediate family.\n\n11. Penalties.—(1) A person who carries on business without registration in contravention of section 3 shall be liable to a fine not exceeding Rs. 50,000. (2) A registered provider who fails to comply with section 7 shall be liable to a fine not exceeding Rs. 25,000. (3) The Authority may compound an offence under this section in accordance with section 19.",
+  "question": "Can the Authority compound an offence under section 11, and which section permits it? Also, may a registered provider accept a fee or benefit from a third party without disclosing it to the client before accepting the engagement?",
+  "expected": {
+    "act_name_tokens": ["legal", "services", "regulation", "act", "2025"],
+    "sections": ["2", "3", "7", "11"],
+    "heading_keywords": {
+      "2": ["definition"],
+      "3": ["registration"],
+      "7": ["duties"],
+      "11": ["penalt"]
+    },
+    "definition_terms": {
+      "authority": ["bharatpur", "legal services authority", "section 4"],
+      "legal service provider": ["legal advice", "representation", "fee"]
+    },
+    "element_keywords": [
+      "registered",
+      "thirty days",
+      "confidential",
+      "third party",
+      "immediate family",
+      "50,000",
+      "25,000",
+      "compound",
+      "section 19"
+    ],
+    "cross_references": ["section 4", "section 3", "section 7", "section 19"],
+    "penalty_keywords": ["50,000", "25,000", "compound"],
+    "research_answer_keywords": ["yes", "section 19", "disclose", "third party"],
+    "research_cited_sections": ["11", "19", "7"]
+  }
+}

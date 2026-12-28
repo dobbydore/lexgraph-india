@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "case_metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "court": {"type": "string"},
+        "decision_date": {"type": "string"},
+        "appeal_number": {"type": "string"},
+        "bench": {"type": "array", "items": {"type": "string"}}
+      },
+      "required": ["court", "decision_date", "appeal_number", "bench"]
+    },
+    "claim_checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "enum": ["C1", "C2", "C3", "C4"]},
+          "verdict": {
+            "type": "string",
+            "enum": ["SUPPORTED", "CONTRADICTED", "INSUFFICIENT_EVIDENCE"]
+          },
+          "evidence_quote": {"type": "string"}
+        },
+        "required": ["id", "verdict", "evidence_quote"]
+      }
+    },
+    "holding_summary": {"type": "string"}
+  },
+  "required": ["case_metadata", "claim_checks", "holding_summary"]
+}
