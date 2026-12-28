@@ -126,6 +126,10 @@ jobs:
             tests.verify_gemini tests.verify_model_router tests.verify_gemma \
             tests.verify_phase5b7 tests.verify_phase5b8 tests.verify_phase5b8_2 \
             tests.verify_benchmark
+      - name: Run Phase 5B.8.4 pre-pilot integrity guards (offline)
+        run: |
+          python3 -m unittest -v tests.verify_pilot_guards \
+            tests.verify_pilot_preflight
       - name: Verify v1 corpus and release invariants
         run: python3 tests/verify_v1.py
       - name: Record scope of automation CI
