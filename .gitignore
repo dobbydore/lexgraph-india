@@ -14,6 +14,17 @@ __pycache__/
 *.pyc
 .pytest_cache/
 
+# private runtime state (never commit evidence, ledgers or generated dashboards)
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.db
+*.log
+gemini-usage.jsonl
+quota-shared.lock
+STOP
+.lexgraph-evidence/
+
 # dependencies
 node_modules/
 

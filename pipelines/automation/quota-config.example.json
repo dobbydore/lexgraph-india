@@ -1,0 +1,48 @@
+{
+  "provider": "google_gemini",
+  "currency": "INR",
+  "expenditure_ceiling": 0,
+  "paid_fallback_allowed": false,
+  "target_fraction": 0.8,
+  "reset": {
+    "day_offset_minutes": 0,
+    "hour": 0
+  },
+  "provider_reset": {
+    "timezone": "America/Los_Angeles",
+    "hour": 0,
+    "note": "Google AI Studio daily limits reset at midnight Pacific time; UTC accounting is separate."
+  },
+  "shared": {
+    "requests_per_day": 8,
+    "requests_per_minute": 8,
+    "input_tokens_per_minute": 500000,
+    "confirmed": false
+  },
+  "shared_project": {
+    "requests_per_day": null,
+    "requests_per_minute": null,
+    "input_tokens_per_minute": null,
+    "confirmed": false,
+    "note": "Shared project limits are not assumed additive."
+  },
+  "credential_binding": {
+    "enforce": false,
+    "fingerprint_sha256": null,
+    "fallback_ceiling": 8,
+    "env_file": null,
+    "status": "UNBOUND"
+  },
+  "shared_ledger": {
+    "enabled": false,
+    "ledger_paths": [],
+    "lock_path": null,
+    "note": "When enabled, all listed ledgers share one atomic budget and are never additive."
+  },
+  "concurrency": {
+    "start": 2,
+    "max": 2,
+    "adaptive": false
+  },
+  "models": {}
+}
