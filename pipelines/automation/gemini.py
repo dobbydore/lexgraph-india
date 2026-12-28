@@ -118,11 +118,13 @@ metadata has exactly these keys:
 - bench: every judge on the judgment, spelled from the page; never include judges absent from it.
 - identity_evidence_ids: block(s) showing parties/case identity.
 - coram_evidence_ids: block(s) showing the bench/coram line.
-- citation_evidence_ids: block(s) showing printed reporter citations, or [] if none are printed.
-Title, slug, citations and neutral citation are populated by Python from authoritative registry
-metadata; do not invent or merge citations. If a printed citation contradicts the registry,
-flag it in the affected summary. Python sets status UNKNOWN; never state later treatment or
-current status. If identity, coram or boundaries are uncertain, state the uncertainty in the
+- citation_evidence_ids: block(s) showing printed reporter citations. Empty citations cannot
+  verify a citation; supply the printed reporter block or Python will reject the draft.
+Title, slug, citations and neutral citation are populated by Python from verified primary-source
+metadata or printed reporter evidence; registry_hint citations are unverified discovery clues
+only and can never establish citation accuracy. If a printed citation contradicts the registry,
+flag it in the affected summary. Do not assert an unverified registry page as a citation.
+Python sets status UNKNOWN; never state later treatment or current status. If identity, coram or boundaries are uncertain, state the uncertainty in the
 affected summary and prefer fewer, well-supported claims. A rejected draft is returned once
 for correction. If an audit-dispute correction supplies previous_draft and disputes, amend
 only the disputed claim(s) using evidence blocks from the judgment body; preserve every
@@ -139,9 +141,11 @@ An evidence ID existing does not prove the associated claim is legally correct: 
 and decide whether it actually supports the claim. Inspect contrary passages, dissenting
 opinions, material omissions, qualifications and the final disposition. Independently select
 the evidence IDs you rely on; do not merely copy the draft's IDs. Metadata title, court,
-decision date, citation and status are populated deterministically from the registry; check for
-a substantive conflict in the judgment (a conflicting citation or date), but do not mark the
-registry citation unsupported merely because the judgment uses a different parallel reporter.
+decision date, citation and status are populated deterministically from verified primary-source
+metadata, not from the registry alone. Check for a substantive conflict in the judgment
+(conflicting citation/date, wrong reporter page, or title mismatch); registry-only citations
+cannot establish accuracy and a legitimate printed parallel reporter is supported. Flag any
+source discrepancy; it cannot receive final approval.
 
 Return exactly {"checks":[...],"material_omission":bool,"high_risk":bool,"omission_evidence_ids":[ids]}.
 Emit exactly one check for every check_id and no others. Each check is

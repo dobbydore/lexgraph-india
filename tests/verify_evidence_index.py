@@ -35,6 +35,7 @@ def make_texts():
         "SYNTHETIC PETITIONER v. SYNTHETIC RESPONDENT\n"
         "[A.B. Example and C.D. Sample, JJ.]\n"
         "Judgment dated 5 January 2000.\n"
+        "Citation: AIR 2000 SC 1.\n"
     )
     paragraphs = []
     for mid, marker, sentence in PARAGRAPHS:
@@ -122,7 +123,7 @@ def writer_answer(index, *, court=None, claim_ids=None, multi_evidence=False):
             "bench": ["A.B. Example", "C.D. Sample"],
             "identity_evidence_ids": [preamble],
             "coram_evidence_ids": [coram],
-            "citation_evidence_ids": [],
+            "citation_evidence_ids": [preamble],
         },
         "boxes": boxes,
     }

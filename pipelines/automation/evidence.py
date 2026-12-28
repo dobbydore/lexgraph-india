@@ -6,6 +6,7 @@ from difflib import SequenceMatcher
 from pathlib import Path
 
 from pipelines.cases import review
+from . import metadata
 from pipelines.pilot.common import sha256_hex
 from pipelines.seed import statutory_v2 as statute
 
@@ -80,18 +81,29 @@ def sources(evidence, ledgers):
             note["field"] + " · " + note["observed"] + " · " + note["pinpoint"]
         )
     jobs, rows = {}, []
+    catalog = metadata.load_catalog()
     for cid, plan in registry.items():
         spec, entry = info[cid], acquired.get(cid)
+        record = catalog.get(cid)
+        if record:
+            row_title = record["canonical_display_title"]
+            row_citation = record["primary_citation"] or plan["citation"]
+        else:
+            row_title = plan["title"]
+            row_citation = plan["citation"]
         row = dict(
             id=cid,
             category="case",
-            title=plan["title"],
-            citation=plan["citation"],
+            title=row_title,
+            citation=row_citation,
             state="FLAGGED",
             notes=notes[cid],
             reasons=[],
             leads=[],
             source_status=spec["status"],
+            metadata_verification_state=record["verification_state"] if record else "UNKNOWN",
+            metadata_conflicts=list(record["registry_conflicts"]) if record else [],
+            metadata_review_required=bool(record and record["unresolved_conflicts"]),
         )
         rows.append(row)
         if cid == review.PILOT_CASE:
@@ -156,10 +168,24 @@ def sources(evidence, ledgers):
             state="SOURCE_VERIFIED",
             action="Queued for private drafting. Source hashes match. Identity still needs checking.",
         )
+        if record and record["unresolved_conflicts"]:
+            row.update(
+                state="FLAGGED",
+                reasons=[f"METADATA_CONFLICT_{x}" for x in record["unresolved_conflicts"]],
+                action="Resolve primary-source metadata conflicts before any inference.",
+            )
+            continue
         if index.get("decision_year") != plan.get("decision_year"):
             row["notes"].append(
-                f"Check decision year {index.get('decision_year')} against registry year {plan.get('decision_year')}."
+                f"Metadata reconciled: verified decision year {index.get('decision_year')} "
+                f"(registry year {plan.get('decision_year')} is an unverified discovery clue)."
             )
+        if record and record["registry_conflicts"]:
+            for conflict in record["registry_conflicts"]:
+                row["notes"].append(
+                    f"Verified primary-source correction {conflict.get('field')}: "
+                    f"registry {conflict.get('registry')} -> {conflict.get('verified')}."
+                )
         for note in inventory["source_metadata_notes"]:
             if (
                 note["case_id"] == cid
@@ -178,7 +204,17 @@ def sources(evidence, ledgers):
         for target in plan["linked_provisions"]:
             token = target.split(":S")[-1]
             row["leads"].append(dict(target=target, pages=sorted(scan[token])))
-        jobs[cid] = (plan, spec, cached)
+        verified_plan = dict(plan)
+        if record:
+            verified_plan["title"] = record["canonical_display_title"]
+            if record["primary_citation"]:
+                verified_plan["citation"] = record["primary_citation"]
+            verified_plan["decision_year"] = record["decision_year"]
+            verified_plan["historical_title_aliases"] = list(record["historical_title_aliases"])
+            verified_plan["registry_title"] = plan["title"]
+            verified_plan["registry_citation"] = plan["citation"]
+            verified_plan["metadata_verification_state"] = record["verification_state"]
+        jobs[cid] = (verified_plan, spec, cached)
     documents = defaultdict(list)
     for cid, (_, _, data) in jobs.items():
         for field in ("source_sha256", "text_sha256"):

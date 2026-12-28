@@ -16,7 +16,7 @@ import unicodedata
 
 from pipelines.cases import review
 
-from . import agents, evidence_index as ei, model_router, privacy
+from . import agents, evidence_index as ei, metadata, model_router, privacy
 
 RESERVED_CHECKS = ("identity", "decision_date", "coram", "citations", "disposition")
 METADATA_FIELDS = {
@@ -112,21 +112,51 @@ def validate_writer(case, spec, cache, index, answer):
         raise ValueError("INCOMPLETE_OR_DUPLICATED_CORAM")
     bench = [name.strip() for name in bench]
 
-    registry_citation = case.get("citation")
-    if not isinstance(registry_citation, str) or not registry_citation.strip():
-        raise ValueError("MISSING_METADATA")
-    year_match = re.search(r"\b(1[89]\d{2}|20\d{2})\b", registry_citation)
-    citation_year = int(year_match.group(1)) if year_match else decision_year
-    if str(citation_year) not in registry_citation or citation_year < decision_year:
-        raise ValueError("CITATION_CONFLICT")
-    primary = registry_citation.strip()
-    reporters = [{"value": primary, "year": citation_year}]
-    neutral = None
+    record = metadata.record_for(case["id"])
+    if record:
+        metadata.assert_pre_generation_ready(record, spec, case)
+        if not record.get("primary_citation"):
+            raise ValueError("METADATA_CONFLICT_REVIEW_REQUIRED:PRIMARY_CITATION")
+        primary = record["primary_citation"].strip()
+        reporter_year = record.get("reporter_year") or decision_year
+        if reporter_year < decision_year:
+            raise ValueError("CITATION_CONFLICT")
+        reporters = [{"value": primary, "year": int(reporter_year)}]
+        neutral = record.get("neutral_citation")
+        approved_citations = [
+            value for value in [record.get("primary_citation"), record.get("neutral_citation"),
+                                *(record.get("parallel_citations") or [])]
+            if isinstance(value, str) and value.strip()
+        ]
+    else:
+        registry_citation = case.get("citation")
+        if not isinstance(registry_citation, str) or not registry_citation.strip():
+            raise ValueError("MISSING_METADATA")
+        year_match = re.search(r"\b(1[89]\d{2}|20\d{2})\b", registry_citation)
+        citation_year = int(year_match.group(1)) if year_match else decision_year
+        if str(citation_year) not in registry_citation or citation_year < decision_year:
+            raise ValueError("CITATION_CONFLICT")
+        primary = registry_citation.strip()
+        reporters = [{"value": primary, "year": citation_year}]
+        neutral = None
+        approved_citations = []
     citation_ids = meta["citation_evidence_ids"]
-    if citation_ids:
-        _resolve(index, citation_ids, cache, "citations")
-    elif not isinstance(citation_ids, list):
+    if not isinstance(citation_ids, list):
         raise ValueError("INVALID_EVIDENCE_IDS")
+    citation_blocks = _resolve(index, citation_ids, cache, "citations") if citation_ids else []
+    citation_text = "\n".join(block.get("text", "") for block in citation_blocks)
+    asserted_citations = [r["value"] for r in reporters]
+    if neutral is not None:
+        asserted_citations.append(neutral)
+    metadata.validate_citations(
+        record if record else {
+            "primary_citation": primary, "parallel_citations": [],
+            "neutral_citation": None, "verification_state": "UNVERIFIED",
+        },
+        asserted_citations,
+        evidence_text=citation_text,
+        citation_evidence_ids=citation_ids,
+    )
 
     identity_quote, identity_block, _ = ei.select_block_quote(
         index, meta["identity_evidence_ids"], minimum=40
@@ -194,9 +224,14 @@ def validate_writer(case, spec, cache, index, answer):
             check_ids.append(claim_id)
         legacy_boxes[box_name] = legacy_claims
 
+    draft_case = dict(case)
+    if record:
+        draft_case["title"] = record["canonical_display_title"]
+        draft_case["citation"] = primary
+        draft_case["decision_year"] = decision_year
     legacy_answer = {
         "metadata": {
-            "title": case["title"],
+            "title": draft_case["title"],
             "court": court,
             "decision_date": decision_date,
             "decision_year": decision_year,
@@ -214,7 +249,10 @@ def validate_writer(case, spec, cache, index, answer):
         },
         "boxes": legacy_boxes,
     }
-    draft_obj, ids = agents.draft(case, legacy_answer, cache, allow_registry_citations=True)
+    draft_obj, ids = agents.draft(
+        draft_case, legacy_answer, cache,
+        approved_citations=approved_citations,
+    )
     if ids != ["identity", "decision_date", "coram", "citations", "disposition"] + [
         f"{box}.{i}" for box in review.CASE_BOXES for i in range(len(legacy_boxes[box]))
     ]:
@@ -235,6 +273,18 @@ def validate_writer(case, spec, cache, index, answer):
         "coram_evidence_ids": coram_ids,
         "identity_evidence_ids": list(meta["identity_evidence_ids"]),
         "citation_evidence_ids": list(meta["citation_evidence_ids"]),
+        "metadata_record": {
+            "canonical_case_id": record["canonical_case_id"],
+            "canonical_display_title": record["canonical_display_title"],
+            "historical_title_aliases": list(record["historical_title_aliases"]),
+            "decision_date": record["decision_date"],
+            "decision_year": record["decision_year"],
+            "reporter_year": record["reporter_year"],
+            "primary_citation": record["primary_citation"],
+            "parallel_citations": list(record["parallel_citations"]),
+            "neutral_citation": record["neutral_citation"],
+            "verification_state": record["verification_state"],
+        } if record else None,
         "claims": claims_binding,
         "check_ids": check_ids,
     }
@@ -666,6 +716,9 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
     case, spec, cache = job
     index = ei.build_index(case["id"], cache["source_sha256"], cache["text_sha256"], cache["pages"])
     ei.validate_index(index, case["id"], cache["source_sha256"], cache["text_sha256"])
+    metadata_record = metadata.record_for(case["id"])
+    if metadata_record:
+        metadata.assert_pre_generation_ready(metadata_record, spec, case)
     registry_hint = {
         "id": case["id"], "title": case["title"], "court": case["court"],
         "slug": case["slug"], "citation": case.get("citation"),
