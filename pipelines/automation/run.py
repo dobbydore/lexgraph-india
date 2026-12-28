@@ -334,6 +334,9 @@ def main():
     p.add_argument("--labels", type=Path)
     args = p.parse_args()
     try:
+        if args.mode == "gemini":
+            from .preflight import assert_safe_to_run
+            assert_safe_to_run()
         run(args)
     except (OSError, ValueError, KeyError) as exc:
         print("Run blocked:", str(exc)[:200], file=sys.stderr)

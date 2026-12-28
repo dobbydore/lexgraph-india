@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import sqlite3
 import stat
 import tempfile
 import unittest
@@ -247,7 +248,7 @@ class GeminiAdapterTests(unittest.TestCase):
         line = client.usage_path.read_text(encoding="utf-8") if client.usage_path.exists() else ""
         self.assertEqual(line, "")
 
-    def test_transient_rate_limit_backs_off_within_one_budget_reservation(self):
+    def test_transient_rate_limit_backs_off_with_new_reservation_per_attempt(self):
         client, conn = self.client(
             [
                 FakeReply(payload={"totalTokens": 12}),
@@ -268,7 +269,13 @@ class GeminiAdapterTests(unittest.TestCase):
         import sqlite3
 
         with sqlite3.connect(self.out / "usage.sqlite") as db:
-            self.assertEqual(db.execute("SELECT count(*) FROM calls").fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT count(*) FROM calls").fetchone()[0], 2)
+            self.assertEqual(db.execute("SELECT count(*) FROM quota_events").fetchone()[0], 2)
+            attempts = db.execute(
+                "SELECT logical_key, attempt FROM quota_events ORDER BY rowid"
+            ).fetchall()
+        self.assertTrue(all(row[0] for row in attempts))
+        self.assertEqual([row[1] for row in attempts], [1, 2])
 
     def test_transient_server_error_then_success(self):
         client, conn = self.client(
@@ -279,10 +286,18 @@ class GeminiAdapterTests(unittest.TestCase):
                 FakeReply(payload=gemini_answer("gemini-3.5-flash-lite", writer())),
             ]
         )
-        result = client.generate("gemini-3.5-flash-lite", "writer", "r", request_for())
+        tasks = agents.Tasks(
+            self.out, ["gemini-3.5-flash-lite", "gemini-3.8-flash"], limit=8, client=client
+        )
+        result = tasks.ask("writer", {"source": {"case_id": CASE["id"]}})
         self.assertEqual(result, writer())
         self.assertEqual(self.sleeps, [1.0, 2.0])
         self.assertEqual(len(conn.requests), 4)
+        with sqlite3.connect(self.out / "usage.sqlite") as db:
+            events = db.execute(
+                "SELECT attempt FROM quota_events ORDER BY rowid"
+            ).fetchall()
+        self.assertEqual([row[0] for row in events], [1, 2, 3])
 
     def test_persistent_rate_limit_becomes_quota_stop(self):
         replies = [FakeReply(payload={"totalTokens": 1})] + [
@@ -291,10 +306,11 @@ class GeminiAdapterTests(unittest.TestCase):
                 payload={"error": {"status": "RESOURCE_EXHAUSTED", "message": "Quota exceeded per minute"}},
             )
         ] * 3
-        client, _ = self.client(replies)
+        client, conn = self.client(replies)
         with self.assertRaisesRegex(agents.QuotaExhausted, "GEMINI_RATE_LIMITED"):
             client.generate("gemini-3.5-flash-lite", "writer", "r", request_for())
-        self.assertEqual(self.sleeps, [1.0, 2.0])
+        self.assertEqual(self.sleeps, [])
+        self.assertEqual(len(conn.requests), 2)
 
 
 class TaskControlsTests(unittest.TestCase):
@@ -518,8 +534,8 @@ class ControlCoverageTests(unittest.TestCase):
         client = Gemini(self.out, key="test-key", connect=lambda: conn, sleep=sleeps.append, delays=(1.0, 2.0), jitter=lambda: 0.0)
         with self.assertRaisesRegex(ValueError, "GEMINI_TRANSPORT_FAILED"):
             client.generate("gemini-3.5-flash-lite", "writer", "r", request_for())
-        self.assertEqual(sleeps, [1.0, 2.0])
-        self.assertEqual(len(conn.requests), 4)
+        self.assertEqual(sleeps, [])
+        self.assertEqual(len(conn.requests), 2)
 
     def test_network_interruption_then_success(self):
         sleeps = []
@@ -528,17 +544,15 @@ class ControlCoverageTests(unittest.TestCase):
             OSError("connection reset"),
             FakeReply(payload=gemini_answer("gemini-3.5-flash-lite", writer())),
         ])
-        # countTokens has its own _post loop. Queue a clean countTokens reply and
-        # an interrupted generate attempt followed by success.
-        conn = FakeConnection([
-            FakeReply(payload={"totalTokens": 3}),
-            OSError("connection reset"),
-            FakeReply(payload=gemini_answer("gemini-3.5-flash-lite", writer())),
-        ])
         client = Gemini(self.out, key="test-key", connect=lambda: conn, sleep=sleeps.append, delays=(1.0, 2.0), jitter=lambda: 0.0)
-        result = client.generate("gemini-3.5-flash-lite", "writer", "r", request_for())
+        tasks = agents.Tasks(
+            self.out, ["gemini-3.5-flash-lite", "gemini-3.8-flash"], limit=8, client=client
+        )
+        result = tasks.ask("writer", {"source": {"case_id": CASE["id"]}})
         self.assertEqual(result, writer())
         self.assertEqual(sleeps, [1.0])
+        with sqlite3.connect(self.out / "usage.sqlite") as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM quota_events").fetchone()[0], 2)
 
     def test_prompt_injection_inside_source_stays_data(self):
         injected = (

@@ -515,7 +515,7 @@ class JitterTests(unittest.TestCase):
         result = client.generate("gemini-3.5-flash-lite", "writer", "req", {
             "version": 1, "role": "writer", "model": "gemini-3.5-flash-lite",
             "input": {"source": {}}, "instructions": gemini.WRITER_INSTRUCTIONS,
-        })
+        }, reserve_attempt=lambda index: f"synthetic-attempt-{index + 1}")
         self.assertEqual(result, {"metadata": {}, "boxes": {}})
         self.assertEqual(sleeps, [1.2])
 
@@ -537,7 +537,7 @@ class JitterTests(unittest.TestCase):
         client.generate("gemini-3.5-flash-lite", "writer", "req", {
             "version": 1, "role": "writer", "model": "gemini-3.5-flash-lite",
             "input": {"source": {}}, "instructions": gemini.WRITER_INSTRUCTIONS,
-        })
+        }, reserve_attempt=lambda index: f"synthetic-attempt-{index + 1}")
         self.assertEqual(len(sleeps), 1)
         self.assertGreaterEqual(sleeps[0], 2.0)
         self.assertLessEqual(sleeps[0], 2.5)

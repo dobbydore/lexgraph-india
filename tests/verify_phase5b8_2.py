@@ -293,6 +293,17 @@ class DynamicIndependenceTests(unittest.TestCase):
                 "auditor", writer_model="gemini-3.1-flash-lite",
                 excluded_models=["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"],
                 preferred_model="gemini-helium",
+                case_id="CASE_1951_SC_MACPHERSON_APPANNA",
+            ),
+            "gemini-helium",
+        )
+        # Outside the specific existing-case exception, experimental
+        # preference is ignored in favour of the approved chain.
+        self.assertNotEqual(
+            self.router.next_model(
+                "auditor", writer_model="gemini-3.1-flash-lite",
+                excluded_models=["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"],
+                preferred_model="gemini-helium", case_id="CASE_OTHER",
             ),
             "gemini-helium",
         )
@@ -317,10 +328,20 @@ class AdverseAuditPreservationTests(unittest.TestCase):
         calls = []
 
         class Model:
+            def __init__(self):
+                self.writer_count = 0
+
             def generate(self, model, role, key, req):
                 calls.append((role, model))
                 if role == "writer":
-                    return writer_answer(index)
+                    self.writer_count += 1
+                    answer = writer_answer(index)
+                    if self.writer_count > 1:
+                        for claims in answer["boxes"].values():
+                            for claim in claims:
+                                if claim["claim_id"] == "CL4":
+                                    claim["summary"] = "Corrected synthetic claim 4 for keyLegalTakeaways."
+                    return answer
                 if len([c for c in calls if c[0] == "auditor"]) == 1:
                     check_ids = req["input"]["check_ids"]
                     return auditor_answer(index, check_ids,

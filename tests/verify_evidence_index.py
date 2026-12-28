@@ -344,11 +344,19 @@ class IndexedProcessTests(unittest.TestCase):
             self.calls = []
             self.fail_audit_once = fail_audit_once
             self.wrong_court = wrong_court
+            self.writer_count = 0
 
         def generate(self, model, role, key, req):
             self.calls.append(role)
             if role == "writer":
-                return writer_answer(self.index, court="Calcutta High Court" if self.wrong_court else None)
+                self.writer_count += 1
+                answer = writer_answer(self.index, court="Calcutta High Court" if self.wrong_court else None)
+                if self.writer_count > 1 and not self.wrong_court:
+                    for claims in answer["boxes"].values():
+                        for claim in claims:
+                            if claim["claim_id"] == "CL4":
+                                claim["summary"] = "Corrected synthetic claim 4 for keyLegalTakeaways."
+                return answer
             check_ids = req["input"]["check_ids"]
             if self.fail_audit_once:
                 self.fail_audit_once = False

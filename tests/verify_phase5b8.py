@@ -161,13 +161,23 @@ class RoutingAndCorrectionTests(unittest.TestCase):
         calls = []
 
         class Model:
+            def __init__(self):
+                self.writer_count = 0
+
             def generate(self, model, role, key, req):
                 calls.append((role, model))
                 if role == "writer":
+                    self.writer_count += 1
                     feedback = req["input"].get("feedback")
                     if isinstance(feedback, dict) and feedback.get("previous_draft"):
                         self.disputes = feedback["disputes"]
-                    return writer_answer(index)
+                    answer = writer_answer(index)
+                    if self.writer_count > 1:
+                        for claims in answer["boxes"].values():
+                            for claim in claims:
+                                if claim["claim_id"] == "CL4":
+                                    claim["summary"] = "Corrected synthetic claim 4 for keyLegalTakeaways."
+                    return answer
                 if len([c for c in calls if c[0] == "auditor"]) == 1:
                     check_ids = req["input"]["check_ids"]
                     return auditor_answer(index, check_ids,

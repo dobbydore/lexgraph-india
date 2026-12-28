@@ -692,6 +692,14 @@ def main(argv=None):
     parser.add_argument("--lane", choices=["deterministic", "inference"], default=None)
     args = parser.parse_args(argv)
 
+    if args.evidence_dir or args.lane == "inference":
+        from .preflight import assert_safe_to_run
+        try:
+            assert_safe_to_run()
+        except ValueError as exc:
+            print("Worker blocked:", str(exc)[:200], file=sys.stderr)
+            return 2
+
     stop_event = asyncio.Event()
     loop = asyncio.new_event_loop()
     try:

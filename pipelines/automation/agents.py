@@ -99,8 +99,10 @@ class Budget:
     def was_reserved(self, key, role=None):
         return self.quota.was_reserved(key, role)
 
-    def reserve(self, key, role, model=None, tokens=0):
-        return self.quota.reserve(key, role, model, tokens=tokens)
+    def reserve(self, key, role, model=None, tokens=0, logical_key=None, attempt=1):
+        return self.quota.reserve(
+            key, role, model, tokens=tokens, logical_key=logical_key, attempt=attempt
+        )
 
 
 def local_model(port, model, request):
@@ -220,7 +222,9 @@ class Tasks:
             if (self.folder / "STOP").exists():
                 raise Pending("STOPPED")
             tokens_estimate = max(1, len(json.dumps(data, ensure_ascii=False)) // 4)
-            state = self.budget.reserve(key, role, model, tokens=tokens_estimate)
+            state = self.budget.reserve(
+                key, role, model, tokens=tokens_estimate, logical_key=key, attempt=1
+            )
             if state in (
                 "DAILY_LIMIT",
                 "RATE_LIMIT_RPM",
@@ -239,8 +243,32 @@ class Tasks:
             if self.client is not None:
                 if state == "RESERVED":
                     raise Pending("CHECK_PREVIOUS_ATTEMPT")
+                def reserve_attempt(attempt_index):
+                    """Reserve a distinct physical attempt before each retry HTTP call."""
+                    if attempt_index == 0:
+                        return key  # first physical attempt already reserved above
+                    attempt_number = attempt_index + 1
+                    attempt_key = review.digest({
+                        "logical_request_id": key,
+                        "physical_attempt": attempt_number,
+                    })
+                    attempt_state = self.budget.reserve(
+                        attempt_key, role, model, tokens=tokens_estimate,
+                        logical_key=key, attempt=attempt_number,
+                    )
+                    if attempt_state == "NEW":
+                        return attempt_key
+                    if attempt_state == "RESERVED":
+                        raise Pending("CHECK_PREVIOUS_ATTEMPT")
+                    raise Pending(attempt_state)
+
                 try:
-                    result = self.client.generate(model, role, key, req)
+                    if getattr(self.client, "per_attempt_reservation", False):
+                        result = self.client.generate(
+                            model, role, key, req, reserve_attempt=reserve_attempt
+                        )
+                    else:
+                        result = self.client.generate(model, role, key, req)
                 except QuotaExhausted as err:
                     self.quota_exhausted = True
                     raise Pending("QUOTA_EXHAUSTED") from err

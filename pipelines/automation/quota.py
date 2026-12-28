@@ -256,7 +256,8 @@ class QuotaManager:
         db.execute(
             "CREATE TABLE IF NOT EXISTS quota_events ("
             "key TEXT PRIMARY KEY, ts REAL, day TEXT, provider_day TEXT, role TEXT, "
-            "model TEXT, tokens INTEGER, cost_inr REAL NOT NULL DEFAULT 0)"
+            "model TEXT, tokens INTEGER, cost_inr REAL NOT NULL DEFAULT 0, "
+            "logical_key TEXT, attempt INTEGER)"
         )
         columns = {row[1] for row in db.execute("PRAGMA table_info(quota_events)")}
         if "cost_inr" not in columns:
@@ -267,6 +268,10 @@ class QuotaManager:
             db.execute(
                 "ALTER TABLE quota_events ADD COLUMN provider_day TEXT"
             )
+        if "logical_key" not in columns:
+            db.execute("ALTER TABLE quota_events ADD COLUMN logical_key TEXT")
+        if "attempt" not in columns:
+            db.execute("ALTER TABLE quota_events ADD COLUMN attempt INTEGER")
         db.execute(
             "CREATE TABLE IF NOT EXISTS quota_meta (key TEXT PRIMARY KEY, value TEXT)"
         )
@@ -336,8 +341,8 @@ class QuotaManager:
             try:
                 self._ensure(db)
                 event_rows = db.execute(
-                    "SELECT key, ts, day, provider_day, role, model, tokens, cost_inr "
-                    "FROM quota_events"
+                    "SELECT key, ts, day, provider_day, role, model, tokens, cost_inr, "
+                    "logical_key, attempt FROM quota_events"
                 ).fetchall()
                 call_rows = db.execute("SELECT key, day, role FROM calls").fetchall()
                 missing = 0
@@ -345,7 +350,7 @@ class QuotaManager:
                     calls.setdefault(key, {"day": day, "role": role})
                     if not any(row[0] == key for row in event_rows):
                         missing += 1
-                for key, ts, day, provider_day, role, model, tokens, cost in event_rows:
+                for key, ts, day, provider_day, role, model, tokens, cost, logical_key, attempt in event_rows:
                     existing = events.get(key)
                     if existing is None:
                         events[key] = {
@@ -353,6 +358,8 @@ class QuotaManager:
                             "provider_day": provider_day, "role": role,
                             "model": model, "tokens": int(tokens or 0),
                             "cost_inr": float(cost or 0.0),
+                            "logical_key": logical_key or key,
+                            "attempt": int(attempt or 1),
                         }
                     else:
                         existing["tokens"] = max(existing["tokens"], int(tokens or 0))
@@ -381,13 +388,18 @@ class QuotaManager:
         try:
             self._ensure(db)
             data = self._aggregate(db, self.now())
-            event = data["events"].get(key)
+            event = next(
+                (item for item in data["events"].values()
+                 if item.get("key") == key or item.get("logical_key") == key),
+                None,
+            )
             call = data["calls"].get(key)
             if event is None and call is None:
                 return False
             if role is None:
                 return True
-            return (event and event.get("role") == role) or (call and call.get("role") == role)
+            return ((event and event.get("role") == role)
+                    or (call and call.get("role") == role))
         finally:
             db.close()
 
@@ -397,7 +409,8 @@ class QuotaManager:
         ).fetchone()
         return float(row[0]) if row else 0.0
 
-    def reserve(self, key, role, model=None, tokens=0, est_cost_inr=0.0, now=None):
+    def reserve(self, key, role, model=None, tokens=0, est_cost_inr=0.0, now=None,
+                logical_key=None, attempt=1):
         model = model or role
         moment = now or self.now()
         day = self.day_key(moment)
@@ -492,9 +505,10 @@ class QuotaManager:
                     return "EXPENDITURE_LIMIT"
                 db.execute("INSERT INTO calls VALUES (?,?,?)", (key, day, role))
                 db.execute(
-                    "INSERT INTO quota_events(key, ts, day, provider_day, role, model, tokens, cost_inr) "
-                    "VALUES (?,?,?,?,?,?,?,?)",
-                    (key, ts, day, provider_day, role, model, tokens, float(est_cost_inr or 0.0)),
+                    "INSERT INTO quota_events(key, ts, day, provider_day, role, model, tokens, "
+                    "cost_inr, logical_key, attempt) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    (key, ts, day, provider_day, role, model, tokens,
+                     float(est_cost_inr or 0.0), logical_key or key, int(attempt or 1)),
                 )
                 db.commit()
                 return "NEW"

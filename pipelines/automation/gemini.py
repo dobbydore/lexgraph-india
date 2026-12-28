@@ -165,6 +165,7 @@ class Gemini:
 
     writer_instructions = WRITER_INSTRUCTIONS
     auditor_instructions = AUDITOR_INSTRUCTIONS
+    per_attempt_reservation = True
 
     def __init__(self, folder, key=None, *, timeout=180, sleep=time.sleep,
                  connect=None, delays=RETRY_DELAYS, jitter=None):
@@ -202,10 +203,15 @@ class Gemini:
             return daily and not short
         return False
 
-    def _post(self, path: str, payload: dict) -> dict:
+    def _post(self, path: str, payload: dict, before_attempt=None) -> dict:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         last_status, last_text = None, ""
-        for attempt in range(len(self._delays) + 1):
+        # Retries are only permitted when the caller can reserve each physical
+        # HTTP attempt (generateContent). Without that hook, fail after one try.
+        max_attempts = len(self._delays) + 1 if before_attempt is not None else 1
+        for attempt in range(max_attempts):
+            if before_attempt is not None:
+                before_attempt(attempt)
             conn = None
             try:
                 conn = self._connect()
@@ -229,7 +235,7 @@ class Gemini:
             except (OSError, http.client.HTTPException) as err:
                 if conn is not None:
                     conn.close()
-                if attempt < len(self._delays):
+                if before_attempt is not None and attempt < len(self._delays):
                     base = self._delays[attempt]
                     self._sleep(base * (1.0 + self._jitter()))
                     continue
@@ -251,7 +257,7 @@ class Gemini:
             if self._quota_exhausted(status, text):
                 raise agents.QuotaExhausted("GEMINI_QUOTA_EXHAUSTED")
             transient = status in (429, 500, 502, 503, 504)
-            if transient and attempt < len(self._delays):
+            if transient and before_attempt is not None and attempt < len(self._delays):
                 delay = self._delays[attempt]
                 try:
                     hint = float(headers.get("retry-after", ""))
@@ -390,7 +396,8 @@ class Gemini:
         })
         return result
 
-    def generate(self, model: str, role: str, request_id: str, request: dict) -> dict:
+    def generate(self, model: str, role: str, request_id: str, request: dict,
+                 reserve_attempt=None) -> dict:
         if role not in SCHEMAS:
             raise ValueError("INVALID_ROLE")
         self._model_id(model)
@@ -413,6 +420,15 @@ class Gemini:
             },
         }
         started = time.monotonic()
-        answer = self._post(f"models/{model}:generateContent", payload)
+        attempt_ref = {"id": request_id}
+        callback = None
+        if reserve_attempt is not None:
+            def callback(index):
+                physical = reserve_attempt(index)
+                if physical:
+                    attempt_ref["id"] = physical
+                return physical
+        answer = self._post(f"models/{model}:generateContent", payload,
+                            before_attempt=callback)
         duration_ms = int((time.monotonic() - started) * 1000)
-        return self._parse(answer, model, role, request_id, counted, duration_ms)
+        return self._parse(answer, model, role, attempt_ref["id"], counted, duration_ms)

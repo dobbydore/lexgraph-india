@@ -35,6 +35,12 @@ EXPERIMENTAL_INVENTORY = (
     "gemma-4-31b-it",
 )
 # Allowed independent auditor families for each writer/repair model family.
+# The only experimental-model exception is MacPherson's preserved independent
+# Helium re-audit.  It is scoped to that existing case and never authorises
+# experimental auditors for any other case or any writer/repair path.
+CASE_AUDITOR_EXCEPTIONS = {
+    "CASE_1951_SC_MACPHERSON_APPANNA": ("gemini-helium",),
+}
 AUDITOR_INDEPENDENCE = {
     "gemini-3.1-flash-lite": ("gemini-3.5-flash-lite", "gemini-3.6-flash"),
     "gemini-3.5-flash-lite": ("gemini-3.1-flash-lite", "gemini-3.6-flash"),
@@ -289,7 +295,7 @@ class ModelRouter:
 
     def next_model(self, role: str, tried: set[str] | None = None,
                    writer_model: str | None = None, excluded_models=None,
-                   preferred_model: str | None = None):
+                   preferred_model: str | None = None, case_id: str | None = None):
         """Select the next model; auditors are dynamically independent.
 
         ``writer_model`` plus ``excluded_models`` cover every model that
@@ -308,16 +314,26 @@ class ModelRouter:
             excluded_families = {canonical_model_id(item) for item in excluded if item}
             if preferred_model:
                 family = canonical_model_id(preferred_model)
-                if (
-                    preferred_model not in tried
-                    and family not in tried_families
-                    and family not in excluded_families
-                    and self.is_verified(preferred_model)
-                    and self._health_available(preferred_model, self.now())
-                    and (preferred_model not in APPROVED_AUDITORS
-                         or self._independent_auditor(preferred_model, excluded_families))
-                ):
-                    return preferred_model
+                allowed_preferred = (
+                    preferred_model in APPROVED_AUDITORS
+                    or preferred_model in CASE_AUDITOR_EXCEPTIONS.get(str(case_id or ""), ())
+                )
+                if allowed_preferred:
+                    if preferred_model in APPROVED_AUDITORS:
+                        independent = self._independent_auditor(preferred_model, excluded_families)
+                    else:
+                        # Narrow existing-case exception: still enforce identity
+                        # and alias independence against every writer/repair model.
+                        independent = family not in excluded_families
+                    if (
+                        preferred_model not in tried
+                        and family not in tried_families
+                        and family not in excluded_families
+                        and self.is_verified(preferred_model)
+                        and self._health_available(preferred_model, self.now())
+                        and independent
+                    ):
+                        return preferred_model
             candidates = []
             for model in self.eligible("auditor", excluded_models=excluded):
                 if model in tried or canonical_model_id(model) in tried_families:

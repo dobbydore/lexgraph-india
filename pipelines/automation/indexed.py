@@ -390,6 +390,74 @@ def _audit_draft(draft_obj, check_ids, binding):
     }
 
 
+def _claims_by_id(binding):
+    return {entry["claim_id"]: entry for entry in binding["claims"]}
+
+
+def validate_targeted_correction(old_draft, new_draft, old_binding, new_binding, disputes):
+    """Deterministically enforce one dispute-scoped corrective edit.
+
+    Unaffected claims, claim IDs, box placement, evidence IDs and metadata
+    must remain byte-for-byte equivalent after normalization. Every disputed
+    claim must receive a substantive summary or evidence change. Material
+    omission repairs may only add claims without altering existing ones.
+    """
+    old_claims = _claims_by_id(old_binding)
+    new_claims = _claims_by_id(new_binding)
+    disputes = list(disputes or [])
+    disputed = {d.get("claim") for d in disputes if isinstance(d, dict) and d.get("claim")}
+    disputed_claims = {claim for claim in disputed if claim in old_claims}
+    material_omission = any(
+        not isinstance(d, dict) or not d.get("claim")
+        or d.get("finding") == "MATERIAL_OMISSION"
+        for d in disputes
+    )
+    metadata_targeted = any(claim in RESERVED_CHECKS for claim in disputed)
+    old_meta = old_draft.get("metadata")
+    new_meta = new_draft.get("metadata")
+    if old_meta != new_meta and not metadata_targeted:
+        raise ValueError("UNAUTHORIZED_METADATA_CHANGE")
+    old_ids = list(old_claims)
+    new_ids = list(new_claims)
+    if not material_omission:
+        if old_ids != new_ids:
+            raise ValueError("UNAUTHORIZED_CLAIM_ID_CHANGE")
+    elif not set(old_claims).issubset(set(new_claims)):
+        raise ValueError("UNAUTHORIZED_CLAIM_ID_CHANGE")
+    substantive = False
+    for claim_id, old in old_claims.items():
+        new = new_claims.get(claim_id)
+        if new is None:
+            raise ValueError("UNAUTHORIZED_CLAIM_ID_CHANGE")
+        if old.get("box") != new.get("box"):
+            raise ValueError("UNAUTHORIZED_BOX_ASSIGNMENT")
+        summary_changed = _norm(old["summary"]).casefold() != _norm(new["summary"]).casefold()
+        evidence_changed = set(old["evidence_ids"]) != set(new["evidence_ids"])
+        if claim_id in disputed_claims:
+            if not (summary_changed or evidence_changed):
+                raise ValueError("UNCHANGED_DISPUTED_CLAIM")
+            substantive = True
+        elif (
+            _norm(old["summary"]) != _norm(new["summary"])
+            or list(old["evidence_ids"]) != list(new["evidence_ids"])
+        ):
+            raise ValueError("UNAUTHORIZED_UNAFFECTED_CLAIM_CHANGE")
+    if metadata_targeted:
+        if old_meta == new_meta:
+            raise ValueError("UNCHANGED_DISPUTED_DRAFT")
+        substantive = True
+    if material_omission:
+        additions = [claim_id for claim_id in new_claims if claim_id not in old_claims]
+        if not additions:
+            raise ValueError("TARGETED_CORRECTION_SCOPE_MISMATCH")
+        substantive = True
+    if not disputed_claims and not metadata_targeted and not material_omission:
+        raise ValueError("TARGETED_CORRECTION_SCOPE_MISMATCH")
+    if not substantive:
+        raise ValueError("UNCHANGED_DISPUTED_DRAFT")
+    return True
+
+
 def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, progress=None):
     router = router or model_router.ModelRouter(folder)
 
@@ -454,6 +522,7 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
                 "auditor", tried=tried, writer_model=None,
                 excluded_models=excluded_models,
                 preferred_model=(preferred_model if preferred_model not in tried else None),
+                case_id=case_id,
             )
             if model is None:
                 raise agents.Pending("NO_ELIGIBLE_AUDITOR")
@@ -485,6 +554,32 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
 
     def pending_path():
         return folder / "pending-audit-disputes" / f"{case_id}.json"
+
+    def repair_state_path():
+        return folder / "repair-state" / f"{case_id}.json"
+
+    def load_repair_state():
+        path = repair_state_path()
+        if not path.is_file():
+            return {"case_id": case_id, "correction_attempts": 0, "terminal": False}
+        try:
+            saved = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError, TypeError):
+            return {"case_id": case_id, "correction_attempts": 0, "terminal": True,
+                    "terminal_reason": "CORRUPT_REPAIR_STATE"}
+        if not isinstance(saved, dict) or saved.get("case_id") != case_id:
+            return {"case_id": case_id, "correction_attempts": 0, "terminal": True,
+                    "terminal_reason": "INVALID_REPAIR_STATE"}
+        saved.setdefault("correction_attempts", 0)
+        saved.setdefault("terminal", False)
+        return saved
+
+    def save_repair_state(state):
+        state = dict(state)
+        state["case_id"] = case_id
+        state["updated_utc"] = dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
+        agents.write_private(repair_state_path(),
+                             json.dumps(state, ensure_ascii=False, sort_keys=True) + "\n")
 
     def save_validated(raw_answer, provenance):
         agents.write_private(
@@ -578,10 +673,16 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
     }
     view = ei.model_view(index, screen, registry_hint, index_hint)
 
+    repair_state = load_repair_state()
+    if repair_state.get("terminal"):
+        raise ValueError(
+            "REPAIR_LIMIT_EXHAUSTED_HUMAN_REVIEW:"
+            + str(repair_state.get("terminal_reason") or "TERMINAL")
+        )
     resume = load_validated()
     pending_feedback = None
     previous_answer = None
-    preferred_auditor = None
+    preferred_auditor = repair_state.get("last_auditor")
     if resume is not None:
         draft_obj, check_ids, binding, resume_raw, provenance = resume
         previous_answer = resume_raw
@@ -597,6 +698,15 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
             # Deliberately retain the pending checkpoint until a corrected
             # draft is validated or the case is accepted; a quota pause must
             # not discard the preserved adverse finding.
+        current_sha = review.digest(draft_obj)
+        if (
+            int(repair_state.get("correction_attempts") or 0) >= agents.REPAIR_LIMIT
+            and current_sha == repair_state.get("disputed_draft_sha256")
+            and pending_disputes is not None
+        ):
+            repair_state.update(terminal=True, terminal_reason="REPAIR_LIMIT_EXHAUSTED")
+            save_repair_state(repair_state)
+            raise ValueError("REPAIR_LIMIT_EXHAUSTED_HUMAN_REVIEW")
     else:
         provenance = {"generator_models": [], "repair_models": []}
         feedback = []
@@ -631,12 +741,19 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
             previous_answer = raw
             break
 
-    correction_round = 1 if pending_feedback else 0
+    correction_round = int(repair_state.get("correction_attempts") or 0)
     pending_disputes = pending_feedback
     while True:
         if pending_disputes is not None:
+            if correction_round >= agents.REPAIR_LIMIT:
+                repair_state.update(terminal=True, terminal_reason="REPAIR_LIMIT_EXHAUSTED")
+                save_repair_state(repair_state)
+                raise ValueError("REPAIR_LIMIT_EXHAUSTED_HUMAN_REVIEW")
             if _remaining_budget(agents_tasks) < 2:
                 raise agents.Pending("BUDGET_RESERVED_FOR_AUDITOR")
+            old_draft_obj = draft_obj
+            old_binding = binding
+            old_draft_sha = review.digest(old_draft_obj)
             prior = (
                 screen.scrub(previous_answer)
                 if screen is not None and previous_answer is not None
@@ -662,11 +779,21 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
                 {"source": view, "attempt": correction_attempt, "feedback": feedback},
                 correction_attempt,
             )
+            # Persist the consumed correction allowance as soon as a real
+            # correction generation returns, before validation/crash windows.
+            repair_state["correction_attempts"] = correction_round + 1
+            repair_state["last_correction_model"] = correction_model
+            repair_state["last_auditor"] = preferred_auditor
+            repair_state["disputed_draft_sha256"] = old_draft_sha
+            save_repair_state(repair_state)
             raw = screen.restore(received) if screen is not None else received
             try:
                 notify("VALIDATING", {"stage": "writer_correction_validation",
                                       "attempt": correction_attempt})
                 draft_obj, check_ids, binding = validate_writer(case, spec, cache, index, raw)
+                validate_targeted_correction(
+                    old_draft_obj, draft_obj, old_binding, binding, pending_disputes
+                )
             except (ValueError, KeyError, TypeError, AttributeError, IndexError) as error:
                 _audit_log(folder, {
                     "case_id": case_id, "attempt": correction_attempt, "role": "writer",
@@ -674,13 +801,23 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
                     "index_sha256": index["index_sha256"], "blocks": len(index["blocks"]),
                     "writer_model": correction_model,
                 })
+                repair_state.update(
+                    terminal=True,
+                    terminal_reason="INVALID_OR_UNAUTHORIZED_CORRECTION:"
+                                    + str(error)[:100],
+                )
+                save_repair_state(repair_state)
                 raise
             if correction_model not in provenance["repair_models"]:
                 provenance["repair_models"].append(correction_model)
+            repair_state["current_draft_sha256"] = review.digest(draft_obj)
+            repair_state["last_dispute"] = pending_disputes
+            save_repair_state(repair_state)
             save_validated(raw, provenance)
             pending_path().unlink(missing_ok=True)
             resume_raw = raw
             previous_answer = raw
+            correction_round += 1
             pending_disputes = None
         attempt_number = 1 + correction_round
         if _remaining_budget(agents_tasks) < 1:
@@ -722,6 +859,19 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
             return accepted(draft_obj, audit_answer, check_ids, binding, auditor_model,
                             attempt_number, stats, provenance)
         preferred_auditor = auditor_model
+        repair_state.update(
+            last_auditor=auditor_model,
+            disputed_draft_sha256=review.digest(draft_obj),
+            current_draft_sha256=review.digest(draft_obj),
+            last_dispute=failed,
+        )
+        if correction_round >= agents.REPAIR_LIMIT:
+            repair_state.update(
+                terminal=True,
+                terminal_reason="UNRESOLVED_DISPUTE_AFTER_AUTHORISED_CORRECTION",
+                correction_attempts=correction_round,
+            )
+        save_repair_state(repair_state)
         agents.write_private(
             pending_path(),
             json.dumps({"case_id": case_id, "draft_sha256": review.digest(draft_obj),
@@ -736,5 +886,4 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
         })
         if correction_round >= agents.REPAIR_LIMIT:
             raise ValueError("UNRESOLVED_DISPUTE")
-        correction_round += 1
         pending_disputes = failed

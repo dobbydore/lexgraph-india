@@ -382,11 +382,18 @@ class FailoverFlowTests(unittest.TestCase):
 
     def test_legal_disagreement_never_switches_model(self):
         model = self.Model(self.index, audit_verdict=None)
-        original = model.generate
+        writer_count = {"n": 0}
         def generate(model_id, role, key, req):
             model.calls.append((role, model_id))
             if role == "writer":
-                return writer_answer(self.index)
+                writer_count["n"] += 1
+                answer = writer_answer(self.index)
+                if writer_count["n"] > 1:
+                    for claims in answer["boxes"].values():
+                        for claim in claims:
+                            if claim["claim_id"] == "CL4":
+                                claim["summary"] = "Corrected synthetic claim 4 for keyLegalTakeaways."
+                return answer
             return auditor_answer(self.index, req["input"]["check_ids"],
                                   verdicts={req["input"]["check_ids"][-1]: "CONTRADICTED"})
         model.generate = generate
@@ -451,10 +458,18 @@ class FailoverFlowTests(unittest.TestCase):
             def __init__(self, index):
                 self.index = index
                 self.calls = []
+                self.writer_count = 0
             def generate(self, model, role, key, req):
                 self.calls.append((role, model))
                 if role == "writer":
-                    return writer_answer(self.index)
+                    self.writer_count += 1
+                    answer = writer_answer(self.index)
+                    if self.writer_count > 1:
+                        for claims in answer["boxes"].values():
+                            for claim in claims:
+                                if claim["claim_id"] == "CL4":
+                                    claim["summary"] = "Corrected synthetic claim 4 for keyLegalTakeaways."
+                    return answer
                 return auditor_answer(self.index, req["input"]["check_ids"],
                                       verdicts={req["input"]["check_ids"][-1]: "CONTRADICTED"})
         model = DisputeModel(self.index)
