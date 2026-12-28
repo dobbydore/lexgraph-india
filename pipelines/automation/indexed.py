@@ -1,0 +1,740 @@
+"""Evidence-ID contract for Gemini writer and auditor responses.
+
+The model selects evidence block IDs and never reproduces quotations or page
+numbers. Python resolves every ID against the local evidence index, derives
+exact unique quotations, normalizes authoritative metadata and applies the
+existing deterministic case validators.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import re
+import unicodedata
+
+from pipelines.cases import review
+
+from . import agents, evidence_index as ei, model_router, privacy
+
+RESERVED_CHECKS = ("identity", "decision_date", "coram", "citations", "disposition")
+METADATA_FIELDS = {
+    "observed_court",
+    "decision_date",
+    "bench",
+    "identity_evidence_ids",
+    "coram_evidence_ids",
+    "citation_evidence_ids",
+}
+BENCH_RE = re.compile(r"^.{1,120}$")
+CLAIM_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,24}$")
+
+
+def _norm(value: str) -> str:
+    return " ".join(unicodedata.normalize("NFKC", value).split())
+
+
+def normalize_court(expected: str, observed: str) -> str:
+    if not isinstance(observed, str) or not observed.strip():
+        raise ValueError("COURT_CONFLICT")
+    if _norm(expected).casefold() != _norm(observed).casefold():
+        raise ValueError("COURT_CONFLICT")
+    return _norm(expected)
+
+
+def citation_supported(value: str, blocks) -> bool:
+    if not isinstance(value, str) or not value.strip() or len(value) > 160:
+        return False
+    text = "\n".join(block["text"] for block in blocks)
+    parts = [
+        token for token in re.findall(
+            r"[a-z]+|[0-9]+",
+            unicodedata.normalize("NFKC", value).casefold(),
+        )
+    ]
+    if not parts or len(parts) > 25:
+        return False
+    pattern = re.compile(
+        r"(?<![a-z0-9])" + r"[^a-z0-9]*".join(re.escape(part) for part in parts) + r"(?![a-z0-9])"
+    )
+    return bool(pattern.search(unicodedata.normalize("NFKC", text).casefold()))
+
+
+def _resolve(index, ids, cache, field):
+    try:
+        return ei.resolution(
+            index,
+            ids,
+            case_id=index["case_id"],
+            source_sha256=cache["source_sha256"],
+            text_sha256=cache["text_sha256"],
+        )
+    except ei.EvidenceError as exc:
+        raise ValueError(f"{exc}:{field}") from exc
+
+
+def validate_writer(case, spec, cache, index, answer):
+    """Validate an evidence-ID writer response and build the canonical draft."""
+    if not isinstance(answer, dict) or set(answer) != {"metadata", "boxes"}:
+        raise ValueError("UNEXPECTED_DRAFT_FIELDS")
+    meta = answer["metadata"]
+    if not isinstance(meta, dict) or set(meta) != METADATA_FIELDS:
+        raise ValueError("UNEXPECTED_METADATA")
+    observed_court = meta["observed_court"]
+    court = normalize_court(case["court"], observed_court)
+
+    spec_date = spec.get("index_metadata", {}).get("decision_date")
+    if not isinstance(spec_date, str):
+        raise ValueError("MISSING_INDEX_DATE")
+    observed_date = meta["decision_date"]
+    if not isinstance(observed_date, str):
+        raise ValueError("DATE_CONFLICT")
+    try:
+        parsed_observed = dt.date.fromisoformat(observed_date)
+        parsed_spec = dt.date.fromisoformat(spec_date)
+    except ValueError as exc:
+        raise ValueError("DATE_CONFLICT") from exc
+    if parsed_observed != parsed_spec:
+        raise ValueError("DATE_CONFLICT")
+    if parsed_spec.year != case.get("decision_year", parsed_spec.year):
+        raise ValueError("DATE_CONFLICT")
+    decision_date = parsed_spec.isoformat()
+    decision_year = parsed_spec.year
+
+    bench = meta["bench"]
+    if (
+        not isinstance(bench, list)
+        or not bench
+        or any(not isinstance(name, str) or not BENCH_RE.fullmatch(name.strip()) for name in bench)
+        or len({_norm(name).casefold() for name in bench}) != len(bench)
+    ):
+        raise ValueError("INCOMPLETE_OR_DUPLICATED_CORAM")
+    bench = [name.strip() for name in bench]
+
+    registry_citation = case.get("citation")
+    if not isinstance(registry_citation, str) or not registry_citation.strip():
+        raise ValueError("MISSING_METADATA")
+    year_match = re.search(r"\b(1[89]\d{2}|20\d{2})\b", registry_citation)
+    citation_year = int(year_match.group(1)) if year_match else decision_year
+    if str(citation_year) not in registry_citation or citation_year < decision_year:
+        raise ValueError("CITATION_CONFLICT")
+    primary = registry_citation.strip()
+    reporters = [{"value": primary, "year": citation_year}]
+    neutral = None
+    citation_ids = meta["citation_evidence_ids"]
+    if citation_ids:
+        _resolve(index, citation_ids, cache, "citations")
+    elif not isinstance(citation_ids, list):
+        raise ValueError("INVALID_EVIDENCE_IDS")
+
+    identity_quote, identity_block, _ = ei.select_block_quote(
+        index, meta["identity_evidence_ids"], minimum=40
+    )
+
+    date_quote, date_ids, date_page = ei.select_date_evidence(index, decision_date)
+
+    coram_quote, coram_ids, coram_page = ei.select_coram(
+        index, meta["coram_evidence_ids"], bench
+    )
+    used: set[str] = set()
+
+    boxes = answer["boxes"]
+    if not isinstance(boxes, dict) or set(boxes) != set(review.CASE_BOXES):
+        raise ValueError("CASE_SECTION_CONTRACT")
+    legacy_boxes = {}
+    claims_binding = []
+    seen_claim_ids = set()
+    check_ids = list(RESERVED_CHECKS)
+    for box_name in review.CASE_BOXES:
+        claims = boxes[box_name]
+        if not isinstance(claims, list) or not claims:
+            raise ValueError("EMPTY_CASE_SECTION")
+        legacy_claims = []
+        for claim in claims:
+            if not isinstance(claim, dict) or set(claim) != {"claim_id", "summary", "evidence_ids"}:
+                raise ValueError("INVALID_CLAIM")
+            claim_id = claim["claim_id"]
+            if not isinstance(claim_id, str) or not CLAIM_ID_RE.fullmatch(claim_id):
+                raise ValueError("INVALID_CLAIM_ID")
+            if claim_id in seen_claim_ids or claim_id in RESERVED_CHECKS:
+                raise ValueError("DUPLICATE_CLAIM_ID")
+            seen_claim_ids.add(claim_id)
+            summary = claim["summary"]
+            if not isinstance(summary, str) or not summary.strip() or len(summary) > 900:
+                raise ValueError("INVALID_CLAIM")
+            quote, primary_block, resolved = ei.select_block_quote(
+                index, claim["evidence_ids"], minimum=40, avoid=used
+            )
+            key = ei._norm_space(quote).casefold()
+            if key in used:
+                raise ValueError("EVIDENCE_PASSAGE_NOT_DISTINCT")
+            used.add(key)
+            legacy_claims.append({"summary": summary, "pinpoint": {"page": primary_block["page"], "quote": quote}})
+            claims_binding.append(
+                {
+                    "claim_id": claim_id,
+                    "box": box_name,
+                    "summary": summary,
+                    "evidence_ids": list(claim["evidence_ids"]),
+                    "resolved_evidence_ids": [
+                        {
+                            "evidence_id": block["evidence_id"],
+                            "page": block["page"],
+                            "start": block["start"],
+                            "end": block["end"],
+                        }
+                        for block in resolved
+                    ],
+                    "quote_page": primary_block["page"],
+                    "quote_offsets": [primary_block["start"], primary_block["end"]],
+                    "quote": quote,
+                }
+            )
+            check_ids.append(claim_id)
+        legacy_boxes[box_name] = legacy_claims
+
+    legacy_answer = {
+        "metadata": {
+            "title": case["title"],
+            "court": court,
+            "decision_date": decision_date,
+            "decision_year": decision_year,
+            "slug": case["slug"],
+            "primary_citation": primary,
+            "reporter_citations": reporters,
+            "neutral_citation": neutral,
+            "bench": bench,
+            "status": {"value": "UNKNOWN", "as_of": None},
+            "pinpoints": {
+                "identity": {"page": identity_block["page"], "quote": identity_quote},
+                "decision_date": {"page": date_page, "quote": date_quote},
+                "coram": {"page": coram_page, "quote": coram_quote},
+            },
+        },
+        "boxes": legacy_boxes,
+    }
+    draft_obj, ids = agents.draft(case, legacy_answer, cache, allow_registry_citations=True)
+    if ids != ["identity", "decision_date", "coram", "citations", "disposition"] + [
+        f"{box}.{i}" for box in review.CASE_BOXES for i in range(len(legacy_boxes[box]))
+    ]:
+        raise ValueError("CHECK_ID_MISMATCH")
+    binding = {
+        "index_sha256": index["index_sha256"],
+        "blocks": len(index["blocks"]),
+        "document_chars": index["document_chars"],
+        "page_count": index["page_count"],
+        "observed": {
+            "court": observed_court,
+            "decision_date": observed_date,
+            "bench": bench,
+            "registry_citation": primary,
+        },
+        "normalized_court": court,
+        "decision_date_evidence_ids": date_ids,
+        "coram_evidence_ids": coram_ids,
+        "identity_evidence_ids": list(meta["identity_evidence_ids"]),
+        "citation_evidence_ids": list(meta["citation_evidence_ids"]),
+        "claims": claims_binding,
+        "check_ids": check_ids,
+    }
+    return draft_obj, check_ids, binding
+
+
+def _resolve_optional(index, ids, cache, field):
+    if ids is None:
+        raise ValueError("INVALID_EVIDENCE_IDS")
+    if not isinstance(ids, list):
+        raise ValueError("INVALID_EVIDENCE_IDS")
+    if not ids:
+        return []
+    return _resolve(index, ids, cache, field)
+
+
+def validate_audit(answer, check_ids, index, cache):
+    if not isinstance(answer, dict) or set(answer) != {
+        "checks", "material_omission", "high_risk", "omission_evidence_ids"
+    }:
+        raise ValueError("BAD_AUDIT_SCHEMA")
+    if answer["high_risk"] is not False:
+        raise ValueError("HIGH_RISK")
+    if type(answer["material_omission"]) is not bool:
+        raise ValueError("BAD_AUDIT_SCHEMA")
+    omission_ids = _resolve_optional(
+        index, answer["omission_evidence_ids"], cache, "omission_evidence_ids"
+    )
+    if answer["material_omission"] and not omission_ids:
+        raise ValueError("MATERIAL_OMISSION_EVIDENCE_MISSING")
+    if not answer["material_omission"] and answer["omission_evidence_ids"]:
+        raise ValueError("BAD_AUDIT_SCHEMA")
+    if not isinstance(answer["checks"], list):
+        raise ValueError("BAD_AUDIT_SCHEMA")
+    seen = set()
+    feedback = []
+    verdicts = {"SUPPORTED": 0, "CONTRADICTED": 0, "INSUFFICIENT": 0}
+    resolved_count = len(omission_ids)
+    requested_count = len(answer["omission_evidence_ids"])
+    for check in answer["checks"]:
+        if not isinstance(check, dict) or set(check) != {
+            "id", "verdict", "evidence_ids", "contrary_evidence_ids", "reason"
+        }:
+            raise ValueError("BAD_AUDIT_SCHEMA")
+        check_id = check["id"]
+        if check_id in seen:
+            raise ValueError("INCOMPLETE_AUDIT")
+        seen.add(check_id)
+        supporting = _resolve_optional(index, check["evidence_ids"], cache, f"{check_id}.evidence_ids")
+        contrary = _resolve_optional(
+            index, check["contrary_evidence_ids"], cache, f"{check_id}.contrary_evidence_ids"
+        )
+        requested_count += len(check["evidence_ids"]) + len(check["contrary_evidence_ids"])
+        resolved_count += len(supporting) + len(contrary)
+        if not supporting and not contrary:
+            raise ValueError("AUDIT_EVIDENCE_MISSING")
+        raw_verdict = check["verdict"]
+        verdict = "INSUFFICIENT" if raw_verdict == "INSUFFICIENT_EVIDENCE" else raw_verdict
+        if verdict not in verdicts:
+            raise ValueError("UNKNOWN_VERDICT")
+        verdicts[verdict] += 1
+        if verdict == "SUPPORTED" and not supporting:
+            raise ValueError("AUDIT_EVIDENCE_MISSING")
+        if verdict == "CONTRADICTED" and not contrary:
+            raise ValueError("AUDIT_EVIDENCE_MISSING")
+        reason = check["reason"]
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError("BAD_AUDIT_REASON")
+        if verdict != "SUPPORTED":
+            feedback.append(
+                {
+                    "claim": check_id,
+                    "finding": verdict,
+                    "reason": reason[:300],
+                    "evidence_ids": list(check["evidence_ids"]),
+                    "contrary_evidence_ids": list(check["contrary_evidence_ids"]),
+                }
+            )
+    if seen != set(check_ids):
+        raise ValueError("INCOMPLETE_AUDIT")
+    if answer["material_omission"]:
+        feedback.append({"finding": "MATERIAL_OMISSION", "evidence_ids": list(answer["omission_evidence_ids"])})
+    stats = {
+        "checks": len(seen),
+        "verdicts": verdicts,
+        "evidence_requested": requested_count,
+        "evidence_resolved": resolved_count,
+        "evidence_resolution_rate": (resolved_count / requested_count) if requested_count else 1.0,
+    }
+    return feedback, stats
+
+
+def _remaining_budget(agents_tasks) -> int:
+    """Remaining budget from the shared quota manager (never a local-only view)."""
+    quota = getattr(getattr(agents_tasks, "budget", None), "quota", None)
+    if quota is not None:
+        return int(quota.remaining()["requests_remaining_today"])
+    import sqlite3
+
+    path = agents_tasks.budget.path
+    if not path.is_file():
+        return agents_tasks.budget.limit
+    today = dt.datetime.now(dt.UTC).date().isoformat()
+    db = sqlite3.connect(path)
+    try:
+        used = db.execute("SELECT count(*) FROM calls WHERE day=?", (today,)).fetchone()[0]
+    finally:
+        db.close()
+    return max(0, agents_tasks.budget.limit - used)
+
+
+def _audit_log(folder, entry):
+    path = folder / "evidence-audit.jsonl"
+    data = (json.dumps(entry, ensure_ascii=False, sort_keys=True) + "\n").encode("utf-8")
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    try:
+        os.fchmod(fd, 0o600)
+        os.write(fd, data)
+    finally:
+        os.close(fd)
+
+
+def _audit_history(folder, case_id, entry):
+    """Append-only audit history: adverse findings remain after later reviews."""
+    path = folder / "audit-history" / f"{case_id}.jsonl"
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    entry = dict(entry, case_id=case_id,
+                 recorded_utc=dt.datetime.now(dt.UTC).isoformat(timespec="seconds"))
+    data = (json.dumps(entry, ensure_ascii=False, sort_keys=True) + "\n").encode("utf-8")
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    try:
+        os.fchmod(fd, 0o600)
+        os.write(fd, data)
+    finally:
+        os.close(fd)
+
+
+def _audit_draft(draft_obj, check_ids, binding):
+    return {
+        "metadata": draft_obj["metadata"],
+        "claims": [
+            {
+                "claim_id": entry["claim_id"],
+                "box": entry["box"],
+                "summary": entry["summary"],
+                "evidence_ids": entry["evidence_ids"],
+                "page": entry["quote_page"],
+                "quote": entry["quote"],
+            }
+            for entry in binding["claims"]
+        ],
+        "check_ids": check_ids,
+    }
+
+
+def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, progress=None):
+    router = router or model_router.ModelRouter(folder)
+
+    def notify(state, checkpoint=None):
+        if progress is not None:
+            progress(state, checkpoint)
+
+    def ask(role, payload, model=None):
+        try:
+            return agents_tasks.ask(role, payload, model=model)
+        except agents.Pending as exc:
+            if str(exc) == "CHECK_PREVIOUS_ATTEMPT":
+                for retry_number in range(1, 4):
+                    retry_payload = dict(payload)
+                    retry_payload["retry"] = retry_number
+                    try:
+                        return agents_tasks.ask(role, retry_payload, model=model)
+                    except agents.Pending as again:
+                        if str(again) == "CHECK_PREVIOUS_ATTEMPT":
+                            continue
+                        if str(again) == "MODEL_CALL_FAILED":
+                            _audit_log(folder, {"case_id": case_id, "role": role,
+                                                "event": "MODEL_CALL_FAILED",
+                                                "detail": getattr(agents_tasks, "last_error", "")})
+                        raise
+                raise
+            if str(exc) == "MODEL_CALL_FAILED":
+                _audit_log(folder, {"case_id": case_id, "role": role,
+                                    "event": "MODEL_CALL_FAILED",
+                                    "detail": getattr(agents_tasks, "last_error", "")})
+            raise
+
+    def ask_writer(payload, attempt):
+        tried = set()
+        while True:
+            model = router.next_model("writer", tried=tried)
+            if model is None:
+                raise agents.Pending("NO_ELIGIBLE_WRITER")
+            tried.add(model)
+            try:
+                response = ask("writer", payload, model=model)
+                router.record_success(model)
+                return response, model
+            except agents.Pending as exc:
+                detail = getattr(agents_tasks, "last_error", "") or str(exc)
+                if str(exc) == "MODEL_CALL_FAILED" and model_router.is_temporary_failure(detail):
+                    entry = router.record_failure(model, detail)
+                    _audit_log(folder, {
+                        "case_id": case_id, "attempt": attempt, "role": "writer",
+                        "event": "MODEL_FAILOVER", "model": model,
+                        "detail": detail[:120],
+                        "consecutive_failures": entry.get("consecutive_failures"),
+                        "unavailable_until": entry.get("unavailable_until"),
+                    })
+                    continue
+                raise
+
+    def ask_auditor(payload, attempt, excluded_models=None, preferred_model=None):
+        tried = set()
+        while True:
+            model = router.next_model(
+                "auditor", tried=tried, writer_model=None,
+                excluded_models=excluded_models,
+                preferred_model=(preferred_model if preferred_model not in tried else None),
+            )
+            if model is None:
+                raise agents.Pending("NO_ELIGIBLE_AUDITOR")
+            tried.add(model)
+            try:
+                response = ask("auditor", payload, model=model)
+                router.record_success(model)
+                return response, model
+            except agents.Pending as exc:
+                detail = getattr(agents_tasks, "last_error", "") or str(exc)
+                if str(exc) == "MODEL_CALL_FAILED" and model_router.is_temporary_failure(detail):
+                    entry = router.record_failure(model, detail)
+                    _audit_log(folder, {
+                        "case_id": case_id, "attempt": attempt, "role": "auditor",
+                        "event": "MODEL_FAILOVER", "model": model,
+                        "detail": detail[:120],
+                        "consecutive_failures": entry.get("consecutive_failures"),
+                        "unavailable_until": entry.get("unavailable_until"),
+                    })
+                    continue
+                if str(exc) in ("MODEL_DAILY_LIMIT", "PROJECT_DAILY_LIMIT",
+                                "DAILY_LIMIT", "RATE_LIMIT_RPM",
+                                "MODEL_RATE_LIMIT_RPM", "QUOTA_EXHAUSTED"):
+                    raise
+                raise
+
+    def validated_path():
+        return folder / "validated-writers" / f"{case_id}.json"
+
+    def pending_path():
+        return folder / "pending-audit-disputes" / f"{case_id}.json"
+
+    def save_validated(raw_answer, provenance):
+        agents.write_private(
+            validated_path(),
+            json.dumps({"case_id": case_id, "index_sha256": index["index_sha256"],
+                        "answer": raw_answer, "provenance": provenance},
+                       ensure_ascii=False) + "\n",
+        )
+
+    def load_validated():
+        path = validated_path()
+        if not path.is_file():
+            return None
+        try:
+            saved = json.loads(path.read_text(encoding="utf-8"))
+            if saved.get("index_sha256") != index["index_sha256"]:
+                return None
+            draft_obj, check_ids, binding = validate_writer(case, spec, cache, index, saved["answer"])
+            provenance = saved.get("provenance") or {}
+            # Legacy drafts were written under the previous single-writer
+            # routing (gemini-3.5-flash-lite); treat that as provenance.
+            if not provenance.get("generator_models"):
+                provenance["generator_models"] = ["gemini-3.5-flash-lite"]
+            provenance.setdefault("repair_models", [])
+            return draft_obj, check_ids, binding, saved["answer"], provenance
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+
+    def build_audit_input(draft_obj, check_ids, binding):
+        data = _audit_draft(draft_obj, check_ids, binding)
+        return screen.scrub(data) if screen is not None else data
+
+    def accepted(draft_obj, audit_answer, check_ids, binding, auditor_model, attempt_number,
+                 stats, provenance):
+        writer_model = (
+            (provenance.get("repair_models") or provenance.get("generator_models")
+             or [agents_tasks.models["writer"]])[-1]
+        )
+        _audit_log(folder, {
+            "case_id": case_id, "attempt": attempt_number, "role": "completed", "event": "ACCEPTED",
+            "auditor_model": auditor_model, "writer_model": writer_model,
+            "writer_provenance": provenance,
+            "index_sha256": index["index_sha256"], "blocks": len(index["blocks"]),
+            "document_chars": index["document_chars"], "page_count": index["page_count"],
+            "observed": binding["observed"], "normalized_court": binding["normalized_court"],
+            "decision_date_evidence_ids": binding["decision_date_evidence_ids"],
+            "coram_evidence_ids": binding["coram_evidence_ids"],
+            "identity_evidence_ids": binding["identity_evidence_ids"],
+            "citation_evidence_ids": binding["citation_evidence_ids"],
+            "claims": [
+                {
+                    "claim_id": c["claim_id"], "box": c["box"], "summary": c["summary"],
+                    "evidence_ids": c["evidence_ids"],
+                    "resolved_evidence_ids": c["resolved_evidence_ids"],
+                    "quote_page": c["quote_page"], "quote": c["quote"],
+                }
+                for c in binding["claims"]
+            ],
+            "audit": stats,
+        })
+        pending_path().unlink(missing_ok=True)
+        metrics = {
+            "draft_sha256": review.digest(draft_obj),
+            "audit_sha256": review.digest(audit_answer),
+            "claims_checked": len(check_ids) - len(RESERVED_CHECKS),
+            "attempts": attempt_number,
+            "audit": stats,
+            "auditor_model": auditor_model,
+            "writer_model": writer_model,
+            "writer_provenance": provenance,
+            "evidence_index": {
+                "blocks": len(index["blocks"]),
+                "page_count": index["page_count"],
+                "document_chars": index["document_chars"],
+            },
+        }
+        return draft_obj, metrics, stats
+
+    case, spec, cache = job
+    index = ei.build_index(case["id"], cache["source_sha256"], cache["text_sha256"], cache["pages"])
+    ei.validate_index(index, case["id"], cache["source_sha256"], cache["text_sha256"])
+    registry_hint = {
+        "id": case["id"], "title": case["title"], "court": case["court"],
+        "slug": case["slug"], "citation": case.get("citation"),
+        "decision_year": case.get("decision_year"),
+    }
+    index_hint = {
+        key: spec.get("index_metadata", {}).get(key)
+        for key in ("decision_date", "decision_year", "case_title", "court", "citation")
+        if spec.get("index_metadata", {}).get(key) is not None
+    }
+    view = ei.model_view(index, screen, registry_hint, index_hint)
+
+    resume = load_validated()
+    pending_feedback = None
+    previous_answer = None
+    preferred_auditor = None
+    if resume is not None:
+        draft_obj, check_ids, binding, resume_raw, provenance = resume
+        previous_answer = resume_raw
+        pending = pending_path()
+        if pending.is_file():
+            try:
+                saved = json.loads(pending.read_text(encoding="utf-8"))
+                if saved.get("draft_sha256") == review.digest(draft_obj) and saved.get("check_ids") == check_ids:
+                    pending_feedback = saved.get("disputes") or []
+                    preferred_auditor = saved.get("auditor_model")
+            except (OSError, ValueError, TypeError):
+                pending_feedback = None
+            # Deliberately retain the pending checkpoint until a corrected
+            # draft is validated or the case is accepted; a quota pause must
+            # not discard the preserved adverse finding.
+    else:
+        provenance = {"generator_models": [], "repair_models": []}
+        feedback = []
+        for attempt in range(agents.REPAIR_LIMIT + 1):
+            if _remaining_budget(agents_tasks) < 2:
+                raise agents.Pending("BUDGET_RESERVED_FOR_AUDITOR")
+            notify("WRITING", {"stage": "writer", "attempt": attempt + 1})
+            received, writer_model = ask_writer(
+                {"source": view, "attempt": attempt + 1, "feedback": feedback}, attempt + 1
+            )
+            provenance["generator_models"].append(writer_model)
+            raw = screen.restore(received) if screen is not None else received
+            try:
+                notify("VALIDATING", {"stage": "writer_validation", "attempt": attempt + 1})
+                draft_obj, check_ids, binding = validate_writer(case, spec, cache, index, raw)
+            except (ValueError, KeyError, TypeError, AttributeError, IndexError) as error:
+                _audit_log(folder, {
+                    "case_id": case_id, "attempt": attempt + 1, "role": "writer", "event": "REJECTED",
+                    "error": str(error)[:160], "index_sha256": index["index_sha256"],
+                    "blocks": len(index["blocks"]), "writer_model": writer_model,
+                })
+                if attempt == agents.REPAIR_LIMIT:
+                    raise
+                feedback = {
+                    "issue": "WRITER_VALIDATION",
+                    "failed_validation": str(error)[:160],
+                    "previous_response": received,
+                }
+                continue
+            save_validated(raw, provenance)
+            resume_raw = raw
+            previous_answer = raw
+            break
+
+    correction_round = 1 if pending_feedback else 0
+    pending_disputes = pending_feedback
+    while True:
+        if pending_disputes is not None:
+            if _remaining_budget(agents_tasks) < 2:
+                raise agents.Pending("BUDGET_RESERVED_FOR_AUDITOR")
+            prior = (
+                screen.scrub(previous_answer)
+                if screen is not None and previous_answer is not None
+                else previous_answer
+            )
+            feedback = {
+                "disputes": pending_disputes,
+                "checks": (
+                    "Apply one targeted correction only to the disputed claim(s). "
+                    "Locate support in the substantive judgment body; headnotes are "
+                    "not admissible as sole factual authority. Correct or narrow the "
+                    "disputed claim without inventing facts. Preserve every unaffected "
+                    "claim, claim_id, box and evidence ID from previous_draft unchanged "
+                    "unless required by validation."
+                ),
+                "previous_draft": prior,
+            }
+            if screen is not None:
+                feedback = screen.scrub(feedback)
+            correction_attempt = 2 + correction_round - (1 if correction_round else 0)
+            notify("REPAIRING", {"stage": "writer_correction", "attempt": correction_attempt})
+            received, correction_model = ask_writer(
+                {"source": view, "attempt": correction_attempt, "feedback": feedback},
+                correction_attempt,
+            )
+            raw = screen.restore(received) if screen is not None else received
+            try:
+                notify("VALIDATING", {"stage": "writer_correction_validation",
+                                      "attempt": correction_attempt})
+                draft_obj, check_ids, binding = validate_writer(case, spec, cache, index, raw)
+            except (ValueError, KeyError, TypeError, AttributeError, IndexError) as error:
+                _audit_log(folder, {
+                    "case_id": case_id, "attempt": correction_attempt, "role": "writer",
+                    "event": "REJECTED", "error": str(error)[:160],
+                    "index_sha256": index["index_sha256"], "blocks": len(index["blocks"]),
+                    "writer_model": correction_model,
+                })
+                raise
+            if correction_model not in provenance["repair_models"]:
+                provenance["repair_models"].append(correction_model)
+            save_validated(raw, provenance)
+            pending_path().unlink(missing_ok=True)
+            resume_raw = raw
+            previous_answer = raw
+            pending_disputes = None
+        attempt_number = 1 + correction_round
+        if _remaining_budget(agents_tasks) < 1:
+            raise agents.Pending("BUDGET_RESERVED_FOR_AUDITOR")
+        audit_input = build_audit_input(draft_obj, check_ids, binding)
+        notify("AUDITING", {"stage": "auditor", "attempt": attempt_number})
+        excluded_models = sorted(set(
+            provenance.get("generator_models", []) + provenance.get("repair_models", [])
+        ))
+        received_answer, auditor_model = ask_auditor(
+            {"source": view, "draft": audit_input, "check_ids": check_ids, "attempt": attempt_number},
+            attempt_number,
+            excluded_models=excluded_models,
+            preferred_model=preferred_auditor,
+        )
+        audit_answer = screen.restore(received_answer) if screen is not None else received_answer
+        try:
+            failed, stats = validate_audit(audit_answer, check_ids, index, cache)
+        except (ValueError, KeyError, TypeError, AttributeError, IndexError) as error:
+            _audit_log(folder, {
+                "case_id": case_id, "attempt": attempt_number, "role": "auditor",
+                "event": "REJECTED", "error": str(error)[:160],
+                "index_sha256": index["index_sha256"], "blocks": len(index["blocks"]),
+                "auditor_model": auditor_model,
+            })
+            raise
+        _audit_history(folder, case_id, {
+            "attempt": attempt_number,
+            "auditor_model": auditor_model,
+            "draft_sha256": review.digest(draft_obj),
+            "draft_provenance": provenance,
+            "index_sha256": index["index_sha256"],
+            "answer": audit_answer,
+            "stats": stats,
+            "disputes": failed,
+            "accepted": not failed,
+        })
+        if not failed:
+            return accepted(draft_obj, audit_answer, check_ids, binding, auditor_model,
+                            attempt_number, stats, provenance)
+        preferred_auditor = auditor_model
+        agents.write_private(
+            pending_path(),
+            json.dumps({"case_id": case_id, "draft_sha256": review.digest(draft_obj),
+                        "check_ids": check_ids, "disputes": failed,
+                        "auditor_model": auditor_model,
+                        "draft_provenance": provenance}, ensure_ascii=False) + "\n",
+        )
+        _audit_log(folder, {
+            "case_id": case_id, "attempt": attempt_number, "role": "auditor", "event": "DISPUTED",
+            "auditor_model": auditor_model,
+            "feedback": failed, "index_sha256": index["index_sha256"],
+        })
+        if correction_round >= agents.REPAIR_LIMIT:
+            raise ValueError("UNRESOLVED_DISPUTE")
+        correction_round += 1
+        pending_disputes = failed
