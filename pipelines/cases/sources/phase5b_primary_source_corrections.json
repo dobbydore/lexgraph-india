@@ -1,6 +1,6 @@
 {
   "schema_version": "lexgraph-primary-source-metadata-corrections-1",
-  "note": "Sanitised primary-source corrections verified against Supreme Court of India official judgment records and frozen judgment documents. Canonical case IDs are never changed.",
+  "note": "Sanitised primary-source corrections verified against Supreme Court of India official judgment records, court-hosted copies and frozen judgment documents. Canonical case IDs are never changed.",
   "cases": {
     "CASE_1989_SC_ITC_GEORGE_JOSEPH": {
       "canonical_display_title": "ITC Ltd. v. George Joseph Fernandes",
@@ -18,38 +18,77 @@
       "verification_state": "VERIFIED_PRIMARY_SOURCE",
       "metadata_evidence": [
         {
-          "source": "https://api.sci.gov.in/jonew/judis/8052.pdf",
-          "page": 1,
-          "observed": "DATE OF JUDGMENT 06/02/1989; CITATION 1989 AIR 839; 1989 SCR (1) 469; 1989 SCC (2) 1"
+          "case_id": "CASE_1989_SC_ITC_GEORGE_JOSEPH",
+          "citation": "AIR 1989 SC 839",
+          "source_url": "https://api.sci.gov.in/jonew/judis/8052.pdf",
+          "source_sha256": "aa161c82e2955c87a9041f277a5d3efa0578b17603701ab336a1ea0822efa5cc",
+          "source_location": "PDF page 1, citation header",
+          "observed": "DATE OF JUDGMENT 06/02/1989; CITATION 1989 AIR 839; 1989 SCR (1) 469; 1989 SCC (2) 1; JT 1989 (1) 552; 1989 SCALE (1) 283",
+          "page": 1
         },
         {
-          "source": "frozen AWS/SCR judgment text",
-          "observed": "Printed reporter citation [1989] 1 S.C.R. 469; decision date 6 February 1989"
+          "case_id": "CASE_1989_SC_ITC_GEORGE_JOSEPH",
+          "citation": "[1989] 1 S.C.R. 469",
+          "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1989/english/1989_1_469_501_EN.pdf",
+          "source_sha256": "2b84fdbe0a8c3e4600a9452e0be9c23006e6d9886422e026e3b85413bcaf60c4",
+          "source_location": "PDF page 1, printed reporter citation",
+          "observed": "Printed reporter citation [1989] 1 S.C.R. 469; decision date 06/02/1989",
+          "page": 1,
+          "text_sha256": "f1c04eda43deb5ad8b3404f47c667d2d9310ba4109d776087a67f7bb1a1d84ec"
         }
       ],
       "registry_conflicts": [
-        {"field": "primary_citation", "registry": "AIR 1989 SC 83", "verified": "AIR 1989 SC 839", "resolution": "OFFICIAL_SCI_RECORD"}
+        {
+          "field": "primary_citation",
+          "registry": "AIR 1989 SC 83",
+          "verified": "AIR 1989 SC 839",
+          "resolution": "OFFICIAL_SCI_RECORD"
+        }
       ]
     },
     "CASE_1971_SC_HUKUM_SINGH": {
       "canonical_display_title": "Hakam Singh v. M/s. Gammon (India) Ltd.",
-      "historical_title_aliases": ["Hukum Singh v. Gammon (India) Ltd."],
+      "historical_title_aliases": [
+        "Hukum Singh v. Gammon (India) Ltd."
+      ],
       "decision_date": "1971-01-08",
       "decision_year": 1971,
       "reporter_year": 1971,
       "primary_citation": "AIR 1971 SC 740",
-      "parallel_citations": ["[1971] 3 SCR 314", "1971 SCC (1) 286"],
+      "parallel_citations": [
+        "[1971] 3 SCR 314",
+        "1971 SCC (1) 286"
+      ],
       "neutral_citation": "1971INSC8",
       "verification_state": "VERIFIED_PRIMARY_SOURCE",
       "metadata_evidence": [
         {
-          "source": "https://api.sci.gov.in/jonew/judis/7287.pdf",
+          "case_id": "CASE_1971_SC_HUKUM_SINGH",
+          "citation": "AIR 1971 SC 740",
+          "source_url": "https://api.sci.gov.in/jonew/judis/7287.pdf",
+          "source_sha256": "c634e622e591259d75f3b12ca1274aa194f052d95053027b03b6152e79dafcb1",
+          "source_location": "PDF page 1, citation header",
+          "observed": "PETITIONER HAKAM SINGH; RESPONDENT M/S. GAMMON (INDIA) LTD.; DATE OF JUDGMENT 08/01/1971; CITATION 1971 AIR 740; 1971 SCR (3) 314; 1971 SCC (1) 286",
+          "page": 1
+        },
+        {
+          "case_id": "CASE_1971_SC_HUKUM_SINGH",
+          "citation": "[1971] 3 S.C.R. 314",
+          "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1971/english/1971_3_314_318_EN.pdf",
+          "source_sha256": "1a3710a6782865c5d8704294e1512b1e79164b9c4fcebe596d11023b51dbedba",
+          "source_location": "PDF pages 1-2, cause title and printed reporter citation",
+          "observed": "Parties Hakam Singh v. M/s. Gammon (India) Ltd.; judgment date 08/01/1971; printed [1971] 3 S.C.R. 314",
           "page": 1,
-          "observed": "PETITIONER HAKAM SINGH; DATE OF JUDGMENT 08/01/1971; CITATION 1971 AIR 740; 1971 SCR (3) 314; 1971 SCC (1) 286"
+          "text_sha256": "e9415fd8bd4fc602dd6b0a469f1a24b4cd495967f0fd3223941c5da7b4ef7224"
         }
       ],
       "registry_conflicts": [
-        {"field": "title", "registry": "Hukum Singh v. Gammon (India) Ltd.", "verified": "Hakam Singh v. M/s. Gammon (India) Ltd.", "resolution": "OFFICIAL_SCI_RECORD"}
+        {
+          "field": "title",
+          "registry": "Hukum Singh v. Gammon (India) Ltd.",
+          "verified": "Hakam Singh v. M/s. Gammon (India) Ltd.",
+          "resolution": "OFFICIAL_SCI_RECORD"
+        }
       ]
     },
     "CASE_1970_SC_MC_CHACKO": {
@@ -57,24 +96,58 @@
       "decision_date": "1969-07-23",
       "decision_year": 1969,
       "reporter_year": 1970,
-      "primary_citation": "AIR 1970 SC 500",
-      "parallel_citations": ["[1970] 1 SCR 658", "(1969) 2 SCC 343"],
+      "primary_citation": "[1970] 1 S.C.R. 658",
+      "parallel_citations": [
+        "(1969) 2 SCC 343"
+      ],
       "neutral_citation": "1969INSC151",
       "verification_state": "VERIFIED_PRIMARY_SOURCE",
       "metadata_evidence": [
         {
-          "source": "https://api.sci.gov.in/jonew/judis/1714.pdf",
-          "page": 1,
-          "observed": "DATE OF JUDGMENT 23/07/1969; CITATION 1970 AIR 500; 1970 SCR (1) 658; 1969 SCC (2) 343"
+          "case_id": "CASE_1970_SC_MC_CHACKO",
+          "citation": "[1970] 1 S.C.R. 658",
+          "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1969/english/1970_1_658_664_EN.pdf",
+          "source_sha256": "bff4585e67fcf1f53c0128b1f0e29feec560c55a94557990f7f0ff5ad2da8722",
+          "source_location": "PDF pages 1-3; printed pp. 658-660",
+          "observed": "Frozen SCR scan: page 2 running header 659; page 3 running header [1970] 1 S.C.R.; printed citation [1970] 1 S.C.R. 658 confirmed; judgment date July 23, 1969; bench J.C. Shah, Acting C.J. and G.K. Mitter, J.",
+          "page": 2,
+          "text_sha256": "cc3e9bcdbe9165d1759ac88322b425f6860f6d17abeea42694fc523eed228918"
         },
         {
-          "source": "frozen AWS/SCR judgment text",
-          "observed": "Printed reporter pages [1970] 1 S.C.R. 658-664; printed decision date July 23, 1969"
+          "case_id": "CASE_1970_SC_MC_CHACKO",
+          "citation": "AIR 1970 SC 500",
+          "source_url": "https://api.sci.gov.in/jonew/judis/1714.pdf",
+          "source_sha256": "b1c244410d2d6c11d55e51f3572d23e1483c7697f91539d75ef55bd3fb10720e",
+          "source_location": "PDF page 1, citation header",
+          "observed": "JUDIS PDF records DATE OF JUDGMENT 23/07/1969; CITATION 1970 AIR 500; 1970 SCR (1) 658; 1969 SCC (2) 343. AIR page 500 is a secondary JUDIS reference, not confirmed by the frozen SCR scan; registry AIR 504 preserved as conflicting.",
+          "page": 1,
+          "proof_status": "JUDIS_REFERENCE_NOT_PRIMARY_SOURCE"
+        },
+        {
+          "case_id": "CASE_1970_SC_MC_CHACKO",
+          "citation": "(1969) 2 SCC 343",
+          "source_url": "https://api.sci.gov.in/jonew/judis/1714.pdf",
+          "source_sha256": "b1c244410d2d6c11d55e51f3572d23e1483c7697f91539d75ef55bd3fb10720e",
+          "source_location": "PDF page 1, citation header",
+          "observed": "JUDIS citation line 1969 SCC (2) 343",
+          "page": 1
         }
       ],
       "registry_conflicts": [
-        {"field": "primary_citation", "registry": "AIR 1970 SC 504", "verified": "AIR 1970 SC 500", "resolution": "OFFICIAL_SCI_RECORD"}
-      ]
+        {
+          "field": "primary_citation",
+          "registry": "AIR 1970 SC 504",
+          "verified": "[1970] 1 S.C.R. 658",
+          "resolution": "FROZEN_SCR_SCAN"
+        },
+        {
+          "field": "air_parallel_citation",
+          "registry": "AIR 1970 SC 504",
+          "judis_reference": "AIR 1970 SC 500",
+          "resolution": "UNRESOLVED_AIR_PAGE_CONFLICT_PRESERVED_NOT_ESTABLISHED"
+        }
+      ],
+      "metadata_note": "Frozen SCR scan confirms printed [1970] 1 S.C.R. 658; registry AIR 1970 SC 504 and JUDIS AIR 1970 SC 500 are retained for review, not treated as independently established."
     },
     "CASE_1954_SC_SATYABRATA_GHOSE": {
       "canonical_display_title": "Satyabrata Ghose v. Mugneeram Bangur & Co.",
@@ -82,23 +155,337 @@
       "decision_year": 1953,
       "reporter_year": 1954,
       "primary_citation": "AIR 1954 SC 44",
-      "parallel_citations": ["[1954] 1 SCR 310"],
+      "parallel_citations": [
+        "[1954] 1 SCR 310"
+      ],
       "neutral_citation": "1953INSC71",
       "verification_state": "VERIFIED_PRIMARY_SOURCE",
       "metadata_evidence": [
         {
-          "source": "https://api.sci.gov.in/jonew/judis/1001.pdf",
-          "page": 1,
-          "observed": "DATE OF JUDGMENT 16/11/1953; CITATION 1954 AIR 44; 1954 SCR 310"
+          "case_id": "CASE_1954_SC_SATYABRATA_GHOSE",
+          "citation": "AIR 1954 SC 44",
+          "source_url": "https://api.sci.gov.in/jonew/judis/1001.pdf",
+          "source_sha256": "c48bf6ca62382be3d416e9024ec64f29e6224dc57a2e830d6e1aaecac2cfb2e7",
+          "source_location": "PDF page 1, citation header",
+          "observed": "DATE OF JUDGMENT 16/11/1953; CITATION 1954 AIR 44; 1954 SCR 310; bench Mukherjea, Bose, Bhagwati",
+          "page": 1
         },
         {
-          "source": "frozen AWS/SCR judgment text",
-          "observed": "Printed decision line 1953 November 16; reporter [1954] 1 S.C.R. 310"
+          "case_id": "CASE_1954_SC_SATYABRATA_GHOSE",
+          "citation": "[1954] 1 SCR 310",
+          "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1953/english/1954_1_310_329_EN.pdf",
+          "source_sha256": "5484640a9a54f868ef0478bbbc13d63e819232b5349cf0f7f1f4a7e354842dd3",
+          "source_location": "PDF page 1, printed cause title and date line",
+          "observed": "Frozen SCR printed page 310; decision date 16 November 1953; printed [1954] 1 SCR 310",
+          "page": 1,
+          "text_sha256": "6ff0a47b09d2a398ce1de972e5f62176e7f0d4c717dff26db96ab21229a9870e"
         }
       ],
       "registry_conflicts": [
-        {"field": "decision_year", "registry": 1954, "verified": 1953, "resolution": "OFFICIAL_SCI_RECORD"}
+        {
+          "field": "decision_year",
+          "registry": 1954,
+          "verified": 1953,
+          "resolution": "OFFICIAL_SCI_RECORD"
+        }
       ]
+    },
+    "CASE_1959_SC_GHERULAL_PARAKH": {
+      "canonical_display_title": "Gherulal Parakh v. Mahadeodas Maiya",
+      "decision_date": "1959-03-26",
+      "decision_year": 1959,
+      "reporter_year": 1959,
+      "primary_citation": "[1959] Supp (2) SCR 406",
+      "parallel_citations": [
+        "AIR 1959 SC 781",
+        "1959INSC24"
+      ],
+      "neutral_citation": "1959INSC24",
+      "verification_state": "VERIFIED_PRIMARY_SOURCE",
+      "metadata_evidence": [
+        {
+          "case_id": "CASE_1959_SC_GHERULAL_PARAKH",
+          "citation": "[1959] Supp (2) SCR 406",
+          "source_url": "https://api.sci.gov.in/jonew/judis/407.pdf",
+          "source_sha256": "cd55a3c4b9d004034aa9ba354a3c17dbd1d71dbf343557dc3876f715aad4c506",
+          "source_location": "Retrieved court-hosted JUDIS PDF page 1 citation header; PDF file has a 4-byte transport prefix before %PDF-",
+          "observed": "Parties GHERULAL PARAKH v. MAHADEODAS MAIYA AND OTHERS; DATE OF JUDGMENT 26/03/1959; BENCH SUBBARAO, IMAM, SARKAR; CITATION 1959 AIR 781; 1959 SCR Supl. (2) 406; retrieval copy 27 pages",
+          "page": 1,
+          "pdf_header_offset": 4
+        },
+        {
+          "case_id": "CASE_1959_SC_GHERULAL_PARAKH",
+          "citation": "[1959] Supp (2) SCR 406",
+          "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1959/english/S_1959_2_406_447_EN.pdf",
+          "source_sha256": "177b2e6fc2702ec7b558a7f75983131abae16e91f12137f59a7e26d9c8fec128",
+          "source_location": "Frozen SCR PDF pages 1-42; printed pages 406-447",
+          "observed": "Parties Gherulal Parakh v. Mahadeodas Maiya and Others; bench Jafer Imam, A.K. Sarkar and K. Subba Rao; date 26 March 1959; printed opening page 406 (PDF p. 1); supplement header [1959] Supp. and (2) S.C.R.; judgment body begins p. 1 after cause title/headnote and ends p. 42 with Appeal dismissed.",
+          "page": 1,
+          "text_sha256": "5d69196335c18f732933c3c24e08b1e3744b3c1b3c42f42323d143e7478c843b",
+          "printed_start_page": 406,
+          "printed_end_page": 447,
+          "supplement": 2,
+          "judgment_pages": "PDF 1-42"
+        }
+      ],
+      "registry_conflicts": [
+        {
+          "field": "primary_citation",
+          "registry": "AIR 1959 SC 781",
+          "verified": "[1959] Supp (2) SCR 406",
+          "resolution": "OFFICIAL_JUDIS_AND_FROZEN_SCR_SCAN"
+        }
+      ]
+    },
+    "CASE_1962_SC_BK_MONDAL": {
+      "canonical_display_title": "State of West Bengal v. M/s. B.K. Mondal and Sons",
+      "decision_date": "1961-12-05",
+      "decision_year": 1961,
+      "reporter_year": 1962,
+      "primary_citation": "[1962] Supp (1) SCR 876",
+      "parallel_citations": [
+        "AIR 1962 SC 779",
+        "1961INSC333"
+      ],
+      "neutral_citation": "1961INSC333",
+      "verification_state": "VERIFIED_PRIMARY_SOURCE",
+      "metadata_evidence": [
+        {
+          "case_id": "CASE_1962_SC_BK_MONDAL",
+          "citation": "[1962] Supp (1) SCR 876",
+          "source_url": "https://api.sci.gov.in/judgment/judis/4050.pdf",
+          "source_sha256": "cf413649d51a9a49cf04066269537efa510058f9f521d1be3c2367122efbc4b0",
+          "source_location": "Retrieved court-hosted JUDIS PDF page 1 citation header; PDF file has a 4-byte transport prefix before %PDF-",
+          "observed": "Parties STATE OF WEST BENGAL v. M/S. B. K. MONDAL AND SONS; DATE OF JUDGMENT 05/12/1961; BENCH GAJENDRAGADKAR, SARKAR, WANCHOO, DAS GUPTA, AYYANGAR; CITATION 1962 AIR 779; 1962 SCR Supl. (1) 876; retrieval copy 25 pages",
+          "page": 1,
+          "pdf_header_offset": 4
+        },
+        {
+          "case_id": "CASE_1962_SC_BK_MONDAL",
+          "citation": "[1962] Supp (1) SCR 876",
+          "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=1961/english/S_1962_1_876_913_EN.pdf",
+          "source_sha256": "04679703e0dc602d31f13880ce2269be45a4d0173a84c0eb066e9022df3ec838",
+          "source_location": "Frozen SCR PDF pages 1-38; printed pages 876-913",
+          "observed": "Parties State of West Bengal v. M/s. B.K. Mondal and Sons; bench P.B. Gajendragadkar, A.K. Sarkar, K.N. Wanchoo, K.C. Das Gupta and N. Rajagopala Ayyangar; date 5 December 1961; printed opening page 876 (PDF p. 1); supplement header [1962] SUPP. and (1) S.C.R.; judgment body starts p. 1 after heading/headnote and ends PDF p. 38 (printed 913) before next cause title.",
+          "page": 1,
+          "text_sha256": "6fb988ae85d914361f8f78a2d561b207b13ece522868ae78447d5c0e52fd4f4c",
+          "printed_start_page": 876,
+          "printed_end_page": 913,
+          "supplement": 1,
+          "judgment_pages": "PDF 1-38"
+        }
+      ],
+      "registry_conflicts": [
+        {
+          "field": "primary_citation",
+          "registry": "AIR 1962 SC 779",
+          "verified": "[1962] Supp (1) SCR 876",
+          "resolution": "OFFICIAL_JUDIS_AND_FROZEN_SCR_SCAN"
+        }
+      ]
+    },
+    "CASE_2000_SC_LATA_CONSTRUCTION": {
+      "canonical_display_title": "Lata Construction v. Dr. Rameshchandra Ramniklal Shah",
+      "decision_date": "1999-08-12",
+      "decision_year": 1999,
+      "reporter_year": 1999,
+      "primary_citation": "[1999] Supp (1) SCR 412",
+      "parallel_citations": [
+        "1999INSC326"
+      ],
+      "neutral_citation": "1999INSC326",
+      "verification_state": "VERIFIED_PRIMARY_SOURCE",
+      "metadata_evidence": [
+        {
+          "case_id": "CASE_2000_SC_LATA_CONSTRUCTION",
+          "citation": "[1999] Supp (1) SCR 412",
+          "source_url": "https://jkhighcourt.nic.in/upload/judgments/2023/sci/S_1999_1_412_420.pdf#page=1",
+          "source_sha256": "609700279b4fb74ee35be9627ad008b037189ae374fb5d22f7cf496dfcfe38d9",
+          "source_location": "Court-hosted PDF pages 1-9; printed pages 412-420; byte-identical to frozen document_sha256",
+          "observed": "Parties LATA CONSTRUCTION AND ORS. v. DR. RAMESHCHANDRA RAMNIKLAL SHAH AND ANR.; AUGUST 12, 1999; bench S. Saghir Ahmad and R.P. Sethi, JJ.; pdf p. 1 printed page 412; pdf p. 2 running header 413; pdf p. 3 header [1999] SUPP. I S.C.R.; appeal dismissed at pdf p. 9.",
+          "page": 1,
+          "text_sha256": "838a4ab2d8dfa9b9d46d14c5070a7032c67941a1cb7ee187f7460e0fefc2ee34",
+          "printed_start_page": 412,
+          "printed_end_page": 420,
+          "supplement": 1,
+          "judgment_pages": "PDF 1-9"
+        }
+      ],
+      "registry_conflicts": [
+        {
+          "field": "primary_citation",
+          "registry": "AIR 2000 SC 380",
+          "verified": "[1999] Supp (1) SCR 412",
+          "resolution": "COURT_HOSTED_AND_FROZEN_SCR_SCAN",
+          "note": "AIR 2000 SC 380 is not established by this SCR PDF and is not used as primary or parallel citation."
+        }
+      ]
+    },
+    "CASE_2000_SC_GHAZIABAD_DEVELOPMENT": {
+      "canonical_display_title": "Ghaziabad Development Authority v. Union of India",
+      "decision_date": "2000-05-12",
+      "decision_year": 2000,
+      "reporter_year": 2000,
+      "primary_citation": "[2000] Supp (1) SCR 447",
+      "parallel_citations": [
+        "2000INSC331"
+      ],
+      "neutral_citation": "2000INSC331",
+      "verification_state": "VERIFIED_PRIMARY_SOURCE",
+      "metadata_evidence": [
+        {
+          "case_id": "CASE_2000_SC_GHAZIABAD_DEVELOPMENT",
+          "citation": "[2000] Supp (1) SCR 447",
+          "source_url": "https://jkhighcourt.nic.in/upload/judgments/2023/sci/S_2000_1_447_455.pdf#page=1",
+          "source_sha256": "2cb90a51dee95914d4c764ea68b2b2e368e69e6eb686f7c68da597e36eba1ed9",
+          "source_location": "Court-hosted PDF pages 1-9; printed pages 447-455; byte-identical to frozen document_sha256",
+          "observed": "Parties GHAZIABAD DEVELOPMENT AUTHORITY ETC. ETC. v. UNION OF INDIA AND ANR.; MAY 12, 2000; bench S. Rajendra Babu and R.C. Lahoti, JJ.; pdf p. 1 printed page 447; pdf p. 2 header 448 and (2000) SUPP. I S.C.R.; appeals/contempt petitions disposed of at pdf p. 9.",
+          "page": 1,
+          "text_sha256": "1d671a750d0759ff30c8a7e4bfe2afed6c5560489d97ac8a325deb31647a6875",
+          "printed_start_page": 447,
+          "printed_end_page": 455,
+          "supplement": 1,
+          "judgment_pages": "PDF 1-9"
+        }
+      ],
+      "registry_conflicts": [
+        {
+          "field": "primary_citation",
+          "registry": "AIR 2000 SC 2003",
+          "verified": "[2000] Supp (1) SCR 447",
+          "resolution": "COURT_HOSTED_AND_FROZEN_SCR_SCAN",
+          "note": "AIR 2000 SC 2003 is not established by this SCR PDF and is not used as primary or parallel citation."
+        }
+      ]
+    },
+    "CASE_2025_INSC_GODREJ_PROJECTS": {
+      "decision_date": "2025-02-03",
+      "decision_year": 2025,
+      "metadata_evidence": [
+        {
+          "case_id": "CASE_2025_INSC_GODREJ_PROJECTS",
+          "citation": "[2025] 2 S.C.R. 343",
+          "source_url": "https://api.sci.gov.in/supremecourt/2023/1650/1650_2023_2_1501_59163_Judgement_03-Feb-2025.pdf",
+          "source_sha256": "09ef60ccb8664852afbd17561cdba8e7a032754878c34f34d72c897d2d13599c",
+          "source_location": "Court-hosted PDF page 30 (printed 30) signature page",
+          "observed": "Signed judgment page 30: NEW DELHI; FEBRUARY 03, 2025; bench B.R. Gavai and S.V.N. Bhatti",
+          "page": 30,
+          "supplied_url": "https://www.api.sci.gov.in/supremecourt/2023/1650/1650_2023_2_1501_59163_Judgement_03-Feb-2025.pdf#page=1",
+          "hostname_note": "supplied www hostname certificate mismatch; same path on api.sci.gov.in verified"
+        },
+        {
+          "case_id": "CASE_2025_INSC_GODREJ_PROJECTS",
+          "citation": "[2025] 2 S.C.R. 343",
+          "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=2025/english/2025_2_343_362_EN.pdf",
+          "source_sha256": "b43e8aadfa144a0a40b537ef523815f563323b89f4fafc97ecb6fae573fe00ef",
+          "source_location": "Frozen SCR PDF page 1 judgment date line",
+          "observed": "Frozen SCR PDF page 1: 2025-02-03 (original acquisition index date 2025-02-02 preserved separately)",
+          "page": 1,
+          "text_sha256": "10f7559b944694ee21f5835d50bfe3ab557f7415b6f50d9c9c89f9ac5f9cf885"
+        }
+      ],
+      "registry_conflicts": [
+        {
+          "field": "decision_date",
+          "registry": "2025-02-02",
+          "verified": "2025-02-03",
+          "resolution": "OFFICIAL_SIGNED_JUDGMENT_AND_FROZEN_SCR_DATE_LINE"
+        }
+      ],
+      "decision_date_resolution": {
+        "status": "SIGNATURE_PAGE_VERIFIED",
+        "original_index_decision_date": "2025-02-02",
+        "verified_decision_date": "2025-02-03",
+        "official_source_sha256": "09ef60ccb8664852afbd17561cdba8e7a032754878c34f34d72c897d2d13599c",
+        "official_pinpoint": "PDF page 30 signature page"
+      },
+      "verification_state": "DECISION_YEAR_VERIFIED_FROZEN_DOCUMENT"
+    },
+    "CASE_2025_INSC_KR_SURESH": {
+      "decision_date": "2025-05-02",
+      "decision_year": 2025,
+      "metadata_evidence": [
+        {
+          "case_id": "CASE_2025_INSC_KR_SURESH",
+          "citation": "[2025] 6 S.C.R. 22",
+          "source_url": "https://api.sci.gov.in/supremecourt/2023/6113/6113_2023_13_1502_61408_Judgement_02-May-2025.pdf",
+          "source_sha256": "6b722d4c275b9d9f64407c8721965a11e4949caf1ebcebafbfeb74ffe8004135",
+          "source_location": "Court-hosted PDF page 44 (printed Page 43 of 43 / PDF page 44) signature page",
+          "observed": "Signed judgment page 44 (printed Page 43 of 43): New Delhi, May 02, 2025; bench J.B. Pardiwala and R. Mahadevan",
+          "page": 44,
+          "supplied_url": "https://www.api.sci.gov.in/supremecourt/2023/6113/6113_2023_13_1502_61408_Judgement_02-May-2025.pdf#page=1",
+          "hostname_note": "supplied www hostname certificate mismatch; same path on api.sci.gov.in verified"
+        },
+        {
+          "case_id": "CASE_2025_INSC_KR_SURESH",
+          "citation": "[2025] 6 S.C.R. 22",
+          "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=2025/english/2025_6_22_63_EN.pdf",
+          "source_sha256": "ad05a8a808bd74237a31e9bc4087b99ba43d2f1fbd6fb57c2514530ceef727f5",
+          "source_location": "Frozen SCR PDF page 1 judgment date line",
+          "observed": "Frozen SCR PDF page 1: 2025-05-02 (original acquisition index date 2025-05-01 preserved separately)",
+          "page": 1,
+          "text_sha256": "e224ea1314ff9741f97c5b49a1e052ff4e78576019b638d0f252f26533cf66fa"
+        }
+      ],
+      "registry_conflicts": [
+        {
+          "field": "decision_date",
+          "registry": "2025-05-01",
+          "verified": "2025-05-02",
+          "resolution": "OFFICIAL_SIGNED_JUDGMENT_AND_FROZEN_SCR_DATE_LINE"
+        }
+      ],
+      "decision_date_resolution": {
+        "status": "SIGNATURE_PAGE_VERIFIED",
+        "original_index_decision_date": "2025-05-01",
+        "verified_decision_date": "2025-05-02",
+        "official_source_sha256": "6b722d4c275b9d9f64407c8721965a11e4949caf1ebcebafbfeb74ffe8004135",
+        "official_pinpoint": "PDF page 44 signature page"
+      },
+      "verification_state": "DECISION_YEAR_VERIFIED_FROZEN_DOCUMENT"
+    },
+    "CASE_2025_INSC_VIJAYA_BANK": {
+      "decision_date": "2025-05-14",
+      "decision_year": 2025,
+      "metadata_evidence": [
+        {
+          "case_id": "CASE_2025_INSC_VIJAYA_BANK",
+          "citation": "[2025] 6 S.C.R. 240",
+          "source_url": "https://api.sci.gov.in/supremecourt/2014/40179/40179_2014_9_1503_61700_Judgement_14-May-2025.pdf#page=1",
+          "source_sha256": "914c4e5c799abf8c68b6e53405986a05457d181016324a46d095b5c103551499",
+          "source_location": "Court-hosted PDF page 15 (printed 15) signature page",
+          "observed": "Signed judgment page 15: New Delhi, May 14, 2025; bench Pamidighantam Sri Narasimha and Joymalya Bagchi; both Civil Appeals addressed",
+          "page": 15,
+          "supplied_url": "https://api.sci.gov.in/supremecourt/2014/40179/40179_2014_9_1503_61700_Judgement_14-May-2025.pdf#page=1",
+          "hostname_note": "supplied URL retrieved"
+        },
+        {
+          "case_id": "CASE_2025_INSC_VIJAYA_BANK",
+          "citation": "[2025] 6 S.C.R. 240",
+          "source_url": "https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=2025/english/2025_6_240_252_EN.pdf",
+          "source_sha256": "21d53a9763b83deb587af05a6d8e13529051c391595cca44aa590904e1d722f3",
+          "source_location": "Frozen SCR PDF page 1 judgment date line",
+          "observed": "Frozen SCR PDF page 1: 2025-05-14 (original acquisition index date 2025-05-13 preserved separately)",
+          "page": 1,
+          "text_sha256": "27e535a4c983a6b77dc4b5ae37436be384ec1c0cd20bcbb373e380915f9b5fd9"
+        }
+      ],
+      "registry_conflicts": [
+        {
+          "field": "decision_date",
+          "registry": "2025-05-13",
+          "verified": "2025-05-14",
+          "resolution": "OFFICIAL_SIGNED_JUDGMENT_AND_FROZEN_SCR_DATE_LINE"
+        }
+      ],
+      "decision_date_resolution": {
+        "status": "SIGNATURE_PAGE_VERIFIED",
+        "original_index_decision_date": "2025-05-13",
+        "verified_decision_date": "2025-05-14",
+        "official_source_sha256": "914c4e5c799abf8c68b6e53405986a05457d181016324a46d095b5c103551499",
+        "official_pinpoint": "PDF page 15 signature page"
+      },
+      "verification_state": "DECISION_YEAR_VERIFIED_FROZEN_DOCUMENT"
     }
   }
 }

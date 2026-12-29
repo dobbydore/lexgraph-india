@@ -84,6 +84,9 @@ def check_cases(rows, jobs, agents, folder, only, screens=None, gemini=False):
                     jobs[cid], agents, screens.get(cid) if screens else None, folder, cid
                 )
             else:
+                from . import metadata
+
+                metadata.preflight_job(jobs[cid], cid)
                 result, metrics = process(
                     jobs[cid], agents, screens.get(cid) if screens else None
                 )

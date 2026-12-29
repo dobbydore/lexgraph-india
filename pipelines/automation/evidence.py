@@ -163,6 +163,7 @@ def sources(evidence, ledgers):
             source_url=spec["source_url"],
             inventory_date=inventory["as_of_utc"],
             index_date=index.get("decision_date"),
+            effective_decision_date=record.get("decision_date") if record else index.get("decision_date"),
             text_sha256=cached["text_sha256"],
             pages=str(cached["page_count"]) + " PDF pages",
             state="SOURCE_VERIFIED",
@@ -192,11 +193,24 @@ def sources(evidence, ledgers):
                 and note["field"] == "decision_date"
                 and note["observed"] != index.get("decision_date")
             ):
-                row.update(
-                    state="FLAGGED",
-                    reasons=["REPORTED_DATE_CONFLICT"],
-                    action="Compare the date on the judgment with the index before drafting.",
+                resolution = (record or {}).get("decision_date_resolution") or {}
+                resolved = (
+                    record is not None
+                    and record.get("decision_date") == note["observed"]
+                    and resolution.get("status") in {"SIGNATURE_PAGE_VERIFIED", "FROZEN_JUDGMENT_VERIFIED"}
+                    and resolution.get("original_index_decision_date") == index.get("decision_date")
                 )
+                if resolved:
+                    row["notes"].append(
+                        f"Metadata reconciled: verified decision date {record.get('decision_date')} "
+                        f"(original acquisition index date {index.get('decision_date')} preserved as a clue)."
+                    )
+                else:
+                    row.update(
+                        state="FLAGGED",
+                        reasons=["REPORTED_DATE_CONFLICT"],
+                        action="Compare the date on the judgment with the index before drafting.",
+                    )
         scan = defaultdict(set)
         for p in cached["pages"]:
             for token in MENTION.findall(p["text"]):
@@ -210,6 +224,8 @@ def sources(evidence, ledgers):
             if record["primary_citation"]:
                 verified_plan["citation"] = record["primary_citation"]
             verified_plan["decision_year"] = record["decision_year"]
+            verified_plan["decision_date"] = record.get("decision_date")
+            verified_plan["index_decision_date"] = record.get("index_decision_date")
             verified_plan["historical_title_aliases"] = list(record["historical_title_aliases"])
             verified_plan["registry_title"] = plan["title"]
             verified_plan["registry_citation"] = plan["citation"]

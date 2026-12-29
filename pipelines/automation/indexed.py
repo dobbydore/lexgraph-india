@@ -84,23 +84,38 @@ def validate_writer(case, spec, cache, index, answer):
     observed_court = meta["observed_court"]
     court = normalize_court(case["court"], observed_court)
 
-    spec_date = spec.get("index_metadata", {}).get("decision_date")
-    if not isinstance(spec_date, str):
-        raise ValueError("MISSING_INDEX_DATE")
+    record = metadata.record_for(case["id"])
+    if record:
+        metadata.assert_pre_generation_ready(record, spec, case)
+        if not record.get("decision_date"):
+            raise ValueError("MISSING_METADATA")
+        try:
+            expected_date = dt.date.fromisoformat(record["decision_date"])
+        except ValueError as exc:
+            raise ValueError("DATE_CONFLICT") from exc
+        if expected_date.year != case.get("decision_year", expected_date.year):
+            raise ValueError("DATE_CONFLICT")
+    else:
+        spec_date = spec.get("index_metadata", {}).get("decision_date")
+        if not isinstance(spec_date, str):
+            raise ValueError("MISSING_INDEX_DATE")
+        try:
+            expected_date = dt.date.fromisoformat(spec_date)
+        except ValueError as exc:
+            raise ValueError("DATE_CONFLICT") from exc
+        if expected_date.year != case.get("decision_year", expected_date.year):
+            raise ValueError("DATE_CONFLICT")
     observed_date = meta["decision_date"]
     if not isinstance(observed_date, str):
         raise ValueError("DATE_CONFLICT")
     try:
         parsed_observed = dt.date.fromisoformat(observed_date)
-        parsed_spec = dt.date.fromisoformat(spec_date)
     except ValueError as exc:
         raise ValueError("DATE_CONFLICT") from exc
-    if parsed_observed != parsed_spec:
+    if parsed_observed != expected_date:
         raise ValueError("DATE_CONFLICT")
-    if parsed_spec.year != case.get("decision_year", parsed_spec.year):
-        raise ValueError("DATE_CONFLICT")
-    decision_date = parsed_spec.isoformat()
-    decision_year = parsed_spec.year
+    decision_date = expected_date.isoformat()
+    decision_year = expected_date.year
 
     bench = meta["bench"]
     if (
@@ -112,9 +127,7 @@ def validate_writer(case, spec, cache, index, answer):
         raise ValueError("INCOMPLETE_OR_DUPLICATED_CORAM")
     bench = [name.strip() for name in bench]
 
-    record = metadata.record_for(case["id"])
     if record:
-        metadata.assert_pre_generation_ready(record, spec, case)
         if not record.get("primary_citation"):
             raise ValueError("METADATA_CONFLICT_REVIEW_REQUIRED:PRIMARY_CITATION")
         primary = record["primary_citation"].strip()
@@ -148,7 +161,7 @@ def validate_writer(case, spec, cache, index, answer):
     asserted_citations = [r["value"] for r in reporters]
     if neutral is not None:
         asserted_citations.append(neutral)
-    metadata.validate_citations(
+    citation_proofs = metadata.validate_citations(
         record if record else {
             "primary_citation": primary, "parallel_citations": [],
             "neutral_citation": None, "verification_state": "UNVERIFIED",
@@ -273,6 +286,7 @@ def validate_writer(case, spec, cache, index, answer):
         "coram_evidence_ids": coram_ids,
         "identity_evidence_ids": list(meta["identity_evidence_ids"]),
         "citation_evidence_ids": list(meta["citation_evidence_ids"]),
+        "citation_proofs": citation_proofs,
         "metadata_record": {
             "canonical_case_id": record["canonical_case_id"],
             "canonical_display_title": record["canonical_display_title"],
@@ -510,6 +524,10 @@ def validate_targeted_correction(old_draft, new_draft, old_binding, new_binding,
 
 def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, progress=None):
     router = router or model_router.ModelRouter(folder)
+    if not isinstance(job, (tuple, list)) or len(job) != 3:
+        raise ValueError("EVIDENCE_IDENTITY_MISMATCH:JOB")
+    case, spec, cache = job
+    metadata_record = metadata.preflight_job(job, case_id)
 
     def notify(state, checkpoint=None):
         if progress is not None:
@@ -647,21 +665,26 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
             return None
         try:
             saved = json.loads(path.read_text(encoding="utf-8"))
-            if (not isinstance(saved, dict) or saved.get("case_id", case_id) != case_id
-                    or saved.get("index_sha256") != index["index_sha256"]):
-                return None
+        except (OSError, ValueError) as exc:
+            raise ValueError("REPAIR_CHECKPOINT_REVIEW_REQUIRED:INVALID_CHECKPOINT") from exc
+        if (not isinstance(saved, dict) or saved.get("case_id") != case_id
+                or saved.get("index_sha256") != index["index_sha256"]):
+            raise ValueError("REPAIR_CHECKPOINT_REVIEW_REQUIRED:CHECKPOINT_IDENTITY")
+        try:
             draft_obj, check_ids, binding = validate_writer(case, spec, cache, index, saved["answer"])
             provenance = saved.get("provenance") or {}
             if not isinstance(provenance, dict):
-                return None
+                raise ValueError("REPAIR_CHECKPOINT_REVIEW_REQUIRED:INVALID_PROVENANCE")
             # Legacy drafts were written under the previous single-writer
             # routing (gemini-3.5-flash-lite); treat that as provenance.
             if not provenance.get("generator_models"):
                 provenance["generator_models"] = ["gemini-3.5-flash-lite"]
             provenance.setdefault("repair_models", [])
             return draft_obj, check_ids, binding, saved["answer"], provenance
-        except (OSError, ValueError, KeyError, TypeError):
-            return None
+        except ValueError as exc:
+            raise ValueError(f"REPAIR_CHECKPOINT_REVIEW_REQUIRED:INVALID_CHECKPOINT:{exc}") from exc
+        except (OSError, KeyError, TypeError) as exc:
+            raise ValueError("REPAIR_CHECKPOINT_REVIEW_REQUIRED:INVALID_CHECKPOINT") from exc
 
     def build_audit_input(draft_obj, check_ids, binding):
         data = _audit_draft(draft_obj, check_ids, binding)
@@ -684,6 +707,7 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
             "coram_evidence_ids": binding["coram_evidence_ids"],
             "identity_evidence_ids": binding["identity_evidence_ids"],
             "citation_evidence_ids": binding["citation_evidence_ids"],
+            "citation_proofs": binding.get("citation_proofs"),
             "claims": [
                 {
                     "claim_id": c["claim_id"], "box": c["box"], "summary": c["summary"],
@@ -713,21 +737,21 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
         }
         return draft_obj, metrics, stats
 
-    case, spec, cache = job
     index = ei.build_index(case["id"], cache["source_sha256"], cache["text_sha256"], cache["pages"])
     ei.validate_index(index, case["id"], cache["source_sha256"], cache["text_sha256"])
-    metadata_record = metadata.record_for(case["id"])
-    if metadata_record:
-        metadata.assert_pre_generation_ready(metadata_record, spec, case)
     registry_hint = {
         "id": case["id"], "title": case["title"], "court": case["court"],
         "slug": case["slug"], "citation": case.get("citation"),
-        "decision_year": case.get("decision_year"),
+        "decision_year": metadata_record["decision_year"] if metadata_record else case.get("decision_year"),
     }
+    index_meta = dict(spec.get("index_metadata") or {})
+    if metadata_record and metadata_record.get("decision_date"):
+        index_meta["decision_date"] = metadata_record["decision_date"]
+        index_meta["decision_year"] = metadata_record["decision_year"]
     index_hint = {
-        key: spec.get("index_metadata", {}).get(key)
+        key: index_meta.get(key)
         for key in ("decision_date", "decision_year", "case_title", "court", "citation")
-        if spec.get("index_metadata", {}).get(key) is not None
+        if index_meta.get(key) is not None
     }
     view = ei.model_view(index, screen, registry_hint, index_hint)
 

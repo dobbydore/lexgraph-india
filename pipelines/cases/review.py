@@ -16,6 +16,7 @@ if __name__ == '__main__':
     sys.path.insert(0, str(ROOT))
 
 from pipelines.pilot.common import canonical_json_bytes, sha256_hex
+from pipelines.automation import metadata as automation_metadata
 
 REGISTRY = ROOT / 'pipelines/seed/manifests/ica_50_cases.json'
 PILOT_CASE = 'CASE_1903_PC_MOHORI_BIBEE'
@@ -300,6 +301,37 @@ def assess(evidence_dir: Path | None = None, ledgers: list[Path] | None = None, 
                     row[section + '_state'] = 'VERIFIED'
                 except (KeyError, ValueError, TypeError) as exc:
                     row['blockers'].append(f'{section.upper()}_REVIEW: {exc}')
+            # Newer acquisition workflow: unresolved metadata or material
+            # omissions remain blocking even when all human attestations are
+            # otherwise valid. The legacy Mohori pilot above is preserved.
+            record = automation_metadata.record_for(cid)
+            material_omission = (
+                draft.get('material_omission') is True
+                or (isinstance(draft.get('metadata'), dict)
+                    and draft['metadata'].get('material_omission') is True)
+                or any(str(flag).upper() == 'MATERIAL_OMISSION'
+                       for flag in (draft.get('editorial_flags') or []))
+            )
+            if not record:
+                row['blockers'].append('METADATA_RECORD_MISSING')
+            else:
+                if record.get('unresolved_conflicts'):
+                    row['blockers'].append('METADATA_REVIEW_REQUIRED: ' + ','.join(record['unresolved_conflicts']))
+                if not automation_metadata.publication_eligible(
+                    record, audit_accepted=True, human_verified=True,
+                    material_omission=material_omission,
+                ):
+                    row['blockers'].append('METADATA_OR_EDITORIAL_REVIEW_REQUIRED')
+                if material_omission:
+                    row['blockers'].append('MATERIAL_OMISSION_REVIEW_REQUIRED')
+                draft_meta = draft['metadata']
+                if (record.get('primary_citation')
+                        and automation_metadata.citation_key(draft_meta['primary_citation'])
+                        != automation_metadata.citation_key(record['primary_citation'])):
+                    row['blockers'].append('METADATA_DRAFT_CITATION_MISMATCH')
+                if (record.get('decision_date')
+                        and draft_meta['decision_date'] != record['decision_date']):
+                    row['blockers'].append('METADATA_DRAFT_DATE_MISMATCH')
             if meta['status']['value'] == 'UNKNOWN':
                 row['blockers'].append('UNKNOWN_STATUS_NEEDS_D1_SCHEMA_SUPPORT')
             if not row['blockers']:
