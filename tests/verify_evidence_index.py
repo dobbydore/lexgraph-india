@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from pipelines.automation import agents, evidence_index as ei, indexed, privacy
+from pipelines.automation import agents, evidence_index as ei, indexed, metadata, privacy
 from pipelines.cases import review
 
 PARAGRAPHS = [
@@ -66,8 +66,29 @@ CACHE = {
     "text_sha256": "b" * 64,
     "pages": [{"page": 1, "text": PAGE1}, {"page": 2, "text": PAGE2}],
 }
-SPEC = {"index_metadata": {"decision_date": "2000-01-05"}}
+SPEC = {
+    "index_metadata": {"decision_date": "2000-01-05"},
+    "document_sha256": CACHE["source_sha256"],
+    "text_sha256": CACHE["text_sha256"],
+}
 JOB = (CASE, SPEC, CACHE)
+
+# Explicit isolated synthetic metadata fixture; production unknown IDs remain rejected.
+metadata.register_test_fixture({
+    "canonical_case_id": CASE["id"],
+    "canonical_display_title": CASE["title"],
+    "historical_title_aliases": [],
+    "decision_date": "2000-01-05",
+    "decision_year": 2000,
+    "reporter_year": 2000,
+    "primary_citation": "AIR 2000 SC 1",
+    "parallel_citations": [],
+    "neutral_citation": None,
+    "source_partition": [],
+    "metadata_evidence": [],
+    "verification_state": "VERIFIED_PRIMARY_SOURCE",
+    "unresolved_conflicts": [],
+})
 
 
 def write_verification(folder):

@@ -122,7 +122,7 @@ class MetadataIntegrityTests(unittest.TestCase):
         self.assertEqual(calls, [])
 
     def test_unresolved_source_conflict_blocks_publication(self):
-        unresolved = self.catalog["CASE_1959_SC_GHERULAL_PARAKH"]
+        unresolved = self.catalog["CASE_1900_CAL_RAJLUKHY_DABEE"]
         self.assertIn("PRIMARY_CITATION_REQUIRES_PRIMARY_SOURCE",
                       unresolved["unresolved_conflicts"])
         self.assertFalse(metadata.publication_eligible(
@@ -144,14 +144,28 @@ class MetadataIntegrityTests(unittest.TestCase):
 
     def test_incorrect_reporter_pages_are_detected(self):
         chacko = self.catalog["CASE_1970_SC_MC_CHACKO"]
-        self.assertEqual(chacko["primary_citation"], "AIR 1970 SC 500")
+        self.assertEqual(chacko["primary_citation"], "[1970] 1 S.C.R. 658")
+        conflicts = {c["field"]: c for c in chacko["registry_conflicts"]}
+        self.assertEqual(conflicts["primary_citation"]["registry"], "AIR 1970 SC 504")
+        self.assertEqual(conflicts["air_parallel_citation"]["judis_reference"],
+                         "AIR 1970 SC 500")
         self.assertFalse(metadata.citation_supported(
             chacko, "AIR 1970 SC 504", evidence_text="1970 AIR 500",
             citation_evidence_ids=["P001_B001"],
         ))
+        # The JUDIS AIR 500 reference is preserved as a lead, but only with its
+        # own matching evidence; it is not promoted to the verified primary.
         self.assertTrue(metadata.citation_supported(
             chacko, "AIR 1970 SC 500", evidence_text="1970 AIR 500",
             citation_evidence_ids=["P001_B001"],
+        ))
+        self.assertFalse(metadata.citation_supported(
+            chacko, "AIR 1970 SC 500", evidence_text="unrelated text",
+            citation_evidence_ids=["P001_B001"],
+        ))
+        self.assertTrue(metadata.citation_supported(
+            chacko, "[1970] 1 S.C.R. 658",
+            evidence_text="1970 1 S.C.R. 658", citation_evidence_ids=["P001_B001"],
         ))
 
     def test_decision_year_and_reporter_year_may_differ(self):
