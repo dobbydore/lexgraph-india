@@ -107,9 +107,17 @@ Never invent evidence IDs, never modify evidence and never repeat quotations or 
 select evidence IDs only. Every claim must carry a unique claim_id, an original concise summary
 (<=900 characters) and one or more supporting evidence_ids from the same case.
 
+Use the judgment body for factual and legal support. Cover, where the judgment supplies them:
+material facts and procedural history, questions of law, applicable statutory provisions,
+material arguments of the parties, the Court's reasoning, case-specific application of legal
+principles, final disposition, and material qualifications or exceptions. Distinguish arguments
+from judicial findings and exclude headnotes as sole factual authority. Prefer individually
+verifiable factual assertions; do not impose an arbitrary maximum number of claims.
+
 Return exactly {"metadata":{...},"boxes":{...}} with all four boxes
-(factsInSummary, legalIssuesDiscussed, judgment, keyLegalTakeaways) present and non-empty,
-each holding one to four claims, each claim {"claim_id":str,"summary":str,"evidence_ids":[str]}.
+(factsInSummary, legalIssuesDiscussed, judgment, keyLegalTakeaways) present and non-empty.
+Each box may contain as many individually verifiable atomic claims as the judgment requires;
+there is no fixed maximum. Each claim is {"claim_id":str,"summary":str,"evidence_ids":[str]}.
 metadata has exactly these keys:
 - observed_court: the court that decided the judgment as printed in the judgment or reporter
   heading; if no court name is printed, repeat registry_hint.court. Preserve wording/case.
@@ -139,8 +147,12 @@ You receive the complete screened judgment as physical pages of addressable evid
 the generated draft with each claim_id and its referenced evidence IDs, and the full check_ids list.
 An evidence ID existing does not prove the associated claim is legally correct: read the block
 and decide whether it actually supports the claim. Inspect contrary passages, dissenting
-opinions, material omissions, qualifications and the final disposition. Independently select
-the evidence IDs you rely on; do not merely copy the draft's IDs. Metadata title, court,
+opinions, material omissions, qualifications and the final disposition. Perform two distinct
+reviews: (1) factual accuracy of every claim against the supplied evidence and (2) material
+completeness of the draft against the whole judgment, covering material facts, procedural
+history, questions of law, applicable statutory provisions, material arguments, Court reasoning,
+case-specific application, final disposition and material qualifications or exceptions.
+Independently select the evidence IDs you rely on; do not merely copy the draft's IDs. Metadata title, court,
 decision date, citation and status are populated deterministically from verified primary-source
 metadata, not from the registry alone. Check for a substantive conflict in the judgment
 (conflicting citation/date, wrong reporter page, or title mismatch); registry-only citations

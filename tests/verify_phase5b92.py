@@ -138,6 +138,22 @@ class EntryChecks(unittest.TestCase):
             dispatch.assert_not_called()
 
 
+class PromptCompletenessChecks(unittest.TestCase):
+    def test_writer_and_auditor_require_completeness_without_claim_cap(self):
+        import re
+
+        from pipelines.automation import gemini
+        writer = re.sub(r"\s+", " ", gemini.WRITER_INSTRUCTIONS).casefold()
+        auditor = re.sub(r"\s+", " ", gemini.AUDITOR_INSTRUCTIONS).casefold()
+        self.assertNotIn("one to four", writer)
+        for term in ("no fixed maximum", "procedural history", "statutory provisions",
+                     "qualifications or exceptions", "final disposition"):
+            self.assertIn(term, writer)
+        for term in ("factual accuracy", "material completeness", "material omissions",
+                     "procedural history", "final disposition"):
+            self.assertIn(term, auditor)
+
+
 class ProofAndRemediationChecks(unittest.TestCase):
     def test_proof_methods_and_validated_record_fields(self):
         record = m.record_for(ITC)
