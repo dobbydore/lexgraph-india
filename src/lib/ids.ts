@@ -67,3 +67,7 @@ export function assertCanonicalId(nodeType: string, rawId: string): string {
   }
   return rawId;
 }
+
+export function isCanonicalId(value: string): boolean {
+  return value === value.trim() && NODE_TYPES.some(type => VALIDATORS[type].test(value));
+}

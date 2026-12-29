@@ -8,6 +8,8 @@ citations, source partition, metadata evidence and verification state.
 """
 from __future__ import annotations
 
+import copy
+import hashlib
 import json
 import re
 import unicodedata
@@ -69,6 +71,8 @@ _SCR_PATTERNS = (
     re.compile(rf"\b({_YEAR})\s+SCR\s*\(?\s*(\d{{1,2}})\s*\)?\s+(\d{{1,5}})\b"),
     # Alternate order: SCR (1) 1998 456
     re.compile(rf"\bSCR\s*\(?\s*(\d{{1,2}})\s*\)?\s+({_YEAR})\s+(\d{{1,5}})\b"),
+    # JUDIS header order, e.g. 1959 SCR Supl. (2) 406. A number is required.
+    re.compile(rf"\b({_YEAR})\s+SCR\s+(?:SUPL|SUPP|SUPPL|SUPPLEMENT)\s+([1-9][0-9]?)\s+([1-9][0-9]{{0,4}})\b"),
 )
 _SCC_PATTERNS = (
     re.compile(rf"\b({_YEAR})\s+(\d{{1,2}})\s+SCC\s+(\d{{1,5}})\b"),
@@ -107,7 +111,7 @@ def _extract_signatures(value: str):
     for pattern in _SCR_PATTERNS:
         for match in pattern.finditer(text):
             first, second, third = match.groups()
-            if pattern is _SCR_PATTERNS[0]:
+            if pattern is _SCR_PATTERNS[0] or pattern is _SCR_PATTERNS[4]:
                 year, supplement, page = int(first), int(second) if second else None, int(third)
                 signatures.add(("SCR", year, None, page, None, supplement))
             elif pattern is _SCR_PATTERNS[3]:
@@ -160,18 +164,28 @@ def _citation_year(value: str):
     return int(match.group(1)) if match else None
 
 
-def _read_json(path: Path):
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+def _unique_fields(items):
+    obj = dict(items)
+    if len(obj) != len(items):
+        raise ValueError("DUPLICATE_CATALOG_FIELD")
+    return obj
 
 
-@lru_cache(maxsize=8)
-def _load_catalog_cached(manifest_s: str, addendum_s: str, corrections_s: str):
-    manifest = _read_json(Path(manifest_s))
-    addendum = _read_json(Path(addendum_s))
-    corrections = _read_json(Path(corrections_s)) if Path(corrections_s).is_file() else {"cases": {}}
-    plans = {item["id"]: item for item in manifest.get("cases", [])}
-    specs = {item.get("case_id"): item for item in addendum.get("cases", [])}
-    corrections_cases = corrections.get("cases", {})
+@lru_cache(maxsize=3)
+def _load_catalog_cached(manifest_bytes: bytes, addendum_bytes: bytes, corrections_bytes: bytes):
+    # Cache by the contents of all three files. Long-lived workers must notice
+    # replacement at the same pathname and never lose a missing corrections file.
+    manifest, addendum, corrections = (
+        json.loads(raw, object_pairs_hook=_unique_fields)
+        for raw in (manifest_bytes, addendum_bytes, corrections_bytes)
+    )
+    plans = {item["id"]: item for item in manifest["cases"]}
+    specs = {item["case_id"]: item for item in addendum["cases"]}
+    corrections_cases = corrections["cases"]
+    if len(plans) != len(manifest["cases"]) or len(specs) != len(addendum["cases"]):
+        raise ValueError("DUPLICATE_CATALOG_CASE")
+    if set(plans) != set(specs) or not set(corrections_cases) <= set(plans):
+        raise ValueError("CATALOG_CASE_MISMATCH")
     date_notes = {}
     for note in addendum.get("source_metadata_notes") or []:
         if isinstance(note, dict) and note.get("field") == "decision_date":
@@ -217,25 +231,16 @@ def _load_catalog_cached(manifest_s: str, addendum_s: str, corrections_s: str):
             })
         evidence = list(override.get("metadata_evidence") or [])
         if reconciled:
-            frozen_citation = idx.get("sc_citation") or None
-            observed = (
-                f"Frozen judgment acquisition record; decision date {decision_date}; "
-                f"index title {idx.get('index_title') or plan.get('title')}; "
-                f"printed citation {frozen_citation or 'not extracted'}; "
-                f"index neutral citation {neutral or 'none'}"
-            )
-            generic_citations = [value for value in (frozen_citation, neutral) if value]
+            # Discovery metadata may help bind the source file, but is neither a
+            # transcription of page one nor an independent citation observation.
             evidence.append({
                 "case_id": case_id,
-                "citation": frozen_citation,
-                "citations": generic_citations,
+                "evidence_kind": "ACQUISITION_INDEX",
                 "source": spec.get("source_url"),
                 "source_url": spec.get("source_url"),
                 "source_sha256": spec.get("document_sha256"),
-                "source_location": f"{spec.get('source_url')} (PDF page 1 / acquisition index record)",
-                "page": 1,
+                "source_location": "Acquisition index record only",
                 "text_sha256": spec.get("text_sha256"),
-                "observed": observed,
                 "index_metadata": idx,
                 "source_note": spec.get("source_notes"),
                 "note": "Frozen judgment acquisition record; registry metadata is an unverified discovery clue.",
@@ -293,11 +298,11 @@ def _load_catalog_cached(manifest_s: str, addendum_s: str, corrections_s: str):
 
 
 def load_catalog(manifest_path=None, addendum_path=None, corrections_path=None):
-    return _load_catalog_cached(
-        str(Path(manifest_path or MANIFEST).resolve()),
-        str(Path(addendum_path or ADDENDUM).resolve()),
-        str(Path(corrections_path or CORRECTIONS).resolve()),
-    )
+    return copy.deepcopy(_load_catalog_cached(
+        Path(manifest_path or MANIFEST).read_bytes(),
+        Path(addendum_path or ADDENDUM).read_bytes(),
+        Path(corrections_path or CORRECTIONS).read_bytes(),
+    ))
 
 
 _TEST_FIXTURES = {}
@@ -407,43 +412,48 @@ def _validated_metadata_proof(record, citation: str):
                 if signature_matches(wanted, signature)]
     if not approved:
         return None
+    # Only a separate source correction may supply a missing reporter.
+    # An index row bound to the PDF hash still only proves the file identity.
+    corrections = json.loads(CORRECTIONS.read_bytes(), object_pairs_hook=_unique_fields)
+    external = corrections["cases"].get(case_id, {}).get("metadata_evidence", [])
     for entry in record.get("metadata_evidence") or []:
         if not isinstance(entry, dict) or entry.get("case_id") != case_id:
             continue
+        if ("index_metadata" in entry or entry.get("evidence_kind") == "ACQUISITION_INDEX"
+                or entry not in external):
+            continue
         digest = entry.get("source_sha256")
         location = entry.get("source_location")
-        if not (isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{64}", digest)):
+        source = entry.get("source_url")
+        page = entry.get("page")
+        if not (isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{64}", digest)
+                and isinstance(location, str) and location.strip()
+                and isinstance(source, str) and source.startswith("https://")
+                and type(page) is int and page >= 1):
             continue
-        if not (isinstance(location, str) and location.strip()):
+        # Require both an exact field and its corresponding observation.
+        # A field copied from the catalogue cannot corroborate itself.
+        cited = entry.get("citation")
+        observed = entry.get("observed")
+        if not (isinstance(cited, str) and citation_signature(cited) == wanted
+                and isinstance(observed, str) and citation_in_text(citation, observed)):
             continue
-        exact = entry.get("citation")
-        exact_match = False
-        if isinstance(exact, str):
-            exact_signature = citation_signature(exact)
-            exact_match = bool(exact_signature and signature_matches(wanted, exact_signature))
-        if not exact_match:
-            for candidate in entry.get("citations") or []:
-                candidate_signature = citation_signature(candidate)
-                if candidate_signature and signature_matches(wanted, candidate_signature):
-                    exact_match = True
-                    break
-        if not exact_match:
-            observed = entry.get("observed") or ""
-            exact_match = isinstance(observed, str) and citation_in_text(citation, observed)
-        if exact_match:
-            return {
-                "method": "validated_record",
-                "citation": citation,
-                "case_id": case_id,
-                "source_sha256": digest,
-                "source_location": location,
-                "metadata_evidence": entry,
-            }
+        if any(sig[:2] == wanted[:2] and not signature_matches(wanted, sig)
+               for sig in _extract_signatures(observed)):
+            continue
+        return {
+            "method": "validated_record",
+            "citation": citation,
+            "case_id": case_id,
+            "source_sha256": digest,
+            "source_location": location,
+            "metadata_evidence": entry,
+        }
     return None
 
 
 def citation_proof(record, citation: str, *, evidence_text: str = "",
-                   citation_evidence_ids=()):
+                   citation_evidence_ids=(), evidence_runs=None):
     """Trace citation to resolved evidence or a validated independent record.
 
     Returns proof details (method preserved) or None. A nonempty ID and a
@@ -456,24 +466,47 @@ def citation_proof(record, citation: str, *, evidence_text: str = "",
     wanted = citation_signature(citation)
     if not wanted:
         return None
-    seen = _extract_signatures(evidence_text or "")
-    for candidate in seen:
-        if signature_matches(wanted, candidate):
-            return {
-                "method": "resolved_evidence",
-                "citation": citation,
-                "evidence_ids": list(citation_evidence_ids),
-                "signature": list(candidate),
-            }
-    # An explicitly contradictory citation for the reviewer's citation (same
-    # reporter/year with a different page, supplement, volume or court) blocks
-    # use of the record fallback.
-    for candidate in seen:
-        if (candidate[0] == wanted[0] and candidate[1] == wanted[1]
-                and not signature_matches(wanted, candidate)
-                and (candidate[2] != wanted[2] or candidate[3] != wanted[3]
-                     or candidate[4] != wanted[4] or candidate[5] != wanted[5])):
+    if (not isinstance(citation_evidence_ids, (list, tuple))
+            or len(citation_evidence_ids) > 12
+            or any(not isinstance(ref, str) or not re.fullmatch(r"P[0-9]{3}_B[0-9]{3}", ref)
+                   or ref.startswith("P000") or ref.endswith("B000") for ref in citation_evidence_ids)
+            or len(set(citation_evidence_ids)) != len(citation_evidence_ids)):
+        return None
+    # The raw text interface is for one block. Multiple IDs require
+    # source-bounded runs computed from the validated index.
+    if evidence_runs is None:
+        if len(citation_evidence_ids) != 1:
             return None
+        evidence_runs = [evidence_text]
+    elif evidence_text:
+        return None
+    if (not isinstance(evidence_runs, (list, tuple))
+            or not 0 < len(evidence_runs) <= len(citation_evidence_ids)
+            or any(not isinstance(t, str) or not t.strip() for t in evidence_runs)):
+        return None
+    seen = set()
+    for run in evidence_runs:
+        seen.update(_extract_signatures(run))
+    # Any competing same-reporter/year entry requires a narrower evidence
+    # selection or human review. Do this before either success path.
+    if any(sig[:2] == wanted[:2] and not signature_matches(wanted, sig) for sig in seen):
+        return None
+    if len({sig[4] for sig in seen if sig[:2] == wanted[:2] and sig[4]}) > 1:
+        return None
+    matches = [sig for sig in seen if signature_matches(wanted, sig)]
+    if matches:
+        candidate = min(matches, key=lambda sig: (sig != wanted, not sig[4], repr(sig)))
+        return {
+            "method": "resolved_evidence",
+            "citation": citation,
+            "evidence_ids": list(citation_evidence_ids),
+            "signature": list(candidate),
+        }
+    # An unrelated resolved block must never become citation proof, even
+    # when a second document supports the catalogue value.
+    if not any(signature_matches(anchor, candidate)
+               for anchor in approved_citation_signatures(record) for candidate in seen):
+        return None
     return _validated_metadata_proof(record, citation)
 
 
@@ -485,7 +518,7 @@ def citation_supported(record, citation: str, *, evidence_text: str = "",
 
 
 def validate_citations(record, citations, *, evidence_text: str = "",
-                       citation_evidence_ids=()):
+                       citation_evidence_ids=(), evidence_runs=None):
     if not citation_evidence_ids:
         raise ValueError("CITATION_EVIDENCE_MISSING")
     if not citations:
@@ -493,7 +526,7 @@ def validate_citations(record, citations, *, evidence_text: str = "",
     proofs = []
     for citation in citations:
         proof = citation_proof(record, citation, evidence_text=evidence_text,
-                               citation_evidence_ids=citation_evidence_ids)
+                               citation_evidence_ids=citation_evidence_ids, evidence_runs=evidence_runs)
         if proof is None:
             raise ValueError(f"CITATION_UNSUPPORTED:{citation}")
         proofs.append(proof)
@@ -549,8 +582,9 @@ def preflight_job(job, case_id=None):
     case, spec, cache = job
     if not isinstance(case, dict) or not isinstance(spec, dict) or not isinstance(cache, dict):
         raise ValueError("EVIDENCE_IDENTITY_MISMATCH:JOB")
-    requested = case_id or case.get("id")
-    if case.get("id") != requested:
+    requested = case.get("id") if case_id is None else case_id
+    if (not isinstance(requested, str) or not requested or case.get("id") != requested
+            or any(obj.get("case_id", requested) != requested for obj in (spec, cache))):
         raise ValueError("METADATA_CONFLICT_REVIEW_REQUIRED:JOB_CASE_ID_MISMATCH")
     record = record_for(requested)
     assert_pre_generation_ready(record, spec, case)
@@ -564,6 +598,23 @@ def preflight_job(job, case_id=None):
             raise ValueError(f"EVIDENCE_IDENTITY_MISMATCH:{cache_key}")
         if actual != expected:
             raise ValueError(f"EVIDENCE_IDENTITY_MISMATCH:{cache_key}")
+    # Compare both supplied hashes against the pinned acquisition record. Two
+    # mutually consistent caller-supplied dictionaries alone cannot prove identity.
+    if record.get("canonical_case_id") != requested:
+        raise ValueError("EVIDENCE_IDENTITY_MISMATCH:RECORD")
+    for reference in record.get("metadata_evidence", []):
+        if "index_metadata" not in reference:
+            continue
+        if any(reference.get(k) != cache[k] for k in ("source_sha256", "text_sha256")):
+            raise ValueError("EVIDENCE_IDENTITY_MISMATCH:FROZEN_SOURCE")
+        pages = cache.get("pages") or []
+        if not pages or any(not isinstance(p, dict) or p.get("page") != i
+                            or not isinstance(p.get("text"), str) or not p["text"].strip()
+                            for i, p in enumerate(pages, 1)):
+            raise ValueError("EVIDENCE_IDENTITY_MISMATCH:PAGE_SEQUENCE")
+        stitched = "\n\f\n".join(p["text"] for p in pages).strip()
+        if hashlib.sha256(stitched.encode()).hexdigest() != cache["text_sha256"]:
+            raise ValueError("EVIDENCE_IDENTITY_MISMATCH:PAGE_CONTENT")
     return record
 
 

@@ -9,6 +9,8 @@ import {
 
 interface MiddlewareBindings {
   ENVIRONMENT?: string;
+  DB?: D1Database;
+  CONTENT_BUCKET?: R2Bucket;
 }
 
 function requestHostname(request: Request, url: URL): string {
@@ -48,6 +50,11 @@ function finalizeResponse(
 export const onRequest = defineMiddleware(async (context, next) => {
   const bindings = env as unknown as MiddlewareBindings;
   const environment = bindings?.ENVIRONMENT;
+  if (environment === "production" && (!bindings.DB || !bindings.CONTENT_BUCKET)) {
+    return new Response("Production storage is unavailable", {
+      status: 503, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" },
+    });
+  }
   const hostname = requestHostname(context.request, context.url);
   const noindex = shouldNoindex(environment, hostname);
 

@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -41,7 +42,7 @@ def verify_workspace(workspace: Path | None = None) -> dict:
         digest = _sha256(agents)
         try:
             prefix_ok = agents.read_text(encoding="utf-8").startswith(TRUSTED_AGENTS_PREFIX)
-        except OSError:
+        except (OSError, UnicodeError):
             prefix_ok = False
         if digest != TRUSTED_AGENTS_SHA256:
             blockers.append("UNTRUSTED_AGENTS_MD_HASH")
@@ -95,16 +96,17 @@ def _verify_suite(workspace: Path, module: str, filename: str, prefix: str,
                 "blockers": [f"{prefix}_EXECUTION_FAILED"],
                 "detail": type(error).__name__}
     output = (result.stdout or "") + "\n" + (result.stderr or "")
+    ran = bool(re.search(r"(?m)^Ran 7 tests in [^\n]+$", output))
     passed = (
         result.returncode == 0
-        and "Ran 7 tests" in output
-        and "OK" in output
+        and ran
+        and output.rstrip().endswith("\nOK")
     )
     return {
         "module": module,
         "passed": passed,
         "returncode": result.returncode,
-        "tests_ran": 7 if "Ran 7 tests" in output else None,
+        "tests_ran": 7 if ran else None,
         "blockers": [] if passed else [f"{prefix}_FAILED"],
     }
 

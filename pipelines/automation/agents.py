@@ -96,6 +96,7 @@ class Budget:
         self.path = folder / "usage.sqlite"
         self.limit = int(limit)
         self.quota = QuotaManager(folder, day_limit_override=self.limit)
+        self.limit = self.quota.shared_limit("requests_per_day")
 
     def was_reserved(self, key, role=None):
         return self.quota.was_reserved(key, role)

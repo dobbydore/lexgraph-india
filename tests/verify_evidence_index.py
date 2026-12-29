@@ -174,8 +174,14 @@ def auditor_answer(index, check_ids, *, verdicts=None, contrary_id=None):
                 "evidence_ids": [ev], "contrary_evidence_ids": [],
                 "reason": "The cited block supports the claim.",
             })
+    from pipelines.automation.coverage_review import TOPICS
+    ids = [i for i in check_ids if i not in indexed.RESERVED_CHECKS]
     return {
         "checks": checks,
+        "coverage": [{"topic": topic, "status": "COVERED",
+                      "claim_ids": ids[1:2] if topic == "issues" else (ids[2:3] if topic == "disposition" else ids[:1]),
+                      "evidence_ids": [ev],
+                      "reason": "Synthetic fixture for " + topic} for topic in TOPICS],
         "material_omission": False,
         "high_risk": False,
         "omission_evidence_ids": [],

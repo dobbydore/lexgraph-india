@@ -15,7 +15,9 @@ import hashlib
 import inspect
 import json
 import queue
+import secrets
 import signal
+import sys
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
@@ -251,6 +253,8 @@ class JobStore:
                 lane="deterministic", category=None, reasons=None, pages=None,
                 landmark=False, short=None, has_validated_draft=False):
         now = now or dt.datetime.now(dt.UTC)
+        if type(max_attempts) is not int or max_attempts < 1:
+            raise ValueError("INVALID_ATTEMPT_LIMIT")
         job_key = key or self.job_key(case_id, revision, task)
         if lane not in ("deterministic", "inference"):
             raise ValueError("INVALID_JOB_LANE")
@@ -264,9 +268,12 @@ class JobStore:
             try:
                 db.execute("BEGIN IMMEDIATE")
                 existing = db.execute(
-                    "SELECT id FROM jobs WHERE job_key=?", (job_key,)
+                    "SELECT id,case_id,revision,task,lane FROM jobs WHERE job_key=?", (job_key,)
                 ).fetchone()
                 if existing:
+                    if (existing["case_id"], existing["revision"], existing["task"], existing["lane"]) != (
+                            case_id, revision, task, lane):
+                        raise ValueError("JOB_KEY_IDENTITY_CONFLICT")
                     db.commit()
                     return existing["id"], False
                 cursor = db.execute(
@@ -315,10 +322,11 @@ class JobStore:
                 db.execute("BEGIN IMMEDIATE")
                 cursor = db.execute(
                     """
-                    UPDATE jobs SET state='PENDING', lease_owner=NULL, lease_expires=NULL,
+                    UPDATE jobs SET state=CASE WHEN attempt >= max_attempts THEN 'FAILED'
+                                               ELSE 'PENDING' END, lease_owner=NULL, lease_expires=NULL,
                         next_attempt_at=NULL, error='LEASE_EXPIRED', updated_at=?
                     WHERE state IN ('PREPROCESSING','WRITING','VALIDATING','AUDITING','REPAIRING')
-                      AND lease_expires IS NOT NULL AND lease_expires < ?
+                      AND lease_expires IS NOT NULL AND lease_expires <= ?
                     """,
                     (_timestamp(now), _timestamp(now)),
                 )
@@ -331,6 +339,8 @@ class JobStore:
     def claim(self, worker_id, lease_seconds=120, now=None, lane=None,
               aging_per_hour=DEFAULT_AGING_PER_HOUR, aging_cap=AGING_CAP):
         now = now or dt.datetime.now(dt.UTC)
+        if not worker_id or lease_seconds <= 0:
+            raise ValueError("INVALID_LEASE")
         now_text = _timestamp(now)
         expires = _timestamp(now + dt.timedelta(seconds=lease_seconds))
         with self.pool.acquire() as db:
@@ -339,7 +349,7 @@ class JobStore:
                 rows = db.execute(
                     """
                     SELECT j.* FROM jobs j
-                    WHERE j.state IN ('PENDING','RETRY_WAIT')
+                    WHERE j.state IN ('PENDING','RETRY_WAIT') AND j.attempt < j.max_attempts
                       AND (j.next_attempt_at IS NULL OR j.next_attempt_at <= ?)
                       AND (? IS NULL OR j.lane = ?)
                       AND (j.depends_on IS NULL OR EXISTS (
@@ -380,15 +390,15 @@ class JobStore:
         expires = _timestamp(now + dt.timedelta(seconds=lease_seconds))
         with self.pool.acquire() as db:
             cur = db.execute(
-                "UPDATE jobs SET lease_expires=?, updated_at=? WHERE id=? AND lease_owner=?",
-                (expires, _timestamp(now), job_id, worker_id),
+                "UPDATE jobs SET lease_expires=?, updated_at=? WHERE id=? AND lease_owner=? AND lease_expires > ?",
+                (expires, _timestamp(now), job_id, worker_id, _timestamp(now)),
             )
             db.commit()
             return cur.rowcount == 1
 
     def set_state(self, job_id, worker_id, state, checkpoint=None, now=None,
                   lease_seconds=120):
-        if state not in STATES:
+        if state not in ACTIVE_STATES:
             raise ValueError("INVALID_JOB_STATE")
         now = now or dt.datetime.now(dt.UTC)
         with self.pool.acquire() as db:
@@ -397,24 +407,20 @@ class JobStore:
             if checkpoint is not None:
                 fields.append("checkpoint=?")
                 params.append(json.dumps(checkpoint, ensure_ascii=False))
-            if state in TERMINAL_STATES:
-                fields += ["lease_owner=NULL", "lease_expires=NULL"]
-            else:
-                fields += ["lease_expires=?"]
-                params.append(_timestamp(now + dt.timedelta(seconds=lease_seconds)))
-            params += [job_id, worker_id]
+            fields += ["lease_expires=?"]
+            params.append(_timestamp(now + dt.timedelta(seconds=lease_seconds)))
+            params += [job_id, worker_id, _timestamp(now)]
             cur = db.execute(
-                f"UPDATE jobs SET {', '.join(fields)} WHERE id=? AND lease_owner=?",
+                f"UPDATE jobs SET {', '.join(fields)} WHERE id=? AND lease_owner=? AND lease_expires > ?",
                 params,
             )
             db.commit()
             return cur.rowcount == 1
 
     def checkpoint(self, job_id, worker_id, payload, now=None):
-        state = None
         job = self.get(job_id)
         if not job or job.get("lease_owner") != worker_id:
-            raise ValueError("LEASE_LOST")
+            return False
         return self.set_state(job_id, worker_id, job["state"], checkpoint=payload, now=now)
 
     def complete(self, job_id, worker_id, result, now=None):
@@ -424,9 +430,9 @@ class JobStore:
                 """
                 UPDATE jobs SET state='COMPLETED', result=?, error=NULL, lease_owner=NULL,
                     lease_expires=NULL, updated_at=?
-                WHERE id=? AND lease_owner=?
+                WHERE id=? AND lease_owner=? AND lease_expires > ?
                 """,
-                (json.dumps(result, ensure_ascii=False), _timestamp(now), job_id, worker_id),
+                (json.dumps(result, ensure_ascii=False), _timestamp(now), job_id, worker_id, _timestamp(now)),
             )
             db.commit()
             return cur.rowcount == 1
@@ -438,9 +444,9 @@ class JobStore:
                 """
                 UPDATE jobs SET state='FLAGGED', error=?, lease_owner=NULL,
                     lease_expires=NULL, updated_at=?
-                WHERE id=? AND lease_owner=?
+                WHERE id=? AND lease_owner=? AND lease_expires > ?
                 """,
-                (str(reason)[:500], _timestamp(now), job_id, worker_id),
+                (str(reason)[:500], _timestamp(now), job_id, worker_id, _timestamp(now)),
             )
             db.commit()
             return cur.rowcount == 1
@@ -452,9 +458,9 @@ class JobStore:
                 """
                 UPDATE jobs SET state='FAILED', error=?, lease_owner=NULL,
                     lease_expires=NULL, updated_at=?
-                WHERE id=? AND lease_owner=?
+                WHERE id=? AND lease_owner=? AND lease_expires > ?
                 """,
-                (str(reason)[:500], _timestamp(now), job_id, worker_id),
+                (str(reason)[:500], _timestamp(now), job_id, worker_id, _timestamp(now)),
             )
             db.commit()
             return cur.rowcount == 1
@@ -463,7 +469,7 @@ class JobStore:
         now = now or dt.datetime.now(dt.UTC)
         job = self.get(job_id)
         if not job or job.get("lease_owner") != worker_id:
-            raise ValueError("LEASE_LOST")
+            return False
         if int(job["attempt"]) >= int(job["max_attempts"]):
             return self.fail(job_id, worker_id, reason, now=now)
         next_at = _timestamp(now + dt.timedelta(seconds=max(0.0, float(delay_seconds))))
@@ -472,9 +478,9 @@ class JobStore:
                 """
                 UPDATE jobs SET state='RETRY_WAIT', error=?, next_attempt_at=?,
                     lease_owner=NULL, lease_expires=NULL, updated_at=?
-                WHERE id=? AND lease_owner=?
+                WHERE id=? AND lease_owner=? AND lease_expires > ?
                 """,
-                (str(reason)[:500], next_at, _timestamp(now), job_id, worker_id),
+                (str(reason)[:500], next_at, _timestamp(now), job_id, worker_id, _timestamp(now)),
             )
             db.commit()
             return cur.rowcount == 1
@@ -484,10 +490,10 @@ class JobStore:
         with self.pool.acquire() as db:
             cur = db.execute(
                 """
-                UPDATE jobs SET state='PENDING', lease_owner=NULL, lease_expires=NULL,
-                    updated_at=? WHERE id=? AND lease_owner=?
+                UPDATE jobs SET state='PENDING', attempt=MAX(0, attempt-1), lease_owner=NULL, lease_expires=NULL,
+                    updated_at=? WHERE id=? AND lease_owner=? AND lease_expires > ?
                 """,
-                (_timestamp(now), job_id, worker_id),
+                (_timestamp(now), job_id, worker_id, _timestamp(now)),
             )
             db.commit()
             return cur.rowcount == 1
@@ -517,7 +523,7 @@ class AdaptiveConcurrency:
 
 class Worker:
     def __init__(self, folder, handler, *, worker_id=None, workers=None,
-                 max_workers=4, lease_seconds=120, now_fn=None, adaptive=True,
+                 max_workers=None, lease_seconds=120, now_fn=None, adaptive=True,
                  lane=None, aging_per_hour=DEFAULT_AGING_PER_HOUR):
         self.folder = Path(folder)
         self.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -527,7 +533,14 @@ class Worker:
         concurrency = config.get("concurrency", {})
         start = int(workers if workers is not None else concurrency.get("start", 2))
         maximum = int(max_workers if max_workers is not None else concurrency.get("max", 4))
+        if lane == "inference":
+            maximum = min(maximum, int(concurrency.get("max", 4)))
+            if maximum < 1 or start < 1:
+                raise ValueError("INVALID_WORKER_CONCURRENCY")
+            start = min(start, maximum)
         self.limiter = AdaptiveConcurrency(start, maximum, adaptive)
+        if lease_seconds <= 0:
+            raise ValueError("INVALID_LEASE")
         self.lease_seconds = lease_seconds
         self.lane = lane
         self.aging_per_hour = aging_per_hour
@@ -544,32 +557,41 @@ class Worker:
         return self.store.recover_expired(self.now())
 
     async def _execute(self, job):
-        job_id = job["id"]
+        job_id, owner = job["id"], job["lease_owner"]
 
         def progress(state, checkpoint=None):
             if state not in PROGRESS_STATES:
                 raise ValueError("INVALID_PROGRESS_STATE")
-            self.store.set_state(job_id, self.worker_id, state, checkpoint=checkpoint,
-                                 now=self.now(), lease_seconds=self.lease_seconds)
+            if not self.store.set_state(job_id, owner, state, checkpoint=checkpoint,
+                                        now=self.now(), lease_seconds=self.lease_seconds):
+                raise ValueError("LEASE_LOST")
 
+        async def renew():
+            while True:
+                await asyncio.sleep(self.lease_seconds / 3)
+                if not self.store.heartbeat(job_id, owner, self.lease_seconds, now=self.now()):
+                    return
+
+        pulse = asyncio.create_task(renew())
         try:
             if inspect.iscoroutinefunction(self.handler):
                 result = await self.handler(job, progress)
             else:
                 result = await asyncio.to_thread(self.handler, job, progress)
-            self.store.complete(job_id, self.worker_id, result if isinstance(result, dict) else {"value": result}, now=self.now())
-            return "OK"
+            payload = result if isinstance(result, dict) else {"value": result}
+            return "OK" if self.store.complete(job_id, owner, payload, now=self.now()) else "LEASE_LOST"
         except RetryLater as retry:
-            self.store.retry_later(job_id, self.worker_id, retry.reason, retry.delay_seconds, now=self.now())
+            if not self.store.retry_later(job_id, owner, retry.reason, retry.delay_seconds, now=self.now()):
+                return "LEASE_LOST"
             return "OVERLOAD" if str(retry.reason).lower().startswith(("rate", "overload", "quota")) else "RETRY"
         except FlagJob as flag:
-            self.store.flag(job_id, self.worker_id, flag.reason, now=self.now())
-            return "FLAG"
-        except Exception as error:  # unexpected failure is terminal and visible
-            self.store.fail(job_id, self.worker_id, f"{type(error).__name__}:{error}", now=self.now())
-            return "FAIL"
+            return "FLAG" if self.store.flag(job_id, owner, flag.reason, now=self.now()) else "LEASE_LOST"
+        except Exception as error:
+            reason = f"{type(error).__name__}:{error}"
+            return "FAIL" if self.store.fail(job_id, owner, reason, now=self.now()) else "LEASE_LOST"
         finally:
-            pass
+            pulse.cancel()
+            await asyncio.gather(pulse, return_exceptions=True)
 
     async def run_until_idle(self, *, stop_event=None, max_jobs=None, poll_interval=0.0):
         self.recover()
@@ -585,13 +607,13 @@ class Worker:
                 and (max_jobs is None or processed + len(active) < max_jobs)
             ):
                 job = self.store.claim(
-                    self.worker_id, self.lease_seconds, now=self.now(),
+                    f"{self.worker_id}-{secrets.token_hex(16)}", self.lease_seconds, now=self.now(),
                     lane=self.lane, aging_per_hour=self.aging_per_hour,
                 )
                 if not job:
                     break
                 if self._stop_requested():
-                    self.store.requeue(job["id"], self.worker_id, now=self.now())
+                    self.store.requeue(job["id"], job["lease_owner"], now=self.now())
                     break
                 active[asyncio.create_task(self._execute(job))] = job["id"]
             if not active:
@@ -603,7 +625,7 @@ class Worker:
                 processed += 1
                 if outcome == "OVERLOAD":
                     self.limiter.on_overload()
-                else:
+                elif outcome == "OK":
                     self.limiter.on_success()
             if poll_interval:
                 await asyncio.sleep(poll_interval)
@@ -635,11 +657,14 @@ def make_legal_handler(folder, evidence_dir, ledger, models=None, client=None):
         plan, spec, cache = jobs[case_id]
         try:
             screen = privacy.screen_packet(evidence_mod.packet(jobs[case_id]))
+            agents.initial_size_check(jobs[case_id])
         except privacy.ScreenBlocked as exc:
             raise FlagJob(exc.code)
-        limit = int(
-            QuotaManager(output_folder, create=False).config["shared"]["requests_per_day"]
-        )
+        except ValueError as exc:
+            raise FlagJob(str(exc)[:200]) from exc
+        limit = QuotaManager(output_folder, create=False).shared_limit("requests_per_day")
+        if limit < 1:
+            raise RetryLater("DAILY_LIMIT", 3600)
         tasks = agents.Tasks(
             output_folder, model_list, limit,
             client=client or gemini.Gemini(output_folder),
@@ -659,7 +684,9 @@ def make_legal_handler(folder, evidence_dir, ledger, models=None, client=None):
             }
         except agents.Pending as exc:
             code = str(exc)
-            if code in ("DAILY_LIMIT", "MODEL_DAILY_LIMIT"):
+            if code == "CHECK_PREVIOUS_ATTEMPT":
+                raise FlagJob("RESERVATION_RECONCILIATION_REQUIRED") from exc
+            if code in ("DAILY_LIMIT", "MODEL_DAILY_LIMIT", "PROJECT_DAILY_LIMIT"):
                 raise RetryLater(code, 3600)
             if code in ("RATE_LIMIT_RPM", "MODEL_RATE_LIMIT_RPM", "INPUT_TOKEN_LIMIT",
                         "MODEL_INPUT_TOKEN_LIMIT", "QUOTA_EXHAUSTED"):
@@ -684,7 +711,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--folder", type=Path, required=True)
     parser.add_argument("--workers", type=int, default=None)
-    parser.add_argument("--max-workers", type=int, default=4)
+    parser.add_argument("--max-workers", type=int, default=None)
     parser.add_argument("--once", action="store_true")
     parser.add_argument("--evidence-dir", type=Path, default=None)
     parser.add_argument("--ledger", type=Path, default=None)
@@ -692,13 +719,22 @@ def main(argv=None):
     parser.add_argument("--lane", choices=["deterministic", "inference"], default=None)
     args = parser.parse_args(argv)
 
-    if args.evidence_dir or args.lane == "inference":
-        from .preflight import assert_safe_to_run
-        try:
-            assert_safe_to_run()
-        except ValueError as exc:
-            print("Worker blocked:", str(exc)[:200], file=sys.stderr)
-            return 2
+    if (args.lane == "deterministic" or not args.evidence_dir or not args.ledger
+            or not args.evidence_dir.is_dir() or not args.ledger.is_file()):
+        print("Worker requires an inference handler, evidence directory and ledger.", file=sys.stderr)
+        return 2
+    output = args.folder.resolve()
+    source = args.evidence_dir.resolve()
+    if (output.is_relative_to(Path(__file__).resolve().parents[2]) or output.is_relative_to(source)
+            or source.is_relative_to(output)):
+        print("Choose a separate private worker output directory.", file=sys.stderr)
+        return 2
+    from .preflight import assert_safe_to_run
+    try:
+        assert_safe_to_run()
+    except ValueError as exc:
+        print("Worker blocked:", str(exc)[:200], file=sys.stderr)
+        return 2
 
     stop_event = asyncio.Event()
     loop = asyncio.new_event_loop()
@@ -709,24 +745,20 @@ def main(argv=None):
             except (NotImplementedError, RuntimeError):
                 pass
         QuotaManager(args.folder)  # ensure default quota-config.json exists
-        if args.evidence_dir and args.ledger:
-            handler = make_legal_handler(
-                args.folder, args.evidence_dir, args.ledger,
-                models=args.models,
-            )
-        else:
-            handler = lambda job, progress: {"case_id": job["case_id"], "noop": True}
+        handler = make_legal_handler(args.folder, args.evidence_dir, args.ledger, models=args.models)
         worker = Worker(
             args.folder,
             handler=handler,
             workers=args.workers,
             max_workers=args.max_workers,
-            lane=args.lane,
+            lane="inference",
         )
-        loop.run_until_complete(
-            worker.run_until_idle(stop_event=stop_event, max_jobs=None if not args.once else 1)
-        )
-        worker.close()
+        try:
+            loop.run_until_complete(
+                worker.run_until_idle(stop_event=stop_event, max_jobs=None if not args.once else 1)
+            )
+        finally:
+            worker.close()
     finally:
         loop.close()
     return 0

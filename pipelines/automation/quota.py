@@ -98,6 +98,12 @@ def _write_private(path: Path, payload: dict) -> None:
             pass
 
 
+def _used_on(events, calls, day):
+    # A legacy reservation can be present only in calls while a later attempt
+    # exists only in events. Count their union, once per physical key.
+    return len({k for rows in (events, calls) for k, item in rows.items() if item.get("day") == day})
+
+
 class QuotaManager:
     def __init__(self, folder, *, day_limit_override=None, config_path=None,
                  create=True, now=None):
@@ -110,9 +116,14 @@ class QuotaManager:
         if self.config_path.is_file():
             try:
                 stored = json.loads(self.config_path.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
-                stored = {}
+            except (OSError, ValueError) as exc:
+                raise ValueError("INVALID_QUOTA_CONFIG") from exc
+            if not isinstance(stored, dict):
+                raise ValueError("INVALID_QUOTA_CONFIG")
         self.config = _deep_merge(DEFAULT_CONFIG, stored)
+        fraction = float(self.config["target_fraction"])
+        if not 0 < fraction <= 1:
+            raise ValueError("INVALID_QUOTA_TARGET")
         if create and not self.config_path.exists():
             self.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
             _write_private(self.config_path, self.config)
@@ -146,6 +157,8 @@ class QuotaManager:
     def effective_limit(self, limit, confirmed=False):
         if limit is None:
             return None
+        if float(limit) <= 0:
+            return 0
         value = float(limit) * self.target_multiplier(confirmed)
         return max(1, math.floor(value))
 
@@ -186,7 +199,8 @@ class QuotaManager:
     def shared_limit(self, key: str):
         configured = int(self.config["shared"][key])
         if key == "requests_per_day" and self.day_limit_override is not None:
-            value = int(self.day_limit_override)
+            value = min(int(self.day_limit_override),
+                        self.effective_limit(configured, bool(self.config["shared"].get("confirmed"))))
         else:
             value = self.effective_limit(configured, bool(self.config["shared"].get("confirmed")))
         binding = self.config.get("credential_binding") or {}
@@ -346,9 +360,10 @@ class QuotaManager:
                 ).fetchall()
                 call_rows = db.execute("SELECT key, day, role FROM calls").fetchall()
                 missing = 0
+                local_keys = {row[0] for row in event_rows}
                 for key, day, role in call_rows:
                     calls.setdefault(key, {"day": day, "role": role})
-                    if not any(row[0] == key for row in event_rows):
+                    if key not in local_keys:
                         missing += 1
                 for key, ts, day, provider_day, role, model, tokens, cost, logical_key, attempt in event_rows:
                     existing = events.get(key)
@@ -368,8 +383,6 @@ class QuotaManager:
                             existing["model"] = model
                         if not existing.get("provider_day"):
                             existing["provider_day"] = provider_day
-                    if not existing or existing is events.get(key):
-                        pass
                 ledger_details.append({
                     "path": str(path), "exists": True, "events": len(event_rows),
                     "calls": len(call_rows), "missing_events": missing,
@@ -416,7 +429,9 @@ class QuotaManager:
         day = self.day_key(moment)
         provider_day = self.provider_day_key(moment)
         ts = moment.timestamp()
-        tokens = max(0, int(tokens or 0))
+        tokens = int(tokens or 0)
+        if tokens < 0 or not math.isfinite(float(est_cost_inr)) or float(est_cost_inr) < 0:
+            raise ValueError("INVALID_RESERVATION_COST")
         with self._shared_lock():
             db = self._connect()
             try:
@@ -430,11 +445,7 @@ class QuotaManager:
                     return "RESERVED"
                 shared = self.config["shared"]
                 shared_day = self.shared_limit("requests_per_day")
-                used_day = sum(1 for item in events.values() if item.get("day") == day)
-                used_day = max(
-                    used_day,
-                    sum(1 for item in calls.values() if item.get("day") == day),
-                )
+                used_day = _used_on(events, calls, day)
                 if used_day >= shared_day:
                     db.commit()
                     return "DAILY_LIMIT"
@@ -544,18 +555,22 @@ class QuotaManager:
         finally:
             db.close()
         events = data["events"]
-        by_day = {}
+        days = {}
+        for rows in (events, data["calls"]):
+            for physical, item in rows.items():
+                if item.get("day"):
+                    days.setdefault(item["day"], set()).add(physical)
+        by_day = {key: len(keys) for key, keys in days.items()}
         by_provider_day = {}
         by_model_provider_day = {}
         for item in events.values():
-            by_day[item.get("day")] = by_day.get(item.get("day"), 0) + 1
             key = (item.get("provider_day"), item.get("model"))
             by_provider_day[item.get("provider_day")] = by_provider_day.get(item.get("provider_day"), 0) + 1
             by_model_provider_day[key] = by_model_provider_day.get(key, 0) + 1
         return {
             "day": day,
             "provider_day": provider_day,
-            "used_today": sum(1 for item in events.values() if item.get("day") == day),
+            "used_today": by_day.get(day, 0),
             "used_provider_day": sum(1 for item in events.values() if item.get("provider_day") == provider_day),
             "used_today_by_utc_day": {k: v for k, v in sorted(by_day.items()) if k},
             "used_by_provider_day": {k: v for k, v in sorted(by_provider_day.items()) if k},
@@ -581,10 +596,7 @@ class QuotaManager:
             db.close()
         events = data["events"]
         recent = [item for item in events.values() if (item.get("ts") or 0) >= window]
-        used_day = max(
-            sum(1 for item in events.values() if item.get("day") == day),
-            sum(1 for item in data["calls"].values() if item.get("day") == day),
-        )
+        used_day = _used_on(events, data["calls"], day)
         used_rpm = len(recent)
         used_tpm = sum(int(item.get("tokens") or 0) for item in recent)
         spend = data["spend"]

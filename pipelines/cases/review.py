@@ -101,7 +101,7 @@ def resolve_anchor(anchor: dict, pages: list[dict]) -> None:
     if type(page) is not int or not 1 <= page <= len(pages) or not isinstance(quote, str) or not 18 <= len(quote) <= 500:
         raise ValueError('INVALID_PINPOINT')
     norm = lambda s: ' '.join(s.split())
-    if norm(pages[page - 1]['text']).count(norm(quote)) != 1:
+    if len(norm(quote)) < 18 or norm(pages[page - 1]['text']).count(norm(quote)) != 1:
         raise ValueError('PINPOINT_NOT_UNIQUE_OR_NOT_FOUND')
 
 
@@ -114,7 +114,7 @@ def check_metadata(meta: dict, pages: list[dict]) -> None:
     if not SLUG.fullmatch(meta['slug']) or len(meta['slug']) > 150:
         raise ValueError('INVALID_SLUG')
     citations = meta['reporter_citations']
-    if not citations or meta['primary_citation'] not in {c['value'] for c in citations}:
+    if not isinstance(citations, list) or not citations or meta['primary_citation'] not in {c['value'] for c in citations}:
         raise ValueError('PRIMARY_NOT_IN_REPORTER_LIST')
     seen = set()
     for citation in citations:
@@ -127,7 +127,7 @@ def check_metadata(meta: dict, pages: list[dict]) -> None:
     if meta.get('neutral_citation') is not None and not citation_key(meta['neutral_citation']):
         raise ValueError('INVALID_NEUTRAL_CITATION')
     bench = meta['bench']
-    if not bench or any(not isinstance(n, str) or not n.strip() for n in bench) or len({citation_key(n) for n in bench}) != len(bench):
+    if not isinstance(bench, list) or not bench or any(not isinstance(n, str) or not n.strip() for n in bench) or len({citation_key(n) for n in bench}) != len(bench):
         raise ValueError('INCOMPLETE_OR_DUPLICATED_CORAM')
     for key in ('identity', 'decision_date', 'coram'):
         resolve_anchor(meta['pinpoints'][key], pages)
@@ -224,7 +224,14 @@ def read_acquisition(evidence_dir: Path, ledgers: list[Path]) -> dict:
         for cid, row in indexed_rows(read_json(path)['cases'], 'case_id').items():
             existing = merged.get(cid)
             if existing and existing.get('status') == 'ACQUIRED':
-                if row.get('status') == 'ACQUIRED' and row.get('document_sha256') != existing.get('document_sha256'):
+                # A later quarantine must not disappear because an earlier
+                # ledger happened to be read first. Identical PDF hashes do not
+                # establish identical extraction text or page boundaries.
+                fields = ('document_sha256', 'text_sha256', 'page_count', 'extraction_version')
+                if row.get('status') == 'QUARANTINED' or (
+                    row.get('status') == 'ACQUIRED' and
+                    any(row.get(field) != existing.get(field) for field in fields)
+                ):
                     merged[cid] = {'case_id': cid, 'status': 'QUARANTINED', 'failure_class': 'CONFLICTING_ACQUISITIONS'}
             elif not existing or existing.get('status') != 'QUARANTINED':
                 merged[cid] = row
@@ -317,14 +324,34 @@ def assess(evidence_dir: Path | None = None, ledgers: list[Path] | None = None, 
             else:
                 if record.get('unresolved_conflicts'):
                     row['blockers'].append('METADATA_REVIEW_REQUIRED: ' + ','.join(record['unresolved_conflicts']))
+                # A standalone human review can exist without a machine audit.
+                # An explicitly adverse machine review cannot be ignored.
+                adverse = (draft.get("audit_accepted", True) is not True
+                           or draft.get("pending_dispute")
+                           or draft.get("editorial_review_required")
+                           or draft.get("metadata_review_required")
+                           or any(str(flag).upper() in {"EDITORIAL_REVIEW_REQUIRED",
+                                  "METADATA_REVIEW_REQUIRED", "UNRESOLVED_DISPUTE"}
+                                  for flag in draft.get("editorial_flags", [])))
+                attested = all(row.get(section + "_state") == "VERIFIED"
+                               for section in row["review_bindings"])
                 if not automation_metadata.publication_eligible(
-                    record, audit_accepted=True, human_verified=True,
+                    record, audit_accepted=not adverse, human_verified=attested,
                     material_omission=material_omission,
                 ):
                     row['blockers'].append('METADATA_OR_EDITORIAL_REVIEW_REQUIRED')
                 if material_omission:
                     row['blockers'].append('MATERIAL_OMISSION_REVIEW_REQUIRED')
                 draft_meta = draft['metadata']
+                if draft_meta['title'] != record.get('canonical_display_title'):
+                    row['blockers'].append('METADATA_DRAFT_TITLE_MISMATCH')
+                if draft_meta['court'] != prior['court']:
+                    row['blockers'].append('METADATA_DRAFT_COURT_MISMATCH')
+                # Check the same frozen source binding as the generation paths.
+                if any(e.get('source_sha256') != cached['source_sha256']
+                       or e.get('text_sha256') != cached['text_sha256']
+                       for e in record.get('metadata_evidence', []) if 'index_metadata' in e):
+                    row['blockers'].append('METADATA_EVIDENCE_DIGEST_MISMATCH')
                 if (record.get('primary_citation')
                         and automation_metadata.citation_key(draft_meta['primary_citation'])
                         != automation_metadata.citation_key(record['primary_citation'])):

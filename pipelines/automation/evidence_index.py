@@ -72,11 +72,11 @@ def build_index(case_id: str, source_sha256: str, text_sha256: str, pages: list[
             or not isinstance(page.get("text"), str)
         ):
             raise EvidenceError("INVALID_SOURCE_PAGE")
-        if page["text"] == "":
+        if not page["text"].strip():
             raise EvidenceError("EMPTY_SOURCE_PAGE")
         page_numbers.append(page["page"])
         page_texts.append(page["text"])
-    if sorted(page_numbers) != list(range(1, len(page_numbers) + 1)):
+    if page_numbers != list(range(1, len(page_numbers) + 1)):
         raise EvidenceError("INVALID_SOURCE_PAGE_ORDER")
 
     document = "".join(page_texts)
@@ -192,6 +192,9 @@ def validate_index(index: dict, case_id: str, source_sha256: str, text_sha256: s
     blocks = index.get("blocks")
     if not isinstance(pages, list) or not pages or not isinstance(blocks, list) or not blocks:
         raise EvidenceError("MISSING_EVIDENCE_BLOCKS")
+    if any(not isinstance(b, dict) for b in blocks):
+        raise EvidenceError("INVALID_EVIDENCE_INDEX")
+    expected = build_index(case_id, source_sha256, text_sha256, pages)
     doc = "".join(page.get("text", "") for page in pages)
     position = 0
     seen = set()
@@ -214,6 +217,9 @@ def validate_index(index: dict, case_id: str, source_sha256: str, text_sha256: s
         raise EvidenceError("EVIDENCE_COVERAGE_GAP")
     if index.get("index_sha256") != _index_digest(blocks):
         raise EvidenceError("STALE_EVIDENCE_HASH")
+    # The legacy digest does not cover local page coordinates or continuation links.
+    if index != expected:
+        raise EvidenceError("EVIDENCE_LAYOUT_MISMATCH")
 
 
 def block_map(index: dict) -> dict:
@@ -347,37 +353,26 @@ def select_date_evidence(index: dict, iso_date: str, *, avoid: set[str] | None =
     ]
     month = months[date.month]
     short = month[:3]
-    day, year = date.day, date.year
-    patterns = [
-        rf"(?<!\d){year}-\d{{2}}-\d{{2}}(?!\d)",
-        rf"(?i)(?<!\d){day}(?:st|nd|rd|th)?\s+(?:{month}|{short}\.?\s)\s*,?\s*{year}(?!\d)",
-        rf"(?i)(?<!\d)(?:{month}|{short}\.?\s)\s+{day}(?:st|nd|rd|th)?\s*,?\s*{year}(?!\d)",
-        rf"(?i)(?<!\d){day}[./-]\d{{1,2}}[./-]{year}(?!\d)",
-        rf"(?i)(?<!\d)\d{{1,2}}[./-]{day}[./-]{year}(?!\d)",
-    ]
+    # Verify all three components. A different date in the same year or a
+    # day and month alone cannot corroborate the registry's decision date.
+    d, m, y = f"0?{date.day}" if date.day < 10 else str(date.day), f"{date.month:02d}", str(date.year)
+    month_digits = f"0?{date.month}" if date.month < 10 else str(date.month)
+    month_name = rf"(?:{month}|{short}\.?)"
+    ordinal = rf"{d}(?:st|nd|rd|th)?"
+    sep = r"[\s,.-]+"
+    forms = (
+        rf"{y}-{m}-{date.day:02d}",
+        rf"{d}[./-]{month_digits}[./-]{y}",
+        rf"{ordinal}{sep}{month_name}{sep}{y}",
+        rf"{month_name}{sep}{ordinal}{sep}{y}",
+        rf"{y}{sep}{month_name}{sep}{ordinal}",
+    )
+    pattern = re.compile(r"(?<![a-z0-9])(?:" + "|".join(forms) + r")(?![a-z0-9])", re.I)
     found = []
     for block in index["blocks"]:
-        for pattern in patterns:
-            for match in re.finditer(pattern, block["text"]):
-                found.append(
-                    (block["page"], block["page_start"] + match.start(),
-                     block["page_start"] + match.end(), block["evidence_id"])
-                )
-    if not found:
-        # OCR sometimes corrupts the year (e.g. "195L February 9"). Select a block
-        # by unambiguous day+month only when no full-date match exists; the
-        # authoritative ISO date still comes from index metadata.
-        fallback = [
-            rf"(?i)\b(?:{month}|{short}\.?)\s*,?\s+{day}(?:st|nd|rd|th)?\b",
-            rf"(?i)\b{day}(?:st|nd|rd|th)?\s+(?:{month}|{short}\.?)\b",
-        ]
-        for block in index["blocks"]:
-            for pattern in fallback:
-                for match in re.finditer(pattern, block["text"]):
-                    found.append(
-                        (block["page"], block["page_start"] + match.start(),
-                         block["page_start"] + match.end(), block["evidence_id"])
-                    )
+        for match in pattern.finditer(block["text"]):
+            found.append((block["page"], block["page_start"] + match.start(),
+                          block["page_start"] + match.end(), block["evidence_id"]))
     if not found:
         raise EvidenceError("DATE_EVIDENCE_NOT_FOUND")
     found.sort(key=lambda item: (item[0], item[1]))
@@ -397,14 +392,34 @@ def select_date_evidence(index: dict, iso_date: str, *, avoid: set[str] | None =
 
 
 def name_supported(name: str, text: str) -> bool:
-    tokens = [
-        token for token in re.findall(r"[a-z]{3,}", _norm_text(name))
-        if token not in {"justice", "hon", "ble", "the", "and"}
-    ]
-    if not tokens:
+    # Require one ordered, contiguous name rather than a shared surname
+    # or a substring of a different judge's name.
+    parts = [token for token in re.findall(r"[a-z]+", _norm_text(name))
+             if token not in {"justice", "hon", "ble", "the", "and", "jj"}]
+    if not any(len(token) >= 3 for token in parts):
         return False
-    flat = _norm_text(text)
-    return any(token in flat for token in tokens)
+    form = r"[^a-z0-9]*".join(re.escape(part) for part in parts)
+    return bool(re.search(r"(?<![a-z0-9])" + form + r"(?![a-z0-9])", _norm_text(text)))
+
+
+def contiguous_texts(resolved):
+    """Group resolved blocks in source order. Never bridge a page or a gap."""
+    runs = []
+    previous = None
+    for block in sorted(resolved, key=lambda b: b["sequence"]):
+        if previous is not None and any(previous[field] != block[field] for field in
+                                         ("case_id", "source_sha256", "text_sha256")):
+            raise EvidenceError("CROSS_CASE_EVIDENCE_ID")
+        if (previous is not None and previous["page"] == block["page"]
+                and previous["end"] == block["start"]
+                and previous["sequence"] + 1 == block["sequence"]
+                and previous["page_block"] + 1 == block["page_block"]
+                and block["continues_from"] == previous["evidence_id"]):
+            runs[-1] += block["text"]
+        else:
+            runs.append(block["text"])
+        previous = block
+    return runs
 
 
 def select_coram(index: dict, ids, bench, *, avoid: set[str] | None = None):
@@ -412,8 +427,8 @@ def select_coram(index: dict, ids, bench, *, avoid: set[str] | None = None):
         index, ids, case_id=index["case_id"],
         source_sha256=index["source_sha256"], text_sha256=index["text_sha256"],
     )
-    combined = "\n".join(block["text"] for block in resolved)
-    missing = [name for name in bench if not name_supported(name, combined)]
+    runs = contiguous_texts(resolved)
+    missing = [name for name in bench if not any(name_supported(name, run) for run in runs)]
     if missing:
         raise EvidenceError("CORAM_EVIDENCE_MISMATCH")
     chosen = sorted(resolved, key=lambda block: block["sequence"])[0]

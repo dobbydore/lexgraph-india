@@ -16,7 +16,7 @@ import unicodedata
 
 from pipelines.cases import review
 
-from . import agents, evidence_index as ei, metadata, model_router, privacy
+from . import agents, coverage_review, evidence_index as ei, metadata, model_router, privacy
 
 RESERVED_CHECKS = ("identity", "decision_date", "coram", "citations", "disposition")
 METADATA_FIELDS = {
@@ -46,7 +46,7 @@ def normalize_court(expected: str, observed: str) -> str:
 def citation_supported(value: str, blocks) -> bool:
     if not isinstance(value, str) or not value.strip() or len(value) > 160:
         return False
-    text = "\n".join(block["text"] for block in blocks)
+    runs = ei.contiguous_texts(blocks)
     parts = [
         token for token in re.findall(
             r"[a-z]+|[0-9]+",
@@ -58,7 +58,7 @@ def citation_supported(value: str, blocks) -> bool:
     pattern = re.compile(
         r"(?<![a-z0-9])" + r"[^a-z0-9]*".join(re.escape(part) for part in parts) + r"(?![a-z0-9])"
     )
-    return bool(pattern.search(unicodedata.normalize("NFKC", text).casefold()))
+    return any(pattern.search(unicodedata.normalize("NFKC", run).casefold()) for run in runs)
 
 
 def _resolve(index, ids, cache, field):
@@ -157,7 +157,7 @@ def validate_writer(case, spec, cache, index, answer):
     if not isinstance(citation_ids, list):
         raise ValueError("INVALID_EVIDENCE_IDS")
     citation_blocks = _resolve(index, citation_ids, cache, "citations") if citation_ids else []
-    citation_text = "\n".join(block.get("text", "") for block in citation_blocks)
+    citation_runs = ei.contiguous_texts(citation_blocks)
     asserted_citations = [r["value"] for r in reporters]
     if neutral is not None:
         asserted_citations.append(neutral)
@@ -167,7 +167,7 @@ def validate_writer(case, spec, cache, index, answer):
             "neutral_citation": None, "verification_state": "UNVERIFIED",
         },
         asserted_citations,
-        evidence_text=citation_text,
+        evidence_runs=citation_runs,
         citation_evidence_ids=citation_ids,
     )
 
@@ -315,7 +315,25 @@ def _resolve_optional(index, ids, cache, field):
     return _resolve(index, ids, cache, field)
 
 
-def validate_audit(answer, check_ids, index, cache):
+def validate_audit(answer, check_ids, index, cache, *, binding=None):
+    """All newly generated indexed answers must supply a coverage assessment."""
+    if not isinstance(answer, dict) or "coverage" not in answer:
+        raise ValueError("INCOMPLETE_TOPIC_COVERAGE")
+    core = {key: value for key, value in answer.items() if key != "coverage"}
+    feedback, stats = _validate_core(core, check_ids, index, cache)
+    omitted, nrefs = coverage_review.verify(
+        answer, set(check_ids).difference(RESERVED_CHECKS),
+        lambda ids, field: _resolve(index, ids, cache, field),
+        {x["claim_id"]: x["box"] for x in binding["claims"]} if binding is not None else None)
+    if omitted:
+        feedback[-1]["topics"] = omitted
+    # Preserve historical claim/metadata accounting, including omission IDs.
+    stats["coverage"] = {"version": 1, "topics": len(coverage_review.TOPICS),
+                         "evidence_references": nrefs, "omitted": [x["topic"] for x in omitted]}
+    return feedback, stats
+
+
+def _validate_core(answer, check_ids, index, cache):
     if not isinstance(answer, dict) or set(answer) != {
         "checks", "material_omission", "high_risk", "omission_evidence_ids"
     }:
@@ -344,7 +362,7 @@ def validate_audit(answer, check_ids, index, cache):
         }:
             raise ValueError("BAD_AUDIT_SCHEMA")
         check_id = check["id"]
-        if check_id in seen:
+        if not isinstance(check_id, str) or check_id in seen:
             raise ValueError("INCOMPLETE_AUDIT")
         seen.add(check_id)
         supporting = _resolve_optional(index, check["evidence_ids"], cache, f"{check_id}.evidence_ids")
@@ -357,13 +375,15 @@ def validate_audit(answer, check_ids, index, cache):
             raise ValueError("AUDIT_EVIDENCE_MISSING")
         raw_verdict = check["verdict"]
         verdict = "INSUFFICIENT" if raw_verdict == "INSUFFICIENT_EVIDENCE" else raw_verdict
-        if verdict not in verdicts:
+        if not isinstance(verdict, str) or verdict not in verdicts:
             raise ValueError("UNKNOWN_VERDICT")
         verdicts[verdict] += 1
         if verdict == "SUPPORTED" and not supporting:
             raise ValueError("AUDIT_EVIDENCE_MISSING")
         if verdict == "CONTRADICTED" and not contrary:
             raise ValueError("AUDIT_EVIDENCE_MISSING")
+        if verdict == "SUPPORTED" and contrary:
+            raise ValueError("UNRESOLVED_CONTRARY_EVIDENCE")
         reason = check["reason"]
         if not isinstance(reason, str) or not reason.strip():
             raise ValueError("BAD_AUDIT_REASON")
@@ -527,6 +547,16 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
     if not isinstance(job, (tuple, list)) or len(job) != 3:
         raise ValueError("EVIDENCE_IDENTITY_MISMATCH:JOB")
     case, spec, cache = job
+    if (isinstance(case, dict) and case.get("id") == case_id and isinstance(case_id, str)
+            and re.fullmatch(r"CASE_[A-Z0-9_]+", case_id)):
+        saved_path = folder / "validated-writers" / f"{case_id}.json"
+        if saved_path.is_file():
+            try:
+                stored_identity = json.loads(saved_path.read_text(encoding="utf-8"))
+            except (ValueError, OSError) as exc:
+                raise ValueError("REPAIR_CHECKPOINT_REVIEW_REQUIRED:INVALID_CHECKPOINT") from exc
+            if not isinstance(stored_identity, dict) or stored_identity.get("case_id") != case_id:
+                raise ValueError("REPAIR_CHECKPOINT_REVIEW_REQUIRED:CHECKPOINT_IDENTITY")
     metadata_record = metadata.preflight_job(job, case_id)
 
     def notify(state, checkpoint=None):
@@ -537,21 +567,8 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
         try:
             return agents_tasks.ask(role, payload, model=model)
         except agents.Pending as exc:
-            if str(exc) == "CHECK_PREVIOUS_ATTEMPT":
-                for retry_number in range(1, 4):
-                    retry_payload = dict(payload)
-                    retry_payload["retry"] = retry_number
-                    try:
-                        return agents_tasks.ask(role, retry_payload, model=model)
-                    except agents.Pending as again:
-                        if str(again) == "CHECK_PREVIOUS_ATTEMPT":
-                            continue
-                        if str(again) == "MODEL_CALL_FAILED":
-                            _audit_log(folder, {"case_id": case_id, "role": role,
-                                                "event": "MODEL_CALL_FAILED",
-                                                "detail": getattr(agents_tasks, "last_error", "")})
-                        raise
-                raise
+            # A previous reservation with no recoverable response is ambiguous.
+            # Preserve the logical request key and require reconciliation.
             if str(exc) == "MODEL_CALL_FAILED":
                 _audit_log(folder, {"case_id": case_id, "role": role,
                                     "event": "MODEL_CALL_FAILED",
@@ -690,13 +707,29 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
         data = _audit_draft(draft_obj, check_ids, binding)
         return screen.scrub(data) if screen is not None else data
 
+    def receipt(draft_obj, binding, audit_answer):
+        # The display draft alone omits the claim ID -> block ID mapping.
+        return {
+            "receipt_version": 1, "source_sha256": cache["source_sha256"],
+            "text_sha256": cache["text_sha256"], "draft_sha256": review.digest(draft_obj),
+            "audit_sha256": review.digest(audit_answer), "binding_sha256": review.digest(binding),
+            "writer_checkpoint_sha256": review.digest(json.loads(validated_path().read_text(encoding="utf-8"))),
+        }
+
     def accepted(draft_obj, audit_answer, check_ids, binding, auditor_model, attempt_number,
                  stats, provenance):
         writer_model = (
             (provenance.get("repair_models") or provenance.get("generator_models")
              or [agents_tasks.models["writer"]])[-1]
         )
+        draft_file = folder / "private-drafts" / (review.digest(draft_obj) + ".json")
+        if draft_file.exists():
+            if review.read_json(draft_file) != draft_obj:
+                raise ValueError("PRIVATE_DRAFT_DIGEST_CONFLICT")
+        else:
+            agents.dump(draft_file, draft_obj)
         _audit_log(folder, {
+            **receipt(draft_obj, binding, audit_answer),
             "case_id": case_id, "attempt": attempt_number, "role": "completed", "event": "ACCEPTED",
             "auditor_model": auditor_model, "writer_model": writer_model,
             "writer_provenance": provenance,
@@ -928,14 +961,15 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
             provenance.get("generator_models", []) + provenance.get("repair_models", [])
         ))
         received_answer, auditor_model = ask_auditor(
-            {"source": view, "draft": audit_input, "check_ids": check_ids, "attempt": attempt_number},
+            {"source": view, "draft": audit_input, "check_ids": check_ids, "attempt": attempt_number,
+             "coverage_topics": list(coverage_review.TOPICS), "coverage_version": 1},
             attempt_number,
             excluded_models=excluded_models,
             preferred_model=preferred_auditor,
         )
         audit_answer = screen.restore(received_answer) if screen is not None else received_answer
         try:
-            failed, stats = validate_audit(audit_answer, check_ids, index, cache)
+            failed, stats = validate_audit(audit_answer, check_ids, index, cache, binding=binding)
         except (ValueError, KeyError, TypeError, AttributeError, IndexError) as error:
             _audit_log(folder, {
                 "case_id": case_id, "attempt": attempt_number, "role": "auditor",
@@ -944,10 +978,11 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
                 "auditor_model": auditor_model,
             })
             raise
+        notify("VALIDATING", {"stage": "audit_persistence", "attempt": attempt_number})
         _audit_history(folder, case_id, {
+            **receipt(draft_obj, binding, audit_answer),
             "attempt": attempt_number,
             "auditor_model": auditor_model,
-            "draft_sha256": review.digest(draft_obj),
             "draft_provenance": provenance,
             "index_sha256": index["index_sha256"],
             "answer": audit_answer,

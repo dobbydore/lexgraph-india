@@ -1,7 +1,8 @@
 import { defineConfig } from "@playwright/test";
 import { existsSync } from "node:fs";
 
-const executablePath = existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined;
+const executablePath = process.env.LEXGRAPH_CHROMIUM_PATH ??
+  (existsSync("/usr/bin/chromium") && existsSync("/usr/lib/chromium/chromium") ? "/usr/bin/chromium" : undefined);
 
 export default defineConfig({
   testDir: "./tests",
