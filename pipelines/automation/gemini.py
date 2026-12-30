@@ -191,7 +191,23 @@ class Gemini:
     """One authenticated, loopback-free request source per private output folder."""
 
     writer_instructions = WRITER_INSTRUCTIONS
-    auditor_instructions = AUDITOR_INSTRUCTIONS
+    unique_id_instructions = AUDITOR_INSTRUCTIONS + (
+        "\nEach ID must occur at most once within each individual array. "
+        "Check evidence_ids, contrary_evidence_ids, omission_evidence_ids and claim_ids "
+        "for repeats before returning JSON. The same block can support multiple distinct "
+        "checks or topics. Preserve every contrary finding and omission.\n"
+    )
+    auditor_instructions = unique_id_instructions + (
+        "Before returning, verify COVERED has one or more real content claim IDs addressing "
+        "that topic. A source block alone cannot establish coverage. If an express costs "
+        "direction (including no order as to costs) is absent from the draft, use OMITTED, "
+        "empty claim_ids, the operative evidence IDs, material_omission=true and the exact "
+        "omission evidence union. Silence on costs can be NOT_APPLICABLE with empty claim_ids "
+        "and operative evidence. Treat costs of litigation separately from commercial costs. "
+        "For each substantive check and topic use the court's own text after the judgment "
+        "or order heading. A reporter's summary cannot support those findings. Do not infer "
+        "a cross-appeal from two appeals heard together.\n"
+    )
     per_attempt_reservation = True
 
     def __init__(self, folder, key=None, *, timeout=180, sleep=time.sleep,
@@ -452,11 +468,13 @@ class Gemini:
         }
 
     def generate(self, model: str, role: str, request_id: str, request: dict,
-                 reserve_attempt=None) -> dict:
+                 reserve_attempt=None, quota=None) -> dict:
         if role not in SCHEMAS:
             raise ValueError("INVALID_ROLE")
         self._model_id(model)
         payload = self.provider_payload(model, role, request)
+        if quota is not None and reserve_attempt is None:
+            raise ValueError("RESERVATION_HOOK_REQUIRED")
         counted = None
         try:
             counted = self.count_tokens(model, request)
@@ -472,8 +490,19 @@ class Gemini:
                 physical = reserve_attempt(index)
                 if physical:
                     attempt_ref["id"] = physical
+                if quota is not None:
+                    if (self.folder / "STOP").exists():
+                        raise agents.Pending("STOPPED")
+                    blocked = quota.check_counted_input(physical, model, counted)
+                    if blocked:
+                        raise agents.Pending(blocked)
                 return physical
         answer = self._post(f"models/{model}:generateContent", payload,
                             before_attempt=callback)
         duration_ms = int((time.monotonic() - started) * 1000)
+        # Charge measured input even for a truncated or subsequently rejected answer.
+        usage = answer.get("usageMetadata") if isinstance(answer, dict) else None
+        prompt = usage.get("promptTokenCount") if isinstance(usage, dict) else None
+        if quota is not None and type(prompt) is int and prompt > 0:
+            quota.record_tokens(attempt_ref["id"], prompt)
         return self._parse(answer, model, role, attempt_ref["id"], counted, duration_ms)

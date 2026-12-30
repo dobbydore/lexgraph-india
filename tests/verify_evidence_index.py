@@ -36,6 +36,7 @@ def make_texts():
         "[A.B. Example and C.D. Sample, JJ.]\n"
         "Judgment dated 5 January 2000.\n"
         "Citation: AIR 2000 SC 1.\n"
+        "JUDGMENT / ORDER OF THE SUPREME COURT.\n"
     )
     paragraphs = []
     for mid, marker, sentence in PARAGRAPHS:
@@ -133,7 +134,9 @@ def writer_answer(index, *, court=None, claim_ids=None, multi_evidence=False):
         boxes[box] = [
             {
                 "claim_id": f"CL{position + 1}",
-                "summary": f"Synthetic supported claim {position + 1} for {box}.",
+                "summary": (f"Synthetic supported claim {position + 1} for {box}, including the costs direction."
+                            if box == "keyLegalTakeaways" else
+                            f"Synthetic supported claim {position + 1} for {box}."),
                 "evidence_ids": evidence,
             }
         ]
@@ -176,12 +179,20 @@ def auditor_answer(index, check_ids, *, verdicts=None, contrary_id=None):
             })
     from pipelines.automation.coverage_review import TOPICS
     ids = [i for i in check_ids if i not in indexed.RESERVED_CHECKS]
+    coverage = []
+    for topic in TOPICS:
+        if topic == "costs":
+            coverage.append({"topic": topic, "status": "COVERED", "claim_ids": ids[-1:],
+                             "evidence_ids": [find_block(index, "costs")],
+                             "reason": "Synthetic fixture for " + topic})
+        else:
+            coverage.append({"topic": topic, "status": "COVERED",
+                             "claim_ids": ids[1:2] if topic == "issues" else (ids[2:3] if topic == "disposition" else ids[:1]),
+                             "evidence_ids": [ev],
+                             "reason": "Synthetic fixture for " + topic})
     return {
         "checks": checks,
-        "coverage": [{"topic": topic, "status": "COVERED",
-                      "claim_ids": ids[1:2] if topic == "issues" else (ids[2:3] if topic == "disposition" else ids[:1]),
-                      "evidence_ids": [ev],
-                      "reason": "Synthetic fixture for " + topic} for topic in TOPICS],
+        "coverage": coverage,
         "material_omission": False,
         "high_risk": False,
         "omission_evidence_ids": [],
@@ -383,7 +394,7 @@ class IndexedProcessTests(unittest.TestCase):
                     for claims in answer["boxes"].values():
                         for claim in claims:
                             if claim["claim_id"] == "CL4":
-                                claim["summary"] = "Corrected synthetic claim 4 for keyLegalTakeaways."
+                                claim["summary"] = "Corrected synthetic claim 4 for keyLegalTakeaways, including the costs direction."
                 return answer
             check_ids = req["input"]["check_ids"]
             if self.fail_audit_once:

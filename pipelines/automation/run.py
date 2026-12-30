@@ -149,6 +149,9 @@ def check_cases(rows, jobs, agents, folder, only, screens=None, gemini=False):
 
 
 def run(args):
+    audit_key = getattr(args, "audit_only_key", None)
+    if audit_key is not None and (args.mode != "gemini" or len(args.case) != 1):
+        raise ValueError("AUDIT_ONLY_REQUIRES_ONE_GEMINI_CASE")
     folder = args.out.resolve()
     evidence = args.evidence_dir.resolve() if args.evidence_dir else None
     if args.mode == "gemini":
@@ -218,8 +221,25 @@ def run(args):
     elif args.mode == "gemini":
         from .gemini import Gemini
 
-        client = Gemini(folder)
-        agents = Tasks(folder, args.models, max_calls, None, client=client)
+        if audit_key is None:
+            client = Gemini(folder)
+            agents = Tasks(folder, args.models, max_calls, None, client=client)
+        else:
+            from .agents import SingleAuditTasks
+            cid = args.case[0]
+            writer = folder / "validated-writers" / (cid + ".json")
+            if writer.is_symlink() or not writer.is_file() or any(
+                path.exists() or path.is_symlink() for path in (
+                    folder / "pending-audit-disputes" / (cid + ".json"),
+                    folder / "repair-state" / (cid + ".json"),
+                    folder / "audit-history" / (cid + ".jsonl"),
+                    folder / "STOP",
+                )
+            ):
+                raise ValueError("AUDIT_ONLY_CHECKPOINT_REQUIRED")
+            client = Gemini(folder, delays=())
+            agents = SingleAuditTasks(folder, args.models, max_calls, None,
+                                      client=client, audit_key=audit_key)
     else:
         agents = Tasks(folder, args.models, max_calls, args.port)
     for row in rows:
@@ -256,6 +276,16 @@ def run(args):
                     action="Privacy screening blocked API transmission. Review locally.",
                 )
     check_cases(rows, eligible, agents, folder, set(args.case), screens, gemini=(args.mode == "gemini"))
+    if audit_key is not None:
+        from .audit_replay import recover
+        row = next(r for r in rows if r["id"] == args.case[0])
+        if row["state"] != "AUTO_VERIFIED":
+            raise ValueError("AUDIT_ONLY_NOT_ACCEPTED " + str(row.get("reasons", [])))
+        result = recover(jobs[args.case[0]], folder, args.case[0])
+        if result["mode"] != "HASH_BOUND" or not result["coverage_recorded"]:
+            raise ValueError("AUDIT_ONLY_REPLAY_FAILED")
+        print("AUDIT_ONLY_HASH_BOUND · private machine check only")
+        return
     proposed = review.assess()[0]["proposed_treatments"]
     links = {row["id"]: row for row in rows}
     for edge in proposed:
@@ -328,6 +358,7 @@ def main():
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--evidence-dir", type=Path)
     p.add_argument("--ledger", type=Path, action="append", default=[])
+    p.add_argument("--audit-only-key", help="Pin one new Gemini audit for an intact writer checkpoint")
     p.add_argument("--mode", choices=["scan", "hermes", "local", "gemini"], default="scan")
     p.add_argument("--case", action="append", default=[])
     p.add_argument("--models", nargs=2, metavar=("WRITER", "AUDITOR"))

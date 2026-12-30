@@ -176,7 +176,7 @@ class RoutingAndCorrectionTests(unittest.TestCase):
                         for claims in answer["boxes"].values():
                             for claim in claims:
                                 if claim["claim_id"] == "CL4":
-                                    claim["summary"] = "Corrected synthetic claim 4 for keyLegalTakeaways."
+                                    claim["summary"] = "Corrected synthetic claim 4 for keyLegalTakeaways, including the costs direction."
                     return answer
                 if len([c for c in calls if c[0] == "auditor"]) == 1:
                     check_ids = req["input"]["check_ids"]

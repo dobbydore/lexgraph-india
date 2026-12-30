@@ -489,26 +489,10 @@ class QuotaManager:
                     if count >= model_rpm:
                         db.commit()
                         return "MODEL_RATE_LIMIT_RPM"
-                shared_tpm = self.shared_limit("input_tokens_per_minute")
-                used_tokens = sum(int(item.get("tokens") or 0) for item in recent)
-                if used_tokens + tokens > shared_tpm:
+                blocked = self._input_limit(recent, model, tokens)
+                if blocked:
                     db.commit()
-                    return "INPUT_TOKEN_LIMIT"
-                project_tpm = project.get("input_tokens_per_minute")
-                if project_tpm is not None:
-                    effective = self.effective_limit(project_tpm, project_confirmed)
-                    if used_tokens + tokens > effective:
-                        db.commit()
-                        return "PROJECT_INPUT_TOKEN_LIMIT"
-                model_tpm = self.model_limit(model, "input_tokens_per_minute")
-                if model_tpm is not None:
-                    model_tokens = sum(
-                        int(item.get("tokens") or 0) for item in recent
-                        if item.get("model") == model
-                    )
-                    if model_tokens + tokens > model_tpm:
-                        db.commit()
-                        return "MODEL_INPUT_TOKEN_LIMIT"
+                    return blocked
                 ceiling = float(self.config.get("expenditure_ceiling", 0) or 0)
                 spent = data["spend"]
                 if est_cost_inr > 0 and spent + est_cost_inr > ceiling:
@@ -529,19 +513,68 @@ class QuotaManager:
             finally:
                 db.close()
 
+    def _input_limit(self, others, model, tokens):
+        total = tokens + sum(row["tokens"] for row in others)
+        if total > self.shared_limit("input_tokens_per_minute"):
+            return "INPUT_TOKEN_LIMIT"
+        project = self.config.get("shared_project") or {}
+        limit = project.get("input_tokens_per_minute")
+        if limit is not None and total > self.effective_limit(limit, bool(project.get("confirmed"))):
+            return "PROJECT_INPUT_TOKEN_LIMIT"
+        limit = self.model_limit(model, "input_tokens_per_minute")
+        if limit is not None and tokens + sum(
+                row["tokens"] for row in others if row["model"] == model) > limit:
+            return "MODEL_INPUT_TOKEN_LIMIT"
+        return None
+
+    def check_counted_input(self, key, model, counted):
+        """Recheck each physical attempt after countTokens, before generateContent.
+
+        Keep a denied reservation. Never reuse or refund it on an ambiguous restart.
+        """
+        if type(counted) is not int or counted <= 0:
+            return "INPUT_COUNT_UNAVAILABLE"
+        with self._shared_lock():
+            db = self._connect()
+            try:
+                self._ensure(db)
+                db.execute("BEGIN IMMEDIATE")
+                moment = self.now()
+                row = db.execute(
+                    "SELECT model,ts,day,provider_day FROM quota_events WHERE key=?", (key,)
+                ).fetchone()
+                if (not row or row[0] != model or not 0 <= moment.timestamp() - row[1] < 60
+                        or row[2] != self.day_key(moment) or row[3] != self.provider_day_key(moment)):
+                    return "STALE_OR_MISSING_RESERVATION"
+                events = self._aggregate(db, moment)["events"]
+                others = [e for k, e in events.items()
+                          if k != key and e["ts"] >= moment.timestamp() - 60]
+                blocked = self._input_limit(others, model, max(counted, events[key]["tokens"]))
+                if blocked:
+                    return blocked
+                db.execute("UPDATE quota_events SET tokens=max(tokens,?) WHERE key=?", (counted, key))
+                db.commit()
+            finally:
+                db.close()
+
     def record_tokens(self, key, prompt_tokens, candidate_tokens=0, cost_inr=0.0):
-        db = self._connect()
-        try:
-            self._ensure(db)
-            db.execute("BEGIN IMMEDIATE")
-            db.execute(
-                "UPDATE quota_events SET tokens = max(tokens, ?), "
-                "cost_inr = CASE WHEN ? > 0 THEN ? ELSE cost_inr END WHERE key = ?",
-                (int(prompt_tokens or 0), float(cost_inr or 0), float(cost_inr or 0), key),
-            )
-            db.commit()
-        finally:
-            db.close()
+        # The rolling TPM guard records a conservative input high-water mark.
+        # Exact prompt, candidate and thought counts live in the usage log.
+        with self._shared_lock():
+            db = self._connect()
+            try:
+                self._ensure(db)
+                db.execute("BEGIN IMMEDIATE")
+                updated = db.execute(
+                    "UPDATE quota_events SET tokens = max(tokens, ?), "
+                    "cost_inr = CASE WHEN ? > 0 THEN ? ELSE cost_inr END WHERE key = ?",
+                    (int(prompt_tokens or 0), float(cost_inr or 0), float(cost_inr or 0), key),
+                )
+                if updated.rowcount != 1:
+                    raise ValueError("MISSING_PHYSICAL_RESERVATION")
+                db.commit()
+            finally:
+                db.close()
 
     def shared_usage(self, now=None):
         """Return merged usage across the shared ledger group (read-only snapshot)."""

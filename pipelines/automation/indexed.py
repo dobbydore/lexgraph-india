@@ -16,7 +16,7 @@ import unicodedata
 
 from pipelines.cases import review
 
-from . import agents, coverage_review, evidence_index as ei, metadata, model_router, privacy
+from . import agents, audit_sources, coverage_review, evidence_index as ei, metadata, model_router, privacy
 
 RESERVED_CHECKS = ("identity", "decision_date", "coram", "citations", "disposition")
 METADATA_FIELDS = {
@@ -928,6 +928,7 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
         # Only a fresh start is subject to projections. An existing checkpoint
         # resumes with its real payload and the exact per-request guard.
         enforce_size_plan(size_plan(view, index["document_chars"]))
+        audit_sources.require_boundary(index)
         provenance = {"generator_models": [], "repair_models": []}
         feedback = []
         for attempt in range(agents.REPAIR_LIMIT + 1):
@@ -942,6 +943,7 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
             try:
                 notify("VALIDATING", {"stage": "writer_validation", "attempt": attempt + 1})
                 draft_obj, check_ids, binding = validate_writer(case, spec, cache, index, raw)
+                audit_sources.require_body_quotes(index, binding)
             except (ValueError, KeyError, TypeError, AttributeError, IndexError) as error:
                 _audit_log(folder, {
                     "case_id": case_id, "attempt": attempt + 1, "role": "writer", "event": "REJECTED",
@@ -961,6 +963,9 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
             previous_answer = raw
             break
 
+    # A missing or ambiguous boundary must hold before any audit or repair
+    # generation, including when a prior writer checkpoint is resumed.
+    audit_sources.require_boundary(index)
     pending_disputes = pending_feedback
     while True:
         if pending_disputes is not None:
@@ -1010,6 +1015,7 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
                 notify("VALIDATING", {"stage": "writer_correction_validation",
                                       "attempt": correction_attempt})
                 draft_obj, check_ids, binding = validate_writer(case, spec, cache, index, raw)
+                audit_sources.require_body_quotes(index, binding)
                 validate_targeted_correction(
                     old_draft_obj, draft_obj, old_binding, binding, pending_disputes
                 )
@@ -1042,6 +1048,7 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
         attempt_number = 1 + correction_round
         if _remaining_budget(agents_tasks) < 1:
             raise agents.Pending("BUDGET_RESERVED_FOR_AUDITOR")
+        audit_sources.require_body_quotes(index, binding)
         audit_input = build_audit_input(draft_obj, check_ids, binding)
         notify("AUDITING", {"stage": "auditor", "attempt": attempt_number})
         excluded_models = sorted(set(
@@ -1056,6 +1063,9 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
         audit_answer = screen.restore(received_answer) if screen is not None else received_answer
         try:
             failed, stats = validate_audit(audit_answer, check_ids, index, cache, binding=binding)
+            # Keep genuine disputes on their existing path. Historical replay is read-only.
+            if not failed:
+                audit_sources.guard(index, binding, audit_answer)
         except (ValueError, KeyError, TypeError, AttributeError, IndexError) as error:
             _audit_log(folder, {
                 "case_id": case_id, "attempt": attempt_number, "role": "auditor",

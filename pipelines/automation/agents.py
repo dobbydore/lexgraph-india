@@ -274,7 +274,8 @@ class Tasks:
                 try:
                     if getattr(self.client, "per_attempt_reservation", False):
                         result = self.client.generate(
-                            model, role, key, req, reserve_attempt=reserve_attempt
+                            model, role, key, req, reserve_attempt=reserve_attempt,
+                            quota=self.budget.quota,
                         )
                     else:
                         result = self.client.generate(model, role, key, req)
@@ -333,6 +334,29 @@ class Tasks:
         if "flag" in result:
             raise ValueError("AGENT_REQUESTS_REVIEW")
         return result
+
+
+class SingleAuditTasks(Tasks):
+    """One fresh, pinned audit request. No writer, correction or model substitution."""
+
+    def __init__(self, *args, audit_key, **kwargs):
+        if not re.fullmatch(r"[a-f0-9]{64}", audit_key):
+            raise ValueError("INVALID_AUDIT_KEY")
+        super().__init__(*args, **kwargs)
+        if getattr(self.client, "_delays", None) != ():
+            raise ValueError("DISABLE_TRANSPORT_RETRIES")
+        self.audit_key = audit_key
+
+    def ask(self, role, data, model=None):
+        if role != "auditor" or not self.audit_key or model != self.models["auditor"]:
+            raise Pending("AUDIT_ONLY_SCOPE")
+        key = review.digest(task_request(role, model, data, self.client))
+        if key != self.audit_key:
+            raise Pending("AUDIT_ONLY_KEY_MISMATCH")
+        if any((self.folder / name / (key + ".json")).exists() for name in ("tasks", "responses")):
+            raise Pending("AUDIT_ONLY_ALREADY_ATTEMPTED")
+        self.audit_key = None
+        return super().ask(role, data, model=model)
 
 
 def clean_anchor(anchor, pages):
