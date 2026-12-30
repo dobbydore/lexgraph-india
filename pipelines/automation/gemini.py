@@ -9,6 +9,7 @@ usage is accounted in a private JSONL ledger.
 
 from __future__ import annotations
 
+from copy import deepcopy
 import datetime as dt
 import http.client
 import json
@@ -422,11 +423,40 @@ class Gemini:
         })
         return result
 
+    @staticmethod
+    def generation_settings(model, role):
+        if role not in SCHEMAS:
+            raise ValueError("INVALID_ROLE")
+        return {**generation_config(model), "responseMimeType": "application/json",
+                "responseSchema": deepcopy(SCHEMAS[role])}
+
+    @classmethod
+    def contract_digest(cls, model, role, settings=None):
+        config = cls.generation_settings(model, role) if settings is None else settings
+        return review.digest({"adapter": "gemini", "api": API_VERSION, "role": role,
+                              "model": model, "generationConfig": config})
+
+    @classmethod
+    def provider_payload(cls, model, role, request):
+        config = cls.generation_settings(model, role)
+        if request.get("version") == 2 or "contract_sha256" in request:
+            if (request.get("model") != model or request.get("role") != role or
+                    request.get("contract_sha256") != cls.contract_digest(model, role, config)):
+                raise ValueError("GEMINI_REQUEST_CONTRACT_CHANGED")
+        return {
+            "systemInstruction": {"parts": [{"text": request["instructions"]}]},
+            "contents": [
+                {"role": "user", "parts": [{"text": json.dumps(request["input"], ensure_ascii=False)}]}
+            ],
+            "generationConfig": config,
+        }
+
     def generate(self, model: str, role: str, request_id: str, request: dict,
                  reserve_attempt=None) -> dict:
         if role not in SCHEMAS:
             raise ValueError("INVALID_ROLE")
         self._model_id(model)
+        payload = self.provider_payload(model, role, request)
         counted = None
         try:
             counted = self.count_tokens(model, request)
@@ -434,17 +464,6 @@ class Gemini:
             raise
         except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError):
             counted = None
-        payload = {
-            "systemInstruction": {"parts": [{"text": request["instructions"]}]},
-            "contents": [
-                {"role": "user", "parts": [{"text": json.dumps(request["input"], ensure_ascii=False)}]}
-            ],
-            "generationConfig": {
-                **generation_config(model),
-                "responseMimeType": "application/json",
-                "responseSchema": SCHEMAS[role],
-            },
-        }
         started = time.monotonic()
         attempt_ref = {"id": request_id}
         callback = None

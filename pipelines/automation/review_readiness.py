@@ -6,7 +6,7 @@ from collections import Counter
 import json
 from pathlib import Path
 
-from . import agents, evidence, metadata, privacy
+from . import evidence, indexed, metadata, privacy
 from .audit_replay import require
 from .review_export import CASES, MAC, safe_code
 from pipelines.cases import review
@@ -29,12 +29,19 @@ def classify(row, jobs, store):
         return dict(out, decision="SOURCE_BLOCKED")
     job = jobs[cid]
     try:
-        metadata.preflight_job(job, cid)
+        record = metadata.preflight_job(job, cid)
         packet = evidence.packet(job)
         out["packet_bytes"] = len(json.dumps(packet, ensure_ascii=False).encode())
-        agents.initial_size_check(job)
         screen = privacy.screen_packet(packet)
         out["redactions"] = screen.redactions
+        index, view = indexed.indexed_source(job, screen, record)
+        plan = out["size_plan"] = indexed.size_plan(view, index["document_chars"])
+        if plan["writer_headroom"] < 0:
+            return dict(out, decision="SIZE_BLOCKED", reason="CONTEXT_TOO_LONG")
+        if plan["baseline"]["estimated_headroom"] < 0:
+            return dict(out, decision="SIZE_REVIEW", reason="PROJECTED_CONTEXT_TOO_LONG")
+        if plan["stress"]["estimated_headroom"] < 0:
+            return dict(out, decision="SIZE_CAUTION", reason="STRESS_ESTIMATE_OVER_LIMIT")
     except privacy.ScreenBlocked:
         return dict(out, decision="PRIVACY_REVIEW")
     except (ValueError, KeyError, OSError, TypeError, AttributeError, IndexError) as err:
@@ -52,8 +59,8 @@ def inventory(rows, jobs, store):
     return {"counts": dict(Counter(r["decision"] for r in result)), "cases": result,
             "central_inland": next(r for r in result if r["case_id"] == "CASE_1986_SC_CENTRAL_INLAND"),
             "release_eligible": False, "generation_authorized": False,
-            "scope": "Source, existing work, metadata, initial request size and privacy. "
-                     "Final request, worker, quota and token gates still apply."}
+            "scope": "Source, existing work, metadata, indexed writer sizing, estimated audit/repair sizes and privacy. "
+                     "Citation, full validation, actual request, worker, quota and token gates still apply."}
 
 
 def main():

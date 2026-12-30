@@ -542,6 +542,87 @@ def validate_targeted_correction(old_draft, new_draft, old_binding, new_binding,
     return True
 
 
+def indexed_source(job, screen, metadata_record):
+    case, spec, cache = job
+    index = ei.build_index(case["id"], cache["source_sha256"], cache["text_sha256"], cache["pages"])
+    ei.validate_index(index, case["id"], cache["source_sha256"], cache["text_sha256"])
+    registry_hint = {
+        "id": case["id"], "title": case["title"], "court": case["court"],
+        "slug": case["slug"], "citation": case.get("citation"),
+        "decision_year": metadata_record["decision_year"] if metadata_record else case.get("decision_year"),
+    }
+    index_meta = dict(spec.get("index_metadata") or {})
+    if metadata_record and metadata_record.get("decision_date"):
+        index_meta["decision_date"] = metadata_record["decision_date"]
+        index_meta["decision_year"] = metadata_record["decision_year"]
+    index_hint = {
+        key: index_meta.get(key)
+        for key in ("decision_date", "decision_year", "case_title", "court", "citation")
+        if index_meta.get(key) is not None
+    }
+    view = ei.model_view(index, screen, registry_hint, index_hint)
+    if screen is not None:
+        # A redaction that straddles block boundaries must never pass through.
+        rebuilt = [{"page": page["page"], "text": "".join(b["text"] for b in page["blocks"])}
+                   for page in view["pages"]]
+        if rebuilt != screen.screened_packet["pages"]:
+            raise privacy.ScreenBlocked(["SCREENED_VIEW_MISMATCH"])
+        for field in ("registry_hint", "index_hint"):
+            view[field] = screen.scrub(view[field])
+    return index, view
+
+
+def writer_input(view, attempt, feedback):
+    return {"source": view, "attempt": attempt, "feedback": feedback}
+
+
+def auditor_input(view, draft, check_ids, attempt):
+    return {"source": view, "draft": draft, "check_ids": check_ids, "attempt": attempt,
+            "coverage_topics": list(coverage_review.TOPICS), "coverage_version": 1}
+
+
+def size_plan(view, document_chars):
+    """Exact writer sizes and labelled planning scenarios. No credentials or I/O."""
+    from .gemini import Gemini
+    requests = {}
+    for model in model_router.WRITER_CHAIN:
+        req = agents.task_request("writer", model, writer_input(view, 1, []), Gemini)
+        requests[model] = {
+            "request_bytes": agents.request_bytes(req),
+            "body_bytes": agents.request_bytes(Gemini.provider_payload(model, "writer", req)),
+        }
+    writer = max(v["request_bytes"] for v in requests.values())
+    count = max(8, round(document_chars / 4571))
+    plan = {"writer_measured": requests, "limit_bytes": agents.MAX_INPUT,
+            "writer_headroom": agents.MAX_INPUT - writer}
+    # Include both copies of check_ids used by _audit_draft and auditor_input.
+    # Allowances cover draft metadata and repair feedback. Neither estimate
+    # is an upper bound, so Tasks.ask sizes each actual request independently.
+    for label, n, audit_bytes, repair_bytes in (
+        ("baseline", count, 900, 300), ("stress", count * 2, 1600, 900)
+    ):
+        ids = list(RESERVED_CHECKS) + ["CLAIM_%04d" % j for j in range(n)]
+        draft = {"metadata": {}, "claims": [], "check_ids": ids}
+        data = auditor_input(view, draft, ids, 1)
+        audit = max(agents.request_bytes(agents.task_request("auditor", m, data, Gemini))
+                    for m in model_router.AUDITOR_CHAIN) + 1800 + n * audit_bytes
+        feedback = {"previous_draft": {}, "disputes": [], "checks": ""}
+        data = writer_input(view, 2, feedback)
+        repair = max(agents.request_bytes(agents.task_request("writer", m, data, Gemini))
+                     for m in model_router.WRITER_CHAIN) + 2600 + n * repair_bytes
+        plan[label] = {"assumed_claims": n, "audit_estimate": audit,
+                       "repair_estimate": repair,
+                       "estimated_headroom": agents.MAX_INPUT - max(audit, repair)}
+    return plan
+
+
+def enforce_size_plan(plan):
+    if plan["writer_headroom"] < 0:
+        raise ValueError("CONTEXT_TOO_LONG")
+    if plan["baseline"]["estimated_headroom"] < 0:
+        raise ValueError("PROJECTED_CONTEXT_TOO_LONG")
+
+
 def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, progress=None):
     router = router or model_router.ModelRouter(folder)
     if not isinstance(job, (tuple, list)) or len(job) != 3:
@@ -666,9 +747,23 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
         agents.write_private(repair_state_path(),
                              json.dumps(state, ensure_ascii=False, sort_keys=True) + "\n")
 
+    def writer_contract(provenance):
+        client = getattr(agents_tasks, "client", None)
+        contract = getattr(client, "contract_digest", None)
+        if not callable(contract):
+            return None
+        authors = provenance.get("repair_models") or provenance.get("generator_models")
+        if not isinstance(authors, list) or not authors or not isinstance(authors[-1], str):
+            raise ValueError("REPAIR_CHECKPOINT_REVIEW_REQUIRED:INVALID_PROVENANCE")
+        return contract(authors[-1], "writer")
+
     def checkpoint(raw_answer, provenance):
-        return {"case_id": case_id, "index_sha256": index["index_sha256"],
-                "answer": raw_answer, "provenance": provenance}
+        obj = {"case_id": case_id, "index_sha256": index["index_sha256"],
+               "answer": raw_answer, "provenance": provenance}
+        digest = writer_contract(provenance)
+        if digest is not None:
+            obj["writer_contract_sha256"] = digest
+        return obj
 
     def save_validated(raw_answer, provenance):
         agents.write_private(
@@ -697,6 +792,8 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
             if not provenance.get("generator_models"):
                 provenance["generator_models"] = ["gemini-3.5-flash-lite"]
             provenance.setdefault("repair_models", [])
+            if writer_contract(provenance) != saved.get("writer_contract_sha256"):
+                raise ValueError("WRITER_CONTRACT_REVIEW_REQUIRED")
             return draft_obj, check_ids, binding, saved["answer"], provenance
         except ValueError as exc:
             raise ValueError(f"REPAIR_CHECKPOINT_REVIEW_REQUIRED:INVALID_CHECKPOINT:{exc}") from exc
@@ -770,23 +867,10 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
         }
         return draft_obj, metrics, stats
 
-    index = ei.build_index(case["id"], cache["source_sha256"], cache["text_sha256"], cache["pages"])
-    ei.validate_index(index, case["id"], cache["source_sha256"], cache["text_sha256"])
-    registry_hint = {
-        "id": case["id"], "title": case["title"], "court": case["court"],
-        "slug": case["slug"], "citation": case.get("citation"),
-        "decision_year": metadata_record["decision_year"] if metadata_record else case.get("decision_year"),
-    }
-    index_meta = dict(spec.get("index_metadata") or {})
-    if metadata_record and metadata_record.get("decision_date"):
-        index_meta["decision_date"] = metadata_record["decision_date"]
-        index_meta["decision_year"] = metadata_record["decision_year"]
-    index_hint = {
-        key: index_meta.get(key)
-        for key in ("decision_date", "decision_year", "case_title", "court", "citation")
-        if index_meta.get(key) is not None
-    }
-    view = ei.model_view(index, screen, registry_hint, index_hint)
+    if screen is None and callable(getattr(getattr(agents_tasks, "client", None), "contract_digest", None)):
+        from .evidence import packet
+        screen = privacy.screen_packet(packet(job))
+    index, view = indexed_source(job, screen, metadata_record)
 
     repair_state = load_repair_state()
     if repair_state.get("terminal"):
@@ -841,6 +925,9 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
         elif repair_state.get("last_dispute"):
             raise ValueError("REPAIR_CHECKPOINT_REVIEW_REQUIRED:MISSING_DISPUTE")
     else:
+        # Only a fresh start is subject to projections. An existing checkpoint
+        # resumes with its real payload and the exact per-request guard.
+        enforce_size_plan(size_plan(view, index["document_chars"]))
         provenance = {"generator_models": [], "repair_models": []}
         feedback = []
         for attempt in range(agents.REPAIR_LIMIT + 1):
@@ -848,7 +935,7 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
                 raise agents.Pending("BUDGET_RESERVED_FOR_AUDITOR")
             notify("WRITING", {"stage": "writer", "attempt": attempt + 1})
             received, writer_model = ask_writer(
-                {"source": view, "attempt": attempt + 1, "feedback": feedback}, attempt + 1
+                writer_input(view, attempt + 1, feedback), attempt + 1
             )
             provenance["generator_models"].append(writer_model)
             raw = screen.restore(received) if screen is not None else received
@@ -908,7 +995,7 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
             correction_attempt = 2 + correction_round - (1 if correction_round else 0)
             notify("REPAIRING", {"stage": "writer_correction", "attempt": correction_attempt})
             received, correction_model = ask_writer(
-                {"source": view, "attempt": correction_attempt, "feedback": feedback},
+                writer_input(view, correction_attempt, feedback),
                 correction_attempt,
             )
             # Persist the consumed correction allowance as soon as a real
@@ -961,8 +1048,7 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
             provenance.get("generator_models", []) + provenance.get("repair_models", [])
         ))
         received_answer, auditor_model = ask_auditor(
-            {"source": view, "draft": audit_input, "check_ids": check_ids, "attempt": attempt_number,
-             "coverage_topics": list(coverage_review.TOPICS), "coverage_version": 1},
+            auditor_input(view, audit_input, check_ids, attempt_number),
             attempt_number,
             excluded_models=excluded_models,
             preferred_model=preferred_auditor,

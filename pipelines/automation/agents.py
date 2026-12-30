@@ -149,12 +149,29 @@ class Pending(Exception):
     pass
 
 
+def task_request(role, model, data, client=None):
+    """One envelope for the dry run, the cache key and the actual size gate."""
+    if role not in ("writer", "auditor"):
+        raise ValueError("INVALID_ROLE")
+    instructions = getattr(client, role + "_instructions", WRITER if role == "writer" else AUDITOR)
+    req = dict(version=1, role=role, model=model, input=data, instructions=instructions)
+    contract = getattr(client, "contract_digest", None)
+    if callable(contract):
+        req.update(version=2, contract_sha256=contract(model, role))
+    return req
+
+
+def request_bytes(req):
+    return len(json.dumps(req, ensure_ascii=False).encode("utf-8"))
+
+
 def size_check(req):
-    if len(json.dumps(req, ensure_ascii=False).encode()) > MAX_INPUT:
+    if request_bytes(req) > MAX_INPUT:
         raise ValueError("CONTEXT_TOO_LONG")
 
 
 def initial_size_check(job):
+    # Legacy file and loopback transports only. Indexed Gemini uses indexed.size_plan.
     # Reserve the longest supported writer name for a consistent offline preflight.
     req = dict(
         version=1,
@@ -190,17 +207,7 @@ class Tasks:
 
     def ask(self, role, data, model=None):
         model = model or self.models[role]
-        if role == "writer":
-            instructions = getattr(self.client, "writer_instructions", WRITER) if self.client else WRITER
-        else:
-            instructions = getattr(self.client, "auditor_instructions", AUDITOR) if self.client else AUDITOR
-        req = {
-            "version": 1,
-            "role": role,
-            "model": model,
-            "input": data,
-            "instructions": instructions,
-        }
+        req = task_request(role, model, data, self.client)
         size_check(req)
         key = review.digest(req)
         dest = self.folder / "responses" / (key + ".json")

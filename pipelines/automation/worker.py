@@ -657,7 +657,7 @@ def make_legal_handler(folder, evidence_dir, ledger, models=None, client=None):
         plan, spec, cache = jobs[case_id]
         try:
             screen = privacy.screen_packet(evidence_mod.packet(jobs[case_id]))
-            agents.initial_size_check(jobs[case_id])
+            # process_indexed checks the actual screened view before dispatch.
         except privacy.ScreenBlocked as exc:
             raise FlagJob(exc.code)
         except ValueError as exc:

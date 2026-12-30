@@ -223,7 +223,7 @@ def run(args):
     else:
         agents = Tasks(folder, args.models, max_calls, args.port)
     for row in rows:
-        if row["state"] == "SOURCE_VERIFIED":
+        if args.mode != "gemini" and row["state"] == "SOURCE_VERIFIED":
             try:
                 initial_size_check(jobs[row["id"]])
             except ValueError:
