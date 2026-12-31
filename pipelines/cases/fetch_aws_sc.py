@@ -171,15 +171,16 @@ def load_json(path: Path):
 
 def write_atomic(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as handle:
-        tmp = Path(handle.name)
-        try:
+    handle = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
+    tmp = Path(handle.name)
+    try:
+        with handle:
             handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
-            os.replace(tmp, path)
-        finally:
-            tmp.unlink(missing_ok=True)
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def save_json(path: Path, obj) -> None:
@@ -484,12 +485,14 @@ def main(argv=None) -> int:
     if selected - cases.keys():
         parser.error("unknown --case-id")
     cache = ObjectCache(evidence)
-    # POSIX advisory lock avoids lost updates across overlapping targeted runs.
-    import fcntl
+    # Lock the same byte on every invocation, including targeted runs.
+    if __package__ in (None, ""):
+        import sys
+        sys.path.insert(0, str(ROOT))
+    from pipelines.host_io import exclusive
 
     evidence.mkdir(parents=True, exist_ok=True)
-    with (evidence / "aws_acquisition.v2.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    with (evidence / "aws_acquisition.v2.lock").open("a+b") as lock, exclusive(lock.fileno(), wait=False):
         existing = unique_rows(load_json(ledger_path)["cases"], "case_id") if ledger_path.exists() else {}
         legacy = unique_rows(load_json(baseline)["cases"], "case_id") if baseline.exists() else {}
         # Keep all baseline acquisitions in scope for duplicate detection on targeted runs.

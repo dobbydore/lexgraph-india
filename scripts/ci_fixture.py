@@ -50,6 +50,7 @@ FILES = (
     "pipelines/seed/manifests/ica_43_children.json", "pipelines/seed/manifests/ica_50_cases.json",
     "pipelines/seed/sources/mohori_case_frozen.json", "pipelines/seed/sources/mohori_evidence.json",
     "pipelines/seed/sources/reviewed_pilot_editorial.json", "tests/ci_playwright.config.ts",
+    "tests/visibility.test.ts", "tests/graph-stress.test.ts",
     "tests/e2e.spec.ts", "tests/ids.test.ts", "tests/search.test.ts", "tests/verify_v1.py",
     "tests/verify_double_import.py", "tests/verify_phase2_api.py", "tests/verify_seed_api.py",
 )
@@ -132,7 +133,7 @@ def fixture_server(project: Path, env: dict[str, str], port: int, artifacts: Pat
     log_path = artifacts / "astro.log"
     with log_path.open("w", encoding="utf-8") as log:
         process = subprocess.Popen(
-            ["node_modules/.bin/astro", "dev", "--host", "127.0.0.1", "--port", str(port)],
+            ["node_modules/.bin/astro", "dev", "--ignore-lock", "--host", "127.0.0.1", "--port", str(port)],
             cwd=project, env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
         )
         try:

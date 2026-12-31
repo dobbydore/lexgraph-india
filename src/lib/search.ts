@@ -1,3 +1,5 @@
+import { isCanonicalId } from "./ids";
+import { visibleNode, VISIBLE_EDGE } from "./server/visibility";
 /**
  * Exact-identifier router and FTS5 query sanitizer for LexGraph India.
  *
@@ -32,10 +34,10 @@ export const ACT_ALIASES: ActAlias[] = [
 
 export type ExactRoute =
   | { kind: "none" }
+  | { kind: "invalid" }
   | { kind: "scope_required"; section: string; candidates: string[] }
   | { kind: "node"; nodeId: string; matchedBy: "canonical_id" | "section" };
 
-const CANONICAL_ID_RE = /^(?:IN_[A-Z]{2,3}_[0-9]{4}_[0-9A-Z]+(?::[A-Z0-9_]+)*|CASE_[A-Z0-9_]{8,64})$/;
 const SECTION_RE =
   /^(?:SECTION|SEC\.?|S\.?)?\s*(\d+[A-Z]*)\s*(?:\(([0-9A-Za-z]+)\))?\s*(?:(?:OF|UNDER)\s+)?(.*)$/i;
 const BARE_SECTION_RE = /^(\d+[A-Z]*)(?:\(([0-9A-Za-z]+)\))?\s+(.+)$/i;
@@ -66,7 +68,10 @@ function sectionNodeId(instrumentId: string, section: string, subClause?: string
   const base = `${instrumentId}:S${section}`;
   if (!subClause) return base;
   const cleaned = subClause.toUpperCase();
-  if (/^[0-9]+$/.test(cleaned)) return `${base}:CL_${cleaned}`;
+  if (instrumentId === "IN_CEN_1872_09" && /^\d+$/.test(cleaned)) {
+    if (section === "16") return `${base}:SUB_${cleaned}`;
+    if (section === "56" || section === "73") return `${base}:PARA_${cleaned}`;
+  }
   return `${base}:CL_${cleaned}`;
 }
 
@@ -78,9 +83,9 @@ export function routeExactQuery(raw: string): ExactRoute {
   const q = normalize(raw);
   if (!q) return { kind: "none" };
 
-  if (CANONICAL_ID_RE.test(q.replace(/\s+/g, ""))) {
-    return { kind: "node", nodeId: q.replace(/\s+/g, ""), matchedBy: "canonical_id" };
-  }
+  if (isCanonicalId(q)) return { kind: "node", nodeId: q, matchedBy: "canonical_id" };
+  if (/^(?:IN_|CASE_|JUR_)/.test(q)
+      || /^(?:(?:SECTION|SEC\.?|S\.?)\s*)?(?:0[0-9]|1\s*\()/.test(q)) return { kind: "invalid" };
 
   // "Section 25 ICA", "S. 25 of the Indian Contract Act, 1872", "Section 2(d) ICA"
   let m = SECTION_RE.exec(q);
@@ -174,7 +179,7 @@ JOIN release_nodes AS rn
  AND rn.node_id = f.node_id
 WHERE ar.id = 1
   AND release_search_index MATCH ?1
-  AND (rn.node_type != 'CASE' OR rn.editorial_review_state = 'VERIFIED')
+  AND ${visibleNode("rn")}
 ORDER BY rank_score ASC, rn.authority_score DESC, rn.node_id ASC
 LIMIT ?2;`;
 
@@ -193,7 +198,7 @@ JOIN release_nodes AS rn
   ON rn.release_id = ar.release_id
 WHERE ar.id = 1
   AND (rn.node_id = ?1 OR rn.slug = ?1)
-  AND (rn.node_type != 'CASE' OR rn.editorial_review_state = 'VERIFIED')
+  AND ${visibleNode("rn")}
 LIMIT 1;`;
 
 export const PUBLIC_EDGES_SQL = `SELECT
@@ -207,7 +212,4 @@ JOIN release_edges AS re
   ON re.release_id = ar.release_id
 WHERE ar.id = 1
   AND (re.source_id = ?1 OR re.target_id = ?1)
-  AND (
-    re.rel_type NOT IN ('INTERPRETS', 'FOLLOWS', 'DISTINGUISHES', 'OVERRULES', 'STRUCK_DOWN')
-    OR re.review_state = 'VERIFIED'
-  );`;
+  AND ${VISIBLE_EDGE};`;

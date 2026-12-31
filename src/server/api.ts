@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { assertCanonicalId, NODE_TYPES } from "../lib/ids";
+import { isCanonicalId } from "../lib/ids";
 import {
   EXACT_NODE_SQL,
   SEARCH_SQL,
@@ -34,7 +34,14 @@ type SearchRow = {
 const app = new Hono();
 const GRAPH_FLAGS = ["includeCases", "includeCross", "expandSubclauses"] as const;
 
-app.get("/api/health", (c) => {
+app.get("/api/health", async (c) => {
+  c.header("Cache-Control", "no-store");
+  try {
+    const probe = await getDb().prepare("SELECT 1 AS ok LIMIT 1").first<{ok: number}>();
+    if (probe?.ok !== 1) throw new Error("D1 readiness failed");
+  } catch {
+    return c.json({ ok: false, error: "DATABASE_UNAVAILABLE", public_enrichment_enabled: false }, 503);
+  }
   return c.json({
     ok: true,
     service: "lexgraph-india",
@@ -45,13 +52,16 @@ app.get("/api/health", (c) => {
 
 app.get("/api/search", async (c) => {
   const raw = c.req.query("q") ?? "";
+  if (raw.length > 120 || (c.req.queries("q")?.length ?? 0) > 1 || (c.req.queries("limit")?.length ?? 0) > 1) {
+    return c.json({ error: "Use a single query of up to 120 characters and a single limit" }, 400);
+  }
   const limitParam = c.req.query("limit");
   let limit = 20;
   if (limitParam !== undefined) {
-    if (!/^\d+$/.test(limitParam) || Number(limitParam) < 1) {
+    if (!/^\d+$/.test(limitParam) || !Number.isSafeInteger(Number(limitParam)) || Number(limitParam) < 1) {
       return c.json({ error: "limit must be a positive integer" }, 400);
     }
-    limit = Math.min(Number(limitParam), 50);
+    limit = Math.min(Number(limitParam), 30);
   }
 
   if (!raw.trim()) {
@@ -62,6 +72,7 @@ app.get("/api/search", async (c) => {
 
   // 1. Deterministic exact-identifier router runs BEFORE FTS5.
   const exact = routeExactQuery(raw);
+  if (exact.kind === "invalid") return c.json({ error: "Invalid identifier" }, 400);
   if (exact.kind === "scope_required") {
     return c.json({
       query: raw,
@@ -129,19 +140,16 @@ app.get("/api/graph/ego/:nodeId", async (c) => {
   const limit = Number(limitRaw);
   const offset = Number(offsetRaw);
 
-  if (!Number.isInteger(limit) || limit < 1) {
+  if ((c.req.queries("limit")?.length ?? 0) > 1 || (c.req.queries("offset")?.length ?? 0) > 1) {
+    return c.json({ error: "Duplicate graph parameter" }, 400);
+  }
+  if (!/^\d+$/.test(limitRaw) || !Number.isSafeInteger(limit) || limit < 1) {
     return c.json({ error: "limit must be a positive integer" }, 400);
   }
-  if (!Number.isSafeInteger(offset) || offset < 0) {
+  if (!/^\d+$/.test(offsetRaw) || !Number.isSafeInteger(offset) || offset < 0) {
     return c.json({ error: "offset must be a non-negative safe integer" }, 400);
   }
-  if (!/^[A-Z0-9:_]+$/.test(nodeId) || !NODE_TYPES.some((type) => {
-    try {
-      return assertCanonicalId(type, nodeId) === nodeId;
-    } catch {
-      return false;
-    }
-  })) {
+  if (!isCanonicalId(nodeId)) {
     return c.json({ error: "Invalid node identifier" }, 400);
   }
   const flags: Partial<Record<(typeof GRAPH_FLAGS)[number], boolean>> = {};
@@ -164,7 +172,7 @@ app.get("/api/graph/ego/:nodeId", async (c) => {
 
 app.get("/api/node/:nodeId", async (c) => {
   const nodeId = c.req.param("nodeId");
-  if (!/^(?:IN_[A-Z]{2,3}_[0-9]{4}_[0-9A-Z]+(?::[A-Z0-9_]+)*|CASE_[A-Z0-9_]{8,64})$/.test(nodeId)) {
+  if (!isCanonicalId(nodeId)) {
     return c.json({ error: "Invalid node identifier" }, 400);
   }
 
@@ -176,7 +184,6 @@ app.get("/api/node/:nodeId", async (c) => {
     c.header("Cache-Control", "no-cache, must-revalidate");
     c.header("X-Lexgraph-Release", result.release_id);
     c.header("X-Lexgraph-R2-Key", result.meta.r2_key);
-    c.header("ETag", `"${result.meta.source_hash}"`);
     return c.json({
       release_id: result.release_id,
       data: result.data,
@@ -205,7 +212,6 @@ app.get("/api/acts/:instrumentId/manifest", async (c) => {
     c.header("Cache-Control", "no-cache, must-revalidate");
     c.header("X-Lexgraph-Release", result.release_id);
     c.header("X-Lexgraph-R2-Key", result.meta.r2_key);
-    c.header("ETag", `"${result.meta.manifest_hash}"`);
     return c.json({
       release_id: result.release_id,
       instrument_id: result.instrument_id,

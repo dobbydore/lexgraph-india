@@ -1,3 +1,4 @@
+import { TREATMENT_RELS, VISIBLE_EDGE as TREATMENT_FILTER_SQL, visibleNode } from "./visibility";
 import { env } from "cloudflare:workers";
 import { instrumentDatabase, setActiveReleaseTelemetry } from "./telemetry";
 
@@ -11,9 +12,12 @@ export interface AppBindings {
 }
 
 export const MAX_GRAPH_NODES = 60;
-const TREATMENT_RELS = ["INTERPRETS", "FOLLOWS", "DISTINGUISHES", "OVERRULES", "STRUCK_DOWN"] as const;
-const TREATMENT_FILTER_SQL = `(re.rel_type NOT IN (${TREATMENT_RELS.map((rel) => `'${rel}'`).join(", ")}) OR re.review_state = 'VERIFIED')`;
-
+// Bound materialised directory/SSR metadata independently of the 60-node ego
+// page. Fetch a sentinel row so an oversized snapshot never appears complete.
+const SNAPSHOT_FETCH = 10_001;
+function requireComplete(...groups: unknown[][]): void {
+  if (groups.some(rows => rows.length >= SNAPSHOT_FETCH)) throw new Error("Snapshot requires pagination");
+}
 export function getBindings(): AppBindings {
   return env as unknown as AppBindings;
 }
@@ -95,24 +99,40 @@ async function edgeCachePutR2(key: string, text: string): Promise<void> {
   }
 }
 
+async function verifyObject(key: string, text: string): Promise<Record<string, unknown>> {
+  const bytes = new TextEncoder().encode(text);
+  if (bytes.byteLength >= 2_000_000) throw new Error("R2 object too large");
+  const sum = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  const digest = Array.from(sum, b => b.toString(16).padStart(2, "0")).join("");
+  if (!key.endsWith(`/${digest}.json`)) throw new Error("R2 content digest mismatch");
+  const parsed: unknown = JSON.parse(text);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid R2 shape");
+  return parsed as Record<string, unknown>;
+}
+
 export async function readR2Json(key: string): Promise<Record<string, unknown> | null> {
   const cached = memoryGetR2(key);
   if (cached !== null) return JSON.parse(cached) as Record<string, unknown>;
-
   const edge = await edgeCacheGetR2(key);
   if (edge !== null) {
-    memorySetR2(key, edge);
-    return JSON.parse(edge) as Record<string, unknown>;
+    try {
+      const data = await verifyObject(key, edge);
+      memorySetR2(key, edge);
+      return data;
+    } catch {
+      // A damaged cached copy is replaceable only with verified origin bytes.
+    }
   }
-
-  const bindings = getBindings();
-  if (!bindings.CONTENT_BUCKET) return null;
-  const object = await bindings.CONTENT_BUCKET.get(key);
+  const bucket = getBindings().CONTENT_BUCKET;
+  if (!bucket) return null;
+  const object = await bucket.get(key);
   if (!object) return null;
-  const text = await object.text();
+  if (object.size >= 2_000_000) throw new Error("R2 object too large");
+  const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(await object.arrayBuffer());
+  const parsed = await verifyObject(key, text);
   memorySetR2(key, text);
   await edgeCachePutR2(key, text);
-  return JSON.parse(text) as Record<string, unknown>;
+  return parsed;
 }
 
 /** Recursively drop any fixture/commentary marked other than VERIFIED. */
@@ -124,7 +144,7 @@ export function filterUnverified(value: unknown): unknown {
   }
   if (value && typeof value === "object") {
     const obj = value as Record<string, unknown>;
-    if (typeof obj.review_state === "string" && obj.review_state !== "VERIFIED") {
+    if (["review_state", "reviewState"].some(k => Object.hasOwn(obj, k) && obj[k] !== "VERIFIED")) {
       return undefined;
     }
     const out: Record<string, unknown> = {};
@@ -347,6 +367,11 @@ async function materializeNodeContent(
     if (!fetched) {
       throw new Error(`R2 object missing for ${row.node_id}`);
     }
+    if (!row.r2_key.endsWith(`/${row.source_hash}.json`) ||
+        (fetched.node_id ?? fetched.nodeId) !== row.node_id ||
+        (fetched.node_type !== undefined && fetched.node_type !== row.node_type)) {
+      throw new Error("Node identity mismatch");
+    }
     content = fetched;
   } catch (error) {
     if (error instanceof Error && error.message.startsWith("R2 object missing")) {
@@ -358,11 +383,22 @@ async function materializeNodeContent(
   const editorialVerified =
     row.editorial_review_state === "VERIFIED" && row.revision_review_state === "VERIFIED";
   if (!editorialVerified) {
-    delete content.editorial;
-    delete content.dropboxes;
-    delete content.metadataGrid;
+    // Allow only source fields on a revision awaiting editorial review.
+    const allowed = new Set(["bareAct", "code_label", "coverage_notice", "instrument_id",
+      "child_kind", "legal_marker", "sort_order", "prevSibling", "nextSibling",
+      "node_id", "node_type", "parent_id", "provenance", "slug", "source_heading", "status", "title"]);
+    content = Object.fromEntries(Object.entries(content).filter(([key]) => allowed.has(key)));
   }
   const publicContent = filterUnverified(content) as Record<string, unknown>;
+  if (!publicContent) throw new Error("Non-public node payload");
+  for (const prop of ["prevSibling", "nextSibling"]) {
+    if (!(prop in publicContent)) continue;
+    const saved = publicContent[prop] as {node_id?: string} | null;
+    const sibling = saved?.node_id && nodesById.get(saved.node_id);
+    publicContent[prop] = sibling && sibling.node_type === "SUB_CLAUSE" && sibling.parent_id === row.parent_id
+      ? {node_id: sibling.node_id, code_label: sibling.code_label, slug: sibling.slug,
+         title: sibling.title, canonical_path: paths.byId.get(sibling.node_id)} : null;
+  }
   const connectedNodes = buildConnectedNodes(row, edges, paths, nodesById);
 
   // Public Connected Nodes always come from verified-only public edges, never raw JSON fixtures.
@@ -413,7 +449,7 @@ function buildPredicate(spec: TargetSpec): { joins: string; where: string; bindi
     const placeholders = spec.provisionCandidates.map((value) => add(value)).join(", ");
     joins += ` JOIN release_nodes AS prov ON prov.release_id = ar.release_id AND prov.node_id = rn.parent_id AND prov.node_type = 'PROVISION' AND prov.slug IN (${placeholders})`;
   }
-  const conditions: string[] = ["(rn.node_type != 'CASE' OR rn.editorial_review_state = 'VERIFIED')"];
+  const conditions: string[] = [visibleNode("rn")];
   if (spec.nodeId) conditions.push(`rn.node_id = ${add(spec.nodeId)}`);
   if (spec.slugCandidates && spec.slugCandidates.length > 0) {
     conditions.push(`rn.slug IN (${spec.slugCandidates.map((value) => add(value)).join(", ")})`);
@@ -448,14 +484,40 @@ function buildEdgesSql(spec: TargetSpec): { sql: string; bindings: unknown[] } {
     ${joins}
     JOIN release_edges AS re ON re.release_id = ar.release_id AND re.${column} = rn.node_id
     WHERE ar.id = 1 AND ${where} AND ${TREATMENT_FILTER_SQL}`;
-  return { sql: `${half("source_id")} UNION ALL ${half("target_id")}`, bindings };
+  return { sql: `${half("source_id")} UNION ALL ${half("target_id")} LIMIT ${SNAPSHOT_FETCH}`, bindings };
 }
 
-const ALL_NODE_META_SQL = `SELECT ar.release_id AS release_id, rn.node_id, rn.slug, rn.node_type,
-  rn.parent_id, rn.instrument_id, rn.title, rn.code_label
-  FROM active_release AS ar
-  JOIN release_nodes AS rn ON rn.release_id = ar.release_id
-  WHERE ar.id = 1 AND (rn.node_type != 'CASE' OR rn.editorial_review_state = 'VERIFIED')`;
+// One reader page only needs its ancestors, neighbours and same-parent
+// sub-clauses. Resolve this set in the same release batch as the target.
+function buildPageMetaSql(spec: TargetSpec): { sql: string; bindings: unknown[] } {
+  const { joins, where, bindings } = buildPredicate(spec);
+  const sql = `WITH RECURSIVE focus AS MATERIALIZED (
+    SELECT rn.release_id, rn.node_id, rn.node_type, rn.parent_id, rn.instrument_id
+    FROM active_release ar JOIN release_nodes rn ON rn.release_id=ar.release_id ${joins}
+    WHERE ar.id=1 AND ${where} LIMIT 1
+  ), ancestors(release_id, node_id, parent_id, depth) AS (
+    SELECT release_id, node_id, parent_id, 0 FROM focus
+    UNION ALL
+    SELECT p.release_id, p.node_id, p.parent_id, a.depth+1
+    FROM ancestors a JOIN release_nodes p ON p.release_id=a.release_id AND p.node_id=a.parent_id
+    WHERE a.depth < 10
+  ), wanted(release_id, node_id) AS (
+    SELECT release_id, node_id FROM ancestors
+    UNION SELECT release_id, instrument_id FROM focus
+    UNION SELECT f.release_id, t.target_id FROM focus f CROSS JOIN release_edges t
+      WHERE t.release_id=f.release_id AND t.source_id=f.node_id
+    UNION SELECT f.release_id, t.source_id FROM focus f CROSS JOIN release_edges t
+      WHERE t.release_id=f.release_id AND t.target_id=f.node_id
+    UNION SELECT f.release_id, t.node_id FROM focus f CROSS JOIN release_nodes t
+      WHERE f.node_type='SUB_CLAUSE' AND t.release_id=f.release_id
+        AND t.parent_id=f.parent_id AND t.node_type='SUB_CLAUSE'
+  )
+  SELECT rn.release_id, rn.node_id, rn.slug, rn.node_type, rn.parent_id,
+    rn.instrument_id, rn.title, rn.code_label
+  FROM wanted w CROSS JOIN release_nodes rn WHERE rn.release_id=w.release_id
+    AND rn.node_id=w.node_id AND ${visibleNode("rn")} LIMIT ${SNAPSHOT_FETCH}`;
+  return { sql, bindings };
+}
 
 export interface NodePageData {
   row: ReleaseNodeRow;
@@ -474,14 +536,16 @@ async function getNodePageDataBatch(spec: TargetSpec): Promise<NodePageData | nu
   const db = getDb();
   const target = buildTargetSql(spec);
   const edgeSql = buildEdgesSql(spec);
+  const metadata = buildPageMetaSql(spec);
   const results = await db.batch([
     db.prepare(target.sql).bind(...target.bindings),
-    db.prepare(ALL_NODE_META_SQL),
+    db.prepare(metadata.sql).bind(...metadata.bindings),
     db.prepare(edgeSql.sql).bind(...edgeSql.bindings),
   ]);
   const row = ((results[0]?.results as ReleaseNodeRow[] | undefined) ?? [])[0];
   const nodeRows = (results[1]?.results as NodeMetaRow[] | undefined) ?? [];
   const rawEdges = (results[2]?.results as GraphEdgeRow[] | undefined) ?? [];
+  requireComplete(nodeRows, rawEdges);
   const releaseId = row?.release_id ?? nodeRows[0]?.release_id ?? null;
   if (releaseId) setActiveReleaseTelemetry(releaseId);
   if (!row) return null;
@@ -600,13 +664,13 @@ const GRAPH_NODES_SQL = `SELECT ar.release_id AS release_id, rn.node_id, rn.node
   rn.code_label, rn.title, rn.citation, rn.status, rn.authority_score, rn.parent_id, rn.instrument_id
   FROM active_release AS ar
   JOIN release_nodes AS rn ON rn.release_id = ar.release_id
-  WHERE ar.id = 1 AND (rn.node_type != 'CASE' OR rn.editorial_review_state = 'VERIFIED')
-  ORDER BY rn.sort_order ASC, rn.node_id ASC`;
+  WHERE ar.id = 1 AND ${visibleNode("rn")}
+  ORDER BY rn.sort_order ASC, rn.node_id ASC LIMIT ${SNAPSHOT_FETCH}`;
 
 const GRAPH_EDGES_SQL = `SELECT re.source_id, re.target_id, re.rel_type, re.label, re.review_state
   FROM active_release AS ar
   JOIN release_edges AS re ON re.release_id = ar.release_id
-  WHERE ar.id = 1 AND ${TREATMENT_FILTER_SQL}`;
+  WHERE ar.id = 1 AND ${TREATMENT_FILTER_SQL} LIMIT ${SNAPSHOT_FETCH}`;
 
 export async function getPublicGraph(): Promise<PublicGraph> {
   const db = getDb();
@@ -615,6 +679,7 @@ export async function getPublicGraph(): Promise<PublicGraph> {
     Omit<GraphNodeRow, "canonical_path" | "has_subclauses"> & { release_id: string }
   > | undefined) ?? [];
   const edges = (results[1]?.results as GraphEdgeRow[] | undefined) ?? [];
+  requireComplete(nodeRows, edges);
   const releaseId = nodeRows[0]?.release_id ?? null;
   if (releaseId) setActiveReleaseTelemetry(releaseId);
   const paths = buildPathMap(
@@ -668,7 +733,7 @@ const EGO_CENTER_SQL = `SELECT ar.release_id AS release_id, rn.node_id, rn.slug,
   FROM active_release AS ar
   JOIN release_nodes AS rn ON rn.release_id = ar.release_id
   WHERE ar.id = 1 AND rn.node_id = ?1
-    AND (rn.node_type <> 'CASE' OR rn.editorial_review_state = 'VERIFIED')
+    AND ${visibleNode("rn")}
   LIMIT 1`;
 
 export interface GraphEgoFlags {
@@ -721,7 +786,8 @@ export function graphEgoPageSql(flags: GraphEgoFlags): string {
       FROM distinct_neighbors AS ids
       CROSS JOIN release_nodes AS nb
       WHERE nb.release_id = ${active} AND nb.node_id = ids.node_id
-        ${flags.includeCases === false ? "AND nb.node_type <> 'CASE'" : "AND (nb.node_type <> 'CASE' OR nb.editorial_review_state = 'VERIFIED')"}
+        AND ${visibleNode("nb")}
+        ${flags.includeCases === false ? "AND nb.node_type <> 'CASE'" : ""}
         ${flags.expandSubclauses === false ? "AND nb.node_type <> 'SUB_CLAUSE'" : ""}
     ), page AS MATERIALIZED (
       SELECT node_id, sort_group, sort_score, sort_key FROM candidates
@@ -785,37 +851,62 @@ const MANIFEST_SQL = `SELECT rm.release_id, rm.instrument_id, rm.r2_key, rm.mani
 
 export async function getManifestForInstrument(instrumentId: string): Promise<ManifestResult | null> {
   const db = getDb();
-  const row = await db
-    .prepare(MANIFEST_SQL)
-    .bind(instrumentId)
-    .first<{ release_id: string; instrument_id: string; r2_key: string; manifest_hash: string }>();
+  // Resolve membership, revision review and treatment proof in the same
+  // release snapshot as the manifest key. Raw R2 flags alone can be stale.
+  const [head, members, relations] = await db.batch<Record<string, unknown>>([
+    db.prepare(MANIFEST_SQL).bind(instrumentId),
+    db.prepare(`SELECT rn.node_id, rn.revision_id, rn.r2_key, rn.node_type, rn.slug, rn.title
+        FROM active_release ar JOIN release_nodes rn ON rn.release_id = ar.release_id
+        WHERE ar.id = 1 AND rn.instrument_id = ?1 AND ${visibleNode("rn")} LIMIT ${SNAPSHOT_FETCH}`).bind(instrumentId),
+    db.prepare(`SELECT re.source_id, re.target_id, re.rel_type
+        FROM active_release ar JOIN release_nodes rn ON rn.release_id = ar.release_id
+        JOIN release_edges re ON re.release_id = rn.release_id AND re.source_id = rn.node_id
+        WHERE ar.id = 1 AND rn.instrument_id = ?1 AND ${TREATMENT_FILTER_SQL} LIMIT ${SNAPSHOT_FETCH}`).bind(instrumentId),
+  ]);
+  requireComplete(members.results, relations.results);
+  const row = head.results[0] as ManifestResult["meta"] & {release_id: string; instrument_id: string} | undefined;
   if (!row) return null;
   setActiveReleaseTelemetry(row.release_id);
-  const manifest = await readR2Json(row.r2_key);
-  if (!manifest) throw new Error("Manifest content is not available");
-  const edges = Array.isArray(manifest.edges) ? (manifest.edges as Array<Record<string, unknown>>) : [];
-  manifest.edges = edges.filter((edge) => {
-    const relType = typeof edge.rel_type === "string" ? edge.rel_type : "";
-    const reviewState = typeof edge.review_state === "string" ? edge.review_state : "";
-    return !TREATMENT_RELS.includes(relType as (typeof TREATMENT_RELS)[number]) || reviewState === "VERIFIED";
-  });
-  // Manifest node entries already carry node_id/node_type/slug; derive canonical
-  // paths in memory so the manifest route is a single D1 row read.
-  if (Array.isArray(manifest.nodes)) {
-    manifest.nodes = (manifest.nodes as Array<Record<string, unknown>>).map((node) => {
-      const nodeId = typeof node.node_id === "string" ? node.node_id : "";
-      const nodeType = typeof node.node_type === "string" ? node.node_type : "";
-      const slug = typeof node.slug === "string" ? node.slug : "";
-      const canonical = nodeId && nodeType && slug
-        ? deriveCanonicalPath({
-            node_type: nodeType,
-            slug,
-            instrument_id: nodeType === "CASE" ? null : row.instrument_id,
-          })
-        : null;
-      return { ...node, canonical_path: canonical };
-    });
+  if (row.r2_key !== `acts/${instrumentId}/manifests/${row.manifest_hash}.json`) {
+    throw new Error("Manifest digest mismatch");
   }
+  const manifest = await readR2Json(row.r2_key);
+  if (!manifest || manifest.release_id !== row.release_id || manifest.instrument_id !== instrumentId
+      || !Array.isArray(manifest.nodes) || !Array.isArray(manifest.edges)) {
+    throw new Error("Manifest identity mismatch");
+  }
+  const visible = new Map(members.results.map(node => [node.node_id, node]));
+  if (!visible.has(instrumentId)) return null;
+  const present = new Set<string>();
+  const nodes = (manifest.nodes as Record<string, unknown>[]).flatMap(node => {
+    const id = node.node_id;
+    const member = visible.get(id);
+    if (typeof id !== "string" || !member) return [];
+    if (present.has(id) || ["revision_id", "r2_key", "node_type", "slug", "title"].some(
+      k => member[k] !== node[k])) throw new Error("Manifest member mismatch");
+    if (typeof node.source_hash !== "string" || !/^[a-f0-9]{64}$/.test(node.source_hash)
+        || !String(node.r2_key).endsWith(`/${node.source_hash}.json`)) throw new Error("Invalid member hash");
+    present.add(id);
+    return [{node_id: id, revision_id: node.revision_id, node_type: node.node_type,
+      r2_key: node.r2_key, slug: node.slug, title: node.title, source_hash: node.source_hash, canonical_path: deriveCanonicalPath({
+      node_type: String(node.node_type), slug: String(node.slug),
+      instrument_id: node.node_type === "CASE" ? null : instrumentId,
+    })}];
+  });
+  if (visible.size !== present.size) throw new Error("Missing manifest member");
+  const edgeKey = (edge: Record<string, unknown>) => JSON.stringify([edge.source_id, edge.target_id, edge.rel_type]);
+  const approved = new Set(relations.results.map(edgeKey));
+  manifest.edges = (manifest.edges as Record<string, unknown>[]).filter(edge =>
+    edge.review_state === "VERIFIED" && present.has(String(edge.source_id))
+    && present.has(String(edge.target_id)) && approved.has(edgeKey(edge)))
+    .map(({source_id, target_id, rel_type, review_state}) => ({source_id, target_id, rel_type, review_state}));
+  if (manifest.counts) {
+    const count = (type: string) => members.results.filter(row => row.node_type === type).length;
+    manifest.counts = {total: nodes.length, cases: count("CASE"), statutory: nodes.length - count("CASE"),
+      instrument: count("INSTRUMENT"), divisions: count("DIVISION"), provisions: count("PROVISION"),
+      sub_clauses: count("SUB_CLAUSE")};
+  }
+  manifest.nodes = nodes;
   return {
     release_id: row.release_id,
     instrument_id: row.instrument_id,

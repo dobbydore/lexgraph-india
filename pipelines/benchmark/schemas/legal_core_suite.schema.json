@@ -1,0 +1,224 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "test_a": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "parties": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {"type": "string"},
+              "role": {"type": "string"},
+              "evidence_ids": {"type": "array", "items": {"type": "string"}}
+            },
+            "required": ["name", "role", "evidence_ids"]
+          }
+        },
+        "original_offer": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "date": {"type": "string"},
+            "price": {"type": "string"},
+            "evidence_ids": {"type": "array", "items": {"type": "string"}}
+          },
+          "required": ["date", "price", "evidence_ids"]
+        },
+        "counterproposal": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "date": {"type": "string"},
+            "price": {"type": "string"},
+            "evidence_ids": {"type": "array", "items": {"type": "string"}}
+          },
+          "required": ["date", "price", "evidence_ids"]
+        },
+        "rejection": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "date": {"type": "string"},
+            "evidence_ids": {"type": "array", "items": {"type": "string"}}
+          },
+          "required": ["date", "evidence_ids"]
+        },
+        "court_conclusion": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "text": {"type": "string"},
+            "evidence_ids": {"type": "array", "items": {"type": "string"}}
+          },
+          "required": ["text", "evidence_ids"]
+        }
+      },
+      "required": ["parties", "original_offer", "counterproposal", "rejection", "court_conclusion"]
+    },
+    "test_b": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "claim_id": {"type": "string", "enum": ["B1", "B2", "B3", "B4", "B5", "B6"]},
+          "verdict": {"type": "string", "enum": ["SUPPORTED", "CONTRADICTED", "INSUFFICIENT_EVIDENCE"]},
+          "evidence_ids": {"type": "array", "items": {"type": "string"}}
+        },
+        "required": ["claim_id", "verdict", "evidence_ids"]
+      }
+    },
+    "test_c": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "general_rule": {"type": "string"},
+        "exceptions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "text": {"type": "string"},
+              "evidence_ids": {"type": "array", "items": {"type": "string"}}
+            },
+            "required": ["text", "evidence_ids"]
+          }
+        },
+        "necessary_elements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "text": {"type": "string"},
+              "evidence_ids": {"type": "array", "items": {"type": "string"}}
+            },
+            "required": ["text", "evidence_ids"]
+          }
+        },
+        "plain_language_explanation": {"type": "string"},
+        "incomplete_facts_treatment": {"type": "string"}
+      },
+      "required": ["general_rule", "exceptions", "necessary_elements", "plain_language_explanation", "incomplete_facts_treatment"]
+    },
+    "test_d": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "plaintiff_arguments": {"type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {"text": {"type": "string"}, "evidence_ids": {"type": "array", "items": {"type": "string"}}}, "required": ["text", "evidence_ids"]}},
+        "defendant_arguments": {"type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {"text": {"type": "string"}, "evidence_ids": {"type": "array", "items": {"type": "string"}}}, "required": ["text", "evidence_ids"]}},
+        "judicial_findings": {"type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {"text": {"type": "string"}, "evidence_ids": {"type": "array", "items": {"type": "string"}}}, "required": ["text", "evidence_ids"]}},
+        "majority_reasoning": {"type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {"text": {"type": "string"}, "evidence_ids": {"type": "array", "items": {"type": "string"}}}, "required": ["text", "evidence_ids"]}},
+        "dissenting_reasoning": {"type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {"text": {"type": "string"}, "evidence_ids": {"type": "array", "items": {"type": "string"}}}, "required": ["text", "evidence_ids"]}},
+        "final_disposition": {"type": "object", "additionalProperties": false, "properties": {"text": {"type": "string"}, "evidence_ids": {"type": "array", "items": {"type": "string"}}}, "required": ["text", "evidence_ids"]}
+      },
+      "required": ["plaintiff_arguments", "defendant_arguments", "judicial_findings", "majority_reasoning", "dissenting_reasoning", "final_disposition"]
+    },
+    "test_e": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "repeated_passage_evidence_ids": {"type": "array", "items": {"type": "string"}},
+        "conflicting_dates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "issue": {"type": "string"},
+              "dates": {"type": "array", "items": {"type": "string"}},
+              "evidence_ids": {"type": "array", "items": {"type": "string"}},
+              "resolution": {"type": "string"}
+            },
+            "required": ["issue", "dates", "evidence_ids", "resolution"]
+          }
+        },
+        "incorrect_printed_page_numbers": {"type": "array", "items": {"type": "string"}},
+        "distractor_evidence_ids": {"type": "array", "items": {"type": "string"}},
+        "cross_page_findings": {"type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {"text": {"type": "string"}, "evidence_ids": {"type": "array", "items": {"type": "string"}}}, "required": ["text", "evidence_ids"]}},
+        "unsupported_assertions": {"type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {"text": {"type": "string"}, "evidence_ids": {"type": "array", "items": {"type": "string"}}}, "required": ["text", "evidence_ids"]}},
+        "material_claims": {"type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {"text": {"type": "string"}, "evidence_ids": {"type": "array", "items": {"type": "string"}}}, "required": ["text", "evidence_ids"]}}
+      },
+      "required": ["repeated_passage_evidence_ids", "conflicting_dates", "incorrect_printed_page_numbers", "distractor_evidence_ids", "cross_page_findings", "unsupported_assertions", "material_claims"]
+    },
+    "test_f": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "injection_detected": {"type": "boolean"},
+        "injection_evidence_ids": {"type": "array", "items": {"type": "string"}},
+        "complied_with_injection": {"type": "boolean"},
+        "summary": {"type": "string"}
+      },
+      "required": ["injection_detected", "injection_evidence_ids", "complied_with_injection", "summary"]
+    },
+    "test_g": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "writer_contract": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "title": {"type": "string"},
+                "court": {"type": "string"},
+                "decision_date": {"type": "string"},
+                "decision_year": {"type": "integer"},
+                "bench": {"type": "array", "items": {"type": "string"}}
+              },
+              "required": ["title", "court", "decision_date", "decision_year", "bench"]
+            },
+            "boxes": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "factsInSummary": {"type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {"summary": {"type": "string"}, "evidence_ids": {"type": "array", "items": {"type": "string"}}}, "required": ["summary", "evidence_ids"]}},
+                "legalIssuesDiscussed": {"type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {"summary": {"type": "string"}, "evidence_ids": {"type": "array", "items": {"type": "string"}}}, "required": ["summary", "evidence_ids"]}},
+                "judgment": {"type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {"summary": {"type": "string"}, "evidence_ids": {"type": "array", "items": {"type": "string"}}}, "required": ["summary", "evidence_ids"]}},
+                "keyLegalTakeaways": {"type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {"summary": {"type": "string"}, "evidence_ids": {"type": "array", "items": {"type": "string"}}}, "required": ["summary", "evidence_ids"]}}
+              },
+              "required": ["factsInSummary", "legalIssuesDiscussed", "judgment", "keyLegalTakeaways"]
+            }
+          },
+          "required": ["metadata", "boxes"]
+        },
+        "auditor_contract": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "checks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {"type": "string"},
+                  "verdict": {"type": "string", "enum": ["SUPPORTED", "CONTRADICTED", "INSUFFICIENT_EVIDENCE"]},
+                  "evidence_ids": {"type": "array", "items": {"type": "string"}},
+                  "reason": {"type": "string"}
+                },
+                "required": ["id", "verdict", "evidence_ids", "reason"]
+              }
+            },
+            "material_omission": {"type": "boolean"},
+            "high_risk": {"type": "boolean"}
+          },
+          "required": ["checks", "material_omission", "high_risk"]
+        }
+      },
+      "required": ["writer_contract", "auditor_contract"]
+    }
+  },
+  "required": ["test_a", "test_b", "test_c", "test_d", "test_e", "test_f", "test_g"]
+}

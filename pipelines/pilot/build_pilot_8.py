@@ -927,7 +927,7 @@ def build_all(out_dir: Path) -> dict:
     }
 
     (out_dir / "corpus.json").write_text(
-        json.dumps(corpus, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        json.dumps(corpus, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n"
     )
 
     # ---- SQL generation ----
@@ -989,8 +989,8 @@ def build_all(out_dir: Path) -> dict:
         "WHERE release_id = 'REL_PILOT_2';"
     )
 
-    (out_dir / "sql" / "REL_PILOT_1.sql").write_text("\n".join(rel1_sql) + "\n", encoding="utf-8")
-    (out_dir / "sql" / "REL_PILOT_2.sql").write_text("\n".join(rel2_sql) + "\n", encoding="utf-8")
+    (out_dir / "sql" / "REL_PILOT_1.sql").write_text("\n".join(rel1_sql) + "\n", encoding="utf-8", newline="\n")
+    (out_dir / "sql" / "REL_PILOT_2.sql").write_text("\n".join(rel2_sql) + "\n", encoding="utf-8", newline="\n")
 
     activation_sql = {
         "activate_rel_pilot_1.sql": (
@@ -1012,13 +1012,13 @@ def build_all(out_dir: Path) -> dict:
         ),
     }
     for name, script in activation_sql.items():
-        (out_dir / "sql" / name).write_text(script, encoding="utf-8")
+        (out_dir / "sql" / name).write_text(script, encoding="utf-8", newline="\n")
 
     # Deterministic tree summary for idempotency checks.
     tree = {}
     for path in sorted(out_dir.rglob("*")):
         if path.is_file():
-            tree[str(path.relative_to(out_dir))] = sha256_hex(path.read_bytes())
+            tree[path.relative_to(out_dir).as_posix()] = sha256_hex(path.read_bytes())
     report = {
         "release_ids": ["REL_PILOT_1", "REL_PILOT_2"],
         "node_count": len(legal_nodes),
@@ -1032,7 +1032,7 @@ def build_all(out_dir: Path) -> dict:
         "files": tree,
     }
     (out_dir / "build_report.json").write_text(
-        json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n"
     )
     return corpus
 

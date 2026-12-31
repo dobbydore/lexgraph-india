@@ -102,6 +102,44 @@ jobs:
           path: ${{ runner.temp }}/lexgraph-seed-artifacts/
           if-no-files-found: ignore
 
+  # Offline automation regressions: fake HTTP, synthetic evidence and temporary
+  # private folders only. This job never reads the credential store, live
+  # evidence, benchmark results or Cloudflare deployment configuration.
+  automation-regression:
+    name: Automation regression (offline, synthetic fixtures)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Run offline automation and benchmark regressions
+        run: |
+          python3 -m unittest tests.verify_automation tests.verify_evidence_index \
+            tests.verify_gemini tests.verify_model_router tests.verify_gemma \
+            tests.verify_phase5b7 tests.verify_phase5b8 tests.verify_phase5b8_2 \
+            tests.verify_benchmark tests.verify_metadata_integrity \
+            tests.verify_phase5b92 tests.verify_phase5b94 tests.verify_phase5b95 tests.verify_phase5b96 tests.verify_phase5b97 tests.verify_phase5b99b tests.verify_phase5b910b tests.verify_phase5b912 tests.verify_phase5b913 tests.verify_phase5b914 tests.verify_phase5b915 tests.verify_phase5b917 tests.verify_phase5b918 tests.verify_phase5b919 tests.verify_phase5b920
+      - name: Run Phase 5B.8.4 pre-pilot integrity guards (offline)
+        run: |
+          python3 -m unittest -v tests.verify_pilot_guards \
+            tests.verify_pilot_preflight tests.verify_pilot_recovery
+      - name: Verify v1 corpus and release invariants
+        run: python3 tests/verify_v1.py
+      - name: Record scope of automation CI
+        if: always()
+        run: |
+          message='Automation regression uses fake HTTP and synthetic fixtures only. No live Gemini requests, credentials, private evidence or deployment are used.'
+          echo "::notice::$message"
+          echo "$message" >> "$GITHUB_STEP_SUMMARY"
+
   # Engineering checks stay separate from release eligibility. This job needs
   # both regression jobs, runs only offline with the frozen inputs, checks the
   # 176-record target, the 50-case review threshold and the exact artifact

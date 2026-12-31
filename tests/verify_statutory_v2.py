@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import shutil
 import sqlite3
+from contextlib import closing
 import sys
 import tempfile
 import unittest
@@ -54,7 +55,7 @@ class StatutoryV2Tests(unittest.TestCase):
                 self.assertEqual((key.rsplit("/", 1)[-1], details),
                                  (f"{sha(data)}.json", {"sha256": sha(data), "bytes": len(data)}))
             self.assertEqual(pointer["manifest_hash"], index[pointer["r2_key"]]["sha256"])
-            with sqlite3.connect(path / "review.sqlite") as db:
+            with closing(sqlite3.connect(path / "review.sqlite")) as db, db:
                 db.executescript((path / "review-store.sql").read_text(encoding="utf-8"))
                 self.assertFalse(db.execute("PRAGMA foreign_key_check").fetchall())
                 self.assertEqual(db.execute("SELECT release_id, r2_key, manifest_hash FROM release_manifests").fetchall(),

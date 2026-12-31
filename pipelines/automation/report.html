@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>LexGraph India · Evidence review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#eae9e6;background:#101625;font:15px/1.55 system-ui,sans-serif}
+header{border-bottom:1px solid #303749;background:#141b2c}
+main,.top{width:min(1220px,94%);margin:auto}.top,.flex,.tools{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.top{min-height:72px;padding:12px 0}.brand{font:24px Georgia,serif}.top svg,.gold{color:#dfbc80}
+.sep{height:22px;border-left:1px solid #3d4454}.muted,small,footer{color:#a7b4ca}.right{margin-left:auto}
+main{padding:32px 0}.flag,.pill{display:inline-block;padding:5px 10px;border-radius:7px;font-size:12px;font-weight:600;background:#253247;color:#c5d3ed}
+.flag{color:#ffcd9e;background:#392b29;border:1px solid #775039}
+h1,h2,h3,p{margin:0 0 9px}h1,h2{font:36px/1.22 Georgia,serif}h2{font-size:24px}h3{font-size:15px}
+.kicker{text-transform:uppercase;letter-spacing:1.8px;font-size:11px;font-weight:bold;color:#dfbc80;margin-bottom:7px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:24px 0}
+.stat,.box{background:#192235;border:1px solid #303c51;border-radius:12px;min-width:0}
+.stat{padding:16px 20px}.stat b{display:block;font-weight:500;font-size:29px;letter-spacing:-.7px;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:#bbc9da}.tools{margin:20px 0 14px;gap:8px}
+input,button{font:inherit;font-size:14px;color:inherit;background:none;border:0;cursor:pointer;padding:8px 12px;border-radius:7px}
+input{cursor:text;background:#171e30;border:1px solid #40506a;width:min(100%,275px);margin-left:auto}
+button:hover{background:#26334b}button[aria-pressed=true]{background:#dfbc80;color:#171b24;font-weight:650}
+:focus-visible{outline:2px solid #f6d296;outline-offset:-2px}
+.layout{display:grid;grid-template-columns:minmax(0,43fr) minmax(0,57fr);gap:15px}
+.list{max-height:558px;overflow-y:auto;scrollbar-color:#435371 #1a2438}
+.record{width:100%;display:block;border-bottom:1px solid #303c51;border-radius:0;text-align:left;padding:14px 17px;overflow-wrap:anywhere}
+.record strong{display:block;font-size:15px;line-height:1.4;font-weight:550}.record small{display:block;margin-top:5px}
+.record[aria-current=true]{background:#2a3446;box-shadow:inset 3px 0 #dfbc80}
+#count{border-bottom:1px solid #3b455c;padding:12px 17px;color:#b2c1d8;font-size:13px}
+#detail{padding:24px;overflow-wrap:anywhere}#detail p{margin:10px 0}#detail h3{border-top:1px solid #343e52;padding-top:15px;margin-top:18px}
+.note{background:#131c2d;padding:13px;border-radius:8px;font-size:14px}.diff{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.diff span{white-space:pre-wrap;padding:12px;background:#372831;color:#ffc2b8;border-radius:7px;font:16px/1.5 Georgia,serif}
+.diff span+span{background:#193537;color:#b2e4d8}details{margin:16px 0}summary{cursor:pointer;color:#dfbc80}code{font-size:12px;color:#b0c1dc;overflow-wrap:anywhere}
+footer{margin:24px 0;font-size:12px;border-top:1px solid #303c51;padding:18px 0}
+@media(max-width:810px){.stats{grid-template-columns:repeat(2,1fr);gap:8px}.layout{grid-template-columns:1fr}.list{max-height:280px}
+.stat{padding:10px 14px}.stat b{font-size:24px}.tools{gap:4px}.tools input{width:100%;margin:8px 0 0}.sep,.optional{display:none}
+#detail{padding:17px}.flag{margin-left:0}h1{font-size:30px}.top{gap:9px}.brand{font-size:21px}.diff{grid-template-columns:1fr}.tools button{padding:8px 9px}main{padding-top:22px}}
+</style></head>
+<body>
+<header><div class="top">
+<svg viewBox="0 0 36 36" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M18 6 6 15l4 14h16l4-14L18 6Zm0 0v15m-12-6 12 6 12-6m-20 14 8-8 8 8"/><g fill="#141b2c"><circle cx="18" cy="6" r="3"/><circle cx="18" cy="21" r="4"/><circle cx="6" cy="15" r="3"/><circle cx="30" cy="15" r="3"/><circle cx="10" cy="29" r="3"/><circle cx="26" cy="29" r="3"/></g></svg>
+<div class="brand">LexGraph <span class="gold">India</span></div><span class="sep"></span><span class="optional muted">Private review · Phase 5B.5</span>
+<span class="right flag">Release blocked</span></div></header>
+<main>
+<div class="kicker">Indian Contract Act, 1872 · Partial coverage</div>
+<h1>Evidence review</h1>
+<p class="muted">Review exceptions first. Machine checks cannot approve legal content or publish a release.</p>
+<div class="stats" id="stats"></div>
+<section class="box" id="operations" aria-label="Private operations" style="margin:0 0 18px;padding:18px"><h3>Operations · private</h3><div id="opsgrid" class="stats" style="grid-template-columns:repeat(4,minmax(0,1fr));margin:10px 0 0"></div><p id="opsmeta" class="muted" style="margin-top:8px"></p></section>
+<nav class="tools" aria-label="Filter records" id="tools"><input id="q" type="search" placeholder="Search case, section or citation" aria-label="Search records"></nav>
+<div class="layout"><div class="box"><div id="count" role="status"></div><div class="list" id="list"></div></div>
+<section class="box" id="detail" aria-label="Record details" aria-live="polite"></section></div>
+<details><summary>Release blockers and audit trail</summary><div id="trail"></div></details>
+<footer>Offline snapshot · Sections 1–75 including 19A · Chapter VII repealed · Chapters VIII onward excluded.<br>
+Case source inventory · 27 December 2026 · Indian Supreme Court Judgments, managed by Dattam Labs, CC BY 4.0. Local transforms include extraction, digest checks and possible section mentions. No judgment text is embedded.
+<br>https://registry.opendata.aws/indian-supreme-court-judgments/ · https://creativecommons.org/licenses/by/4.0/
+<br>Educational Legal Reference Only — Official government gazettes, India Code texts, and certified court records prevail.</footer>
+</main>
+<script>
+const data=/*SNAPSHOT*/;
+const by=id=>document.getElementById(id);
+function add(p,tag,txt,cls=''){const e=document.createElement(tag);e.textContent=txt;e.className=cls;p.appendChild(e);return e}
+const title=s=>s==='SOURCE_VERIFIED'?'File hashes matched':s==='AUTO_VERIFIED'?'Machine checks passed':s.replaceAll('_',' ').toLowerCase().replace(/^./,x=>x.toUpperCase());
+const short=id=>id.replace('IN_CEN_1872_09:','').replace('IN_CEN_1872_09','Root · S1');
+const all=data.cases.concat(data.statutes),stat=(n,label)=>{let el=add(by('stats'),'div','','stat');add(el,'b',n);add(el,'span',label)};
+stat(data.source_count+' / 36','PDF and text hashes matched');stat(data.statute_counts.TEXT_CHANGE||0,'Statutory differences');stat(data.case_counts.AUTO_VERIFIED||0,'AI checks passed');stat((data.case_counts.HUMAN_VERIFIED||0)+' / 50','Cases reviewed by people');
+function opAdd(label, value) {
+ const el=add(by('opsgrid'),'div','','stat');
+ add(el,'b',String(value)); add(el,'span',label);
+}
+if(data.operations){
+ const o=data.operations, q=o.queue||{}, c=o.cache||{}, t=(o.tokens||{}).totals||{};
+ const qr=(o.quota||{}).remaining||{}, cr=(o.quota||{}).configured||{};
+ const pending=o.pending_jobs!==undefined?o.pending_jobs:q.pending_jobs;
+ opAdd('Queue size', q.queue_size??0);
+ opAdd('Active workers', q.active_workers??0);
+ opAdd('Pending jobs', q.pending_jobs??0);
+ opAdd('Completed jobs', q.completed_jobs??0);
+ opAdd('Avg latency', q.processing_time_seconds?.avg!=null?q.processing_time_seconds.avg.toFixed(2)+' s':'—');
+ opAdd('p95 latency', q.processing_time_seconds?.p95!=null?q.processing_time_seconds.p95.toFixed(2)+' s':'—');
+ opAdd('Cases / hour', (q.cases_per_hour??0).toFixed(1));
+ opAdd('Cache hit rate', c.hit_rate!=null?(c.hit_rate*100).toFixed(1)+'%':'—');
+ opAdd('Retry rate', ((q.retry_rate??0)*100).toFixed(1)+'%');
+ opAdd('Tokens (in/out)', (t.prompt_tokens??0)+' / '+(t.candidate_tokens??0));
+ opAdd('Quota remaining today', qr.requests_remaining_today??'—');
+ opAdd('Configured requests/day', (cr.shared||{}).requests_per_day??'—');
+ opAdd('Models tracked', Object.keys((o.models||{}).availability||{}).length);
+ opAdd('Circuit breakers open', Object.values((o.models||{}).circuit_breakers||{}).filter(x=>x.state==='open').length);
+ opAdd('VPS CPU load %', (o.vps||{}).load_pct_of_cores??'—');
+ opAdd('VPS RAM used %', (o.vps||{}).ram_used_pct??'—');
+ opAdd('VPS disk used %', (o.vps||{}).disk_used_pct??'—');
+ opAdd('ETA (hours)', q.estimated_completion_hours!=null?q.estimated_completion_hours.toFixed(2):'—');
+ add(by('opsmeta'),'p','Models: '+Object.entries((o.models||{}).availability||{}).map(([m,v])=>m+(v.available&&v.compatible?' available':' unavailable')).join(' · '));
+ add(by('opsmeta'),'p','Circuit breakers: '+Object.entries((o.models||{}).circuit_breakers||{}).map(([m,v])=>m+' '+v.state+' ('+v.consecutive_failures+' failures)').join(' · '));
+ if(o.benchmarks) add(by('opsmeta'),'p','Synthetic benchmark snapshot available (simulated, not live Gemini latency).');
+}
+const tabs={'Exceptions':x=>data.exceptions.includes(x.id),'Statutes':x=>x.category==='statute','Cases':x=>x.category==='case','Audit sample':x=>x.sample,'All':x=>true};
+let tab='Exceptions';
+function show(r){
+ const el=by('detail');el.replaceChildren();
+ if(!r){add(el,'p','No matching records. Try another search or filter.');return}
+ add(el,'p',r.category==='case'?'Case file':short(r.id)+' · '+r.pages,'kicker');
+ add(el,'h2',r.title);
+ add(el,'span',title(r.state),'pill');
+ if(r.sample) add(el,'span','Audit sample','pill');
+ if(r.category==='case'){
+ add(el,'p',r.citation+' · Registry citation','muted');
+ add(el,'p',r.action,'note');
+ for (const note of r.notes.concat(r.reasons.map(title))) add(el,'p',note);
+ if (r.source_sha256) {add(el,'p','Index date · '+(r.index_date||'Unknown')+' · '+r.extraction_version,'muted');add(el,'p',r.pages+' · Matching bytes alone do not establish the parties, holding or status.','muted');add(el,'code',r.source_url)}
+ const links=data.relationships.filter(x=>x.case_id===r.id);
+ add(el,'h3','Provision links');
+ for (const link of links) add(el,'p',short(link.target_id)+' · '+(link.state==='VERIFIED'?'Existing reviewed link':link.possible_pages.length?'Possible mention on PDF pages '+link.possible_pages.join(', '):'Unreviewed · no page lead recorded'));
+ if(links.some(x=>x.state!=='VERIFIED'))add(el,'p','A section number can refer to another law, a submission or a headnote. Check the passage before inferring treatment.','muted');
+ }else{
+ add(el,'p',r.action,'note');
+ if(r.edits.length){add(el,'h3','Current → proposed');
+ for(const pair of r.edits){const e=add(el,'div','','diff');for(const s of pair)add(e,'span',s||'—')}
+ add(el,'p','Changed fragments only. Check the full central text, adjacent boundaries and amendment evidence in the frozen PDF.','muted')}
+ }
+ add(el,'h3','Record ID');add(el,'code',r.id);
+ for (const k of ['baseline_sha256','proposed_sha256','source_sha256','text_sha256','draft_sha256']) if(r[k]){add(el,'p',title(k),'muted');add(el,'code',r[k])}
+}
+function redraw(){
+ const query=by('q').value.toLowerCase().trim();
+ for(const b of by('tools').querySelectorAll('button'))b.setAttribute('aria-pressed',b.textContent===tab);
+ const rows=all.filter(tabs[tab]).filter(x=>[x.id,x.title,x.citation,short(x.id),short(x.id).replace(/^S(\d)/,'Section $1'),title(x.state),...(x.reasons||[])].join(' ').toLowerCase().includes(query));
+ const list=by('list');list.replaceChildren();list.scrollTop=0;
+ by('count').textContent=rows.length+' of '+all.length+' records · '+tab;
+ for(const [i,r] of rows.entries()){
+ const b=add(list,'button','','record');
+ add(b,'strong',(r.category==='case'?'':short(r.id)+' · ')+r.title);
+ add(b,'small',title(r.state)+' · '+(r.citation||r.pages));
+ b.setAttribute('aria-current',i===0);
+ b.onclick=()=>{for(const f of list.children)f.setAttribute('aria-current',f===b);show(r)}
+ }show(rows[0])
+}
+for (const name of Object.keys(tabs)){const b=document.createElement('button');b.textContent=name;by('tools').insertBefore(b,by('q'));b.onclick=()=>{tab=name;by('q').value='';redraw()}}
+by('q').oninput=redraw;redraw();
+for(const reason of data.blockers)add(by('trail'),'p',title(reason));
+add(by('trail'),'p','Run mode · '+data.mode+' · '+data.eligible_count+' case files fit the initial drafting limit');
+add(by('trail'),'p',data.pdf_pages+' pages · '+data.mentions+' tentative links with a page lead · '+data.tasks.length+' outstanding agent jobs');
+add(by('trail'),'p','Blind audit labels received · '+data.evaluation.assessed+' of '+data.evaluation.available+' checked drafts');
+add(by('trail'),'code','Snapshot SHA-256 · '+data.snapshot);
+</script>
+</body></html>
