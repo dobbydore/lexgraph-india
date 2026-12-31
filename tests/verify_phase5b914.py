@@ -46,8 +46,8 @@ class BoundaryHardening(unittest.TestCase):
         self.assertFalse(audit_sources.inspect(idx, binding([0, 10], evidence_ids=["P1"]), answer())["marker_found"])
 
     def test_duplicate_boundary_is_ambiguous_hold(self):
-        idx = make_index([("H", "Reporter. "),
-                          ("B1", "JUDGMENT / ORDER OF THE SUPREME COURT. 1. Finding."),
+        idx = make_index([("H", "Reporter.\n"),
+                          ("B1", "JUDGMENT / ORDER OF THE SUPREME COURT. 1. Finding.\n"),
                           ("B2", "JUDGMENT / ORDER OF THE SUPREME COURT. 2. More."),
                           ("B3", "3. End.")])
         info = audit_sources.boundary_info(idx)
@@ -66,7 +66,7 @@ class BoundaryHardening(unittest.TestCase):
         ]
         for text in variants:
             with self.subTest(text=text):
-                idx = make_index([("H", "Reporter summary. "), ("B", text)])
+                idx = make_index([("H", "Reporter summary.\n"), ("B", text)])
                 info = audit_sources.boundary_info(idx)
                 self.assertTrue(info["ok"], info)
                 self.assertEqual(info["marker_count"], 1)
@@ -74,7 +74,7 @@ class BoundaryHardening(unittest.TestCase):
                                     answer())
 
     def test_split_heading_positive_and_mixed_block_negative(self):
-        idx = make_index([("H", "Reporter summary. "),
+        idx = make_index([("H", "Reporter summary.\n"),
                           ("M1", "JUDGMENT / "),
                           ("M2", "ORDER OF THE SUPREME COURT."),
                           ("B", "1. Findings on the merits.")])
@@ -88,7 +88,7 @@ class BoundaryHardening(unittest.TestCase):
                                               evidence_ids=["M1", "B"]), answer())
 
     def test_mixed_block_rejected_even_if_it_contains_body_text(self):
-        idx = make_index([("M", "Reporter summary plus body text. "
+        idx = make_index([("M", "Reporter summary plus body text.\n"
                                 "JUDGMENT / ORDER OF THE SUPREME COURT. Body finding.")])
         with self.assertRaisesRegex(ValueError, "MIXED_BOUNDARY_BLOCK"):
             audit_sources.guard(idx, binding(quote_of(idx, "M"), evidence_ids=["M"]),

@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from pipelines.automation import agents, evidence_index as ei, indexed, metadata, privacy
+from pipelines.automation import agents, audit_sources, evidence_index as ei, indexed, metadata, privacy
 from pipelines.cases import review
 
 PARAGRAPHS = [
@@ -115,6 +115,13 @@ def find_block(index, marker):
     raise AssertionError(f"marker not found: {marker}")
 
 
+def cost_evidence_ids(index):
+    info = audit_sources.boundary_info(index)
+    if not info.get("ok"):
+        return []
+    return audit_sources.costs_direction(index, info)["evidence_ids"]
+
+
 def writer_answer(index, *, court=None, claim_ids=None, multi_evidence=False):
     preamble = find_block(index, "PETITIONER")
     coram = find_block(index, "Example")
@@ -131,10 +138,14 @@ def writer_answer(index, *, court=None, claim_ids=None, multi_evidence=False):
             evidence.append(find_block(index, "evidence"))
             if len(set(evidence)) == 1:
                 evidence.append(preamble)
+        if box == "keyLegalTakeaways":
+            for evidence_id in cost_evidence_ids(index):
+                if evidence_id not in evidence:
+                    evidence.append(evidence_id)
         boxes[box] = [
             {
                 "claim_id": f"CL{position + 1}",
-                "summary": (f"Synthetic supported claim {position + 1} for {box}, including the costs direction."
+                "summary": ("The respondent is directed to pay costs, as the final order states."
                             if box == "keyLegalTakeaways" else
                             f"Synthetic supported claim {position + 1} for {box}."),
                 "evidence_ids": evidence,
@@ -159,6 +170,9 @@ def auditor_answer(index, check_ids, *, verdicts=None, contrary_id=None):
     checks = []
     for check_id in check_ids:
         verdict = verdicts.get(check_id, "SUPPORTED")
+        evidence_for_check = [ev]
+        if check_id == "CL4" and cost_evidence_ids(index):
+            evidence_for_check = cost_evidence_ids(index)
         if verdict == "CONTRADICTED":
             checks.append({
                 "id": check_id, "verdict": verdict, "evidence_ids": [],
@@ -168,13 +182,13 @@ def auditor_answer(index, check_ids, *, verdicts=None, contrary_id=None):
         elif verdict == "INSUFFICIENT_EVIDENCE":
             checks.append({
                 "id": check_id, "verdict": verdict,
-                "evidence_ids": [ev], "contrary_evidence_ids": [],
+                "evidence_ids": evidence_for_check, "contrary_evidence_ids": [],
                 "reason": "The judgment does not establish the claim.",
             })
         else:
             checks.append({
                 "id": check_id, "verdict": "SUPPORTED",
-                "evidence_ids": [ev], "contrary_evidence_ids": [],
+                "evidence_ids": evidence_for_check, "contrary_evidence_ids": [],
                 "reason": "The cited block supports the claim.",
             })
     from pipelines.automation.coverage_review import TOPICS
@@ -182,8 +196,9 @@ def auditor_answer(index, check_ids, *, verdicts=None, contrary_id=None):
     coverage = []
     for topic in TOPICS:
         if topic == "costs":
+            cost_ids = cost_evidence_ids(index) or [find_block(index, "costs")]
             coverage.append({"topic": topic, "status": "COVERED", "claim_ids": ids[-1:],
-                             "evidence_ids": [find_block(index, "costs")],
+                             "evidence_ids": cost_ids,
                              "reason": "Synthetic fixture for " + topic})
         else:
             coverage.append({"topic": topic, "status": "COVERED",
@@ -273,7 +288,9 @@ class EvidenceIndexTests(unittest.TestCase):
         self.assertEqual(draft["metadata"]["court"], "Supreme Court of India")
         self.assertTrue(any("503" in c["quote"] for c in binding["claims"]) or block["page"] == 2)
         for check_claim in binding["claims"]:
-            self.assertEqual(check_claim["quote_page"], 1 if "503" not in check_claim["quote"] else 2)
+            page_text = next(page["text"] for page in index["pages"]
+                             if page["page"] == check_claim["quote_page"])
+            self.assertIn(check_claim["quote"], page_text)
 
     def test_fabricated_wrong_case_and_stale_evidence_ids_rejected(self):
         index = build_index()
@@ -394,7 +411,7 @@ class IndexedProcessTests(unittest.TestCase):
                     for claims in answer["boxes"].values():
                         for claim in claims:
                             if claim["claim_id"] == "CL4":
-                                claim["summary"] = "Corrected synthetic claim 4 for keyLegalTakeaways, including the costs direction."
+                                claim["summary"] = "The respondent shall pay costs pursuant to the final order."
                 return answer
             check_ids = req["input"]["check_ids"]
             if self.fail_audit_once:

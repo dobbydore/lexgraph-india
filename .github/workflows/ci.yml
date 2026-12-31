@@ -126,7 +126,7 @@ jobs:
             tests.verify_gemini tests.verify_model_router tests.verify_gemma \
             tests.verify_phase5b7 tests.verify_phase5b8 tests.verify_phase5b8_2 \
             tests.verify_benchmark tests.verify_metadata_integrity \
-            tests.verify_phase5b92 tests.verify_phase5b94 tests.verify_phase5b95 tests.verify_phase5b96 tests.verify_phase5b97 tests.verify_phase5b99b tests.verify_phase5b910b tests.verify_phase5b912 tests.verify_phase5b913 tests.verify_phase5b914
+            tests.verify_phase5b92 tests.verify_phase5b94 tests.verify_phase5b95 tests.verify_phase5b96 tests.verify_phase5b97 tests.verify_phase5b99b tests.verify_phase5b910b tests.verify_phase5b912 tests.verify_phase5b913 tests.verify_phase5b914 tests.verify_phase5b915
       - name: Run Phase 5B.8.4 pre-pilot integrity guards (offline)
         run: |
           python3 -m unittest -v tests.verify_pilot_guards \

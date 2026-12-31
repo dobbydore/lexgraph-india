@@ -437,24 +437,111 @@ def select_coram(index: dict, ids, bench, *, avoid: set[str] | None = None):
     return quote, [block["evidence_id"] for block in resolved], chosen["page"]
 
 
-def select_block_quote(index: dict, ids, *, minimum: int = 40, avoid: set[str] | None = None):
+def select_block_quote(index: dict, ids, *, minimum: int = 40, avoid: set[str] | None = None,
+                       required_span: tuple[int, int] | None = None, contract_version: int = 2):
+    """Select an exact unique passage under the named persisted quote contract."""
     resolved = resolution(
         index, ids, case_id=index["case_id"],
         source_sha256=index["source_sha256"], text_sha256=index["text_sha256"],
     )
+    if contract_version == 1:
+        last_error = None
+        for block in resolved:
+            page_text = next(p["text"] for p in index["pages"] if p["page"] == block["page"])
+            spans = [(block["page_start"], block["page_end"])]
+            for sentence in re.finditer(r"[^.!?\n]+[.!?]?", block["text"]):
+                start = block["page_start"] + sentence.start()
+                end = block["page_start"] + sentence.end()
+                if end - start >= 20:
+                    spans.append((start, end))
+            for start, end in spans:
+                try:
+                    quote = unique_quote(page_text, start, end, minimum=minimum, avoid=avoid)
+                    return quote, block, resolved
+                except EvidenceError as exc:
+                    last_error = exc
+        raise last_error or EvidenceError("EVIDENCE_PASSAGE_NOT_UNIQUE")
+    if contract_version != 2:
+        raise EvidenceError("UNSUPPORTED_QUOTE_BINDING_VERSION")
+    avoid = {str(x).casefold() for x in (avoid or set())}
     last_error = None
     for block in resolved:
         page_text = next(p["text"] for p in index["pages"] if p["page"] == block["page"])
-        spans = [(block["page_start"], block["page_end"])]
-        for sentence in re.finditer(r"[^.!?\n]+[.!?]?", block["text"]):
-            start = block["page_start"] + sentence.start()
-            end = block["page_start"] + sentence.end()
-            if end - start >= 20:
-                spans.append((start, end))
-        for start, end in spans:
-            try:
-                quote = unique_quote(page_text, start, end, minimum=minimum, avoid=avoid)
-                return quote, block, resolved
-            except EvidenceError as exc:
-                last_error = exc
-    raise last_error or EvidenceError("EVIDENCE_PASSAGE_NOT_UNIQUE")
+        content = block["text"]
+        spans = []
+        cursor = 0
+        for line in content.splitlines(keepends=True):
+            line_start = cursor
+            cursor += len(line)
+            line = line.rstrip()
+            for match in re.finditer(r"[^.!?]+[.!?]?", line):
+                left, right = match.span()
+                if right - left >= minimum:
+                    spans.append((line_start + left, line_start + right))
+            if len(line) >= minimum:
+                spans.append((line_start, line_start + len(line)))
+        if len(content) >= minimum:
+            spans.append((0, min(len(content), MAX_QUOTE)))
+        spans = sorted(set(spans), key=lambda item: (item[1] - item[0], item[0]))
+        page_norm = _norm_space(page_text).casefold()
+        for left, right in spans:
+            quote = content[left:right].strip()
+            if not minimum <= len(quote) <= MAX_QUOTE:
+                continue
+            if required_span is not None:
+                required_start, required_end = required_span
+                document_start = block["start"] + left
+                document_end = block["start"] + right
+                if document_start > required_start or document_end < required_end:
+                    continue
+            normalized = _norm_space(quote)
+            if normalized.casefold() in avoid or page_norm.count(normalized.casefold()) != 1:
+                continue
+            return quote, block, resolved
+        last_error = EvidenceError("EVIDENCE_PASSAGE_NOT_UNIQUE_WITHIN_BLOCK")
+    if required_span is not None:
+        ordered = sorted(resolved, key=lambda item: item["sequence"])
+        groups = []
+        for block in ordered:
+            if (groups and block["page"] == groups[-1][-1]["page"]
+                    and groups[-1][-1]["end"] == block["start"]
+                    and groups[-1][-1]["sequence"] + 1 == block["sequence"]
+                    and groups[-1][-1]["page_block"] + 1 == block["page_block"]
+                    and block.get("continues_from") == groups[-1][-1]["evidence_id"]):
+                groups[-1].append(block)
+            else:
+                groups.append([block])
+        for group in groups:
+            if len(group) < 2 or not (group[0]["start"] <= required_span[0]
+                                      and group[-1]["end"] >= required_span[1]):
+                continue
+            page_text = next(p["text"] for p in index["pages"] if p["page"] == group[0]["page"])
+            content = "".join(block["text"] for block in group)
+            spans = []
+            cursor = 0
+            for line in content.splitlines(keepends=True):
+                line_start = cursor
+                cursor += len(line)
+                line = line.rstrip()
+                for match in re.finditer(r"[^.!?]+[.!?]?", line):
+                    left, right = match.span()
+                    if right - left >= minimum:
+                        spans.append((line_start + left, line_start + right))
+                if len(line) >= minimum:
+                    spans.append((line_start, line_start + len(line)))
+            if len(content) >= minimum:
+                spans.append((0, min(len(content), MAX_QUOTE)))
+            page_norm = _norm_space(page_text).casefold()
+            for left, right in sorted(set(spans), key=lambda item: (item[1] - item[0], item[0])):
+                quote = content[left:right].strip()
+                document_start = group[0]["start"] + left
+                document_end = document_start + len(quote)
+                normalized = _norm_space(quote)
+                if (minimum <= len(quote) <= MAX_QUOTE
+                        and document_start <= required_span[0] and document_end >= required_span[1]
+                        and normalized.casefold() not in avoid
+                        and page_norm.count(normalized.casefold()) == 1):
+                    combined = {**group[0], "end": group[-1]["end"],
+                                "page_end": group[-1]["page_end"], "text": content}
+                    return quote, combined, resolved
+    raise last_error or EvidenceError("EVIDENCE_PASSAGE_NOT_UNIQUE_WITHIN_BLOCK")

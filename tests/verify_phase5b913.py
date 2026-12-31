@@ -14,13 +14,17 @@ from tests.verify_pilot_guards import WRITER, AUDITOR, FakeHTTP
 class Sources(unittest.TestCase):
     def setUp(self):
         self.index = {"blocks": [
-            dict(evidence_id="H", page=1, text="Reporter summary. "),
+            dict(evidence_id="H", page=1, text="Reporter summary.\n"),
             dict(evidence_id="B", page=2, text="JUDGMENT / ORDER OF THE SUPREME COURT. 1. Findings."),
             dict(evidence_id="F", page=3, text="33. No order as to costs. "),
         ]}
-        for i, block in enumerate(self.index["blocks"]):
-            block.update(start=i*10, end=(i+1)*10)
-        self.binding = {"claims":[dict(claim_id="C", quote_offsets=[20,30], summary="No costs were ordered.", evidence_ids=["F"])]}
+        position = 0
+        for block in self.index["blocks"]:
+            block.update(start=position, end=position + len(block["text"]))
+            position = block["end"]
+        final = self.index["blocks"][-1]
+        self.binding = {"claims":[dict(claim_id="C", quote_offsets=[final["start"], final["end"]],
+                                        summary="No costs were ordered.", evidence_ids=["F"])]}
         self.answer = dict(checks=[dict(id="identity", evidence_ids=["H"]),
                                    dict(id="C", evidence_ids=["F"])],
                            coverage=[dict(topic="costs", status="COVERED",
@@ -49,6 +53,9 @@ class Sources(unittest.TestCase):
 
     def test_silent_disposition(self):
         self.index["blocks"][-1]["text"] = "Appeal dismissed."
+        self.index["blocks"][-1]["end"] = self.index["blocks"][-1]["start"] + len("Appeal dismissed.")
+        self.binding["claims"][0]["quote_offsets"] = [self.index["blocks"][-1]["start"],
+                                                       self.index["blocks"][-1]["end"]]
         self.answer["coverage"][0].update(status="NOT_APPLICABLE", claim_ids=[])
         self.guard()
 
@@ -59,7 +66,7 @@ class Sources(unittest.TestCase):
 
     def test_mismatched_evidence(self):
         self.binding["claims"][0]["evidence_ids"] = ["B"]
-        with self.assertRaisesRegex(ValueError, "COSTS_BINDING_REVIEW"):
+        with self.assertRaisesRegex(ValueError, "COSTS_(PASSAGE_)?BINDING_REVIEW"):
             self.guard()
 
     def test_headnote_only_check(self):

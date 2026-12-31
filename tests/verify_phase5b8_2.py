@@ -340,7 +340,7 @@ class AdverseAuditPreservationTests(unittest.TestCase):
                         for claims in answer["boxes"].values():
                             for claim in claims:
                                 if claim["claim_id"] == "CL4":
-                                    claim["summary"] = "Corrected synthetic claim 4 for keyLegalTakeaways, including the costs direction."
+                                    claim["summary"] = "The respondent shall pay costs pursuant to the final order."
                     return answer
                 if len([c for c in calls if c[0] == "auditor"]) == 1:
                     check_ids = req["input"]["check_ids"]

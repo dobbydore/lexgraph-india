@@ -75,7 +75,10 @@ def recover(job, folder: Path, case_id: str, *, terminal=False):
     writer = _read(folder, f"validated-writers/{case_id}.json")
     require(writer.get("case_id") == case_id and writer.get("index_sha256") == idx["index_sha256"],
             "WRITER_IDENTITY_MISMATCH")
-    draft, ids, binding = indexed.validate_writer(case, spec, cache, idx, writer["answer"])
+    draft, ids, binding = indexed.validate_writer(
+        case, spec, cache, idx, writer["answer"],
+        quote_binding_version=writer.get("quote_binding_version", 1),
+    )
     digest = review.digest(draft)
     provenance = writer["provenance"]
     history = _read(folder, f"audit-history/{case_id}.jsonl", lines=True)

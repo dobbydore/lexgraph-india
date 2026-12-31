@@ -12,14 +12,15 @@ import re
 # without semantic guesswork.
 _GAP = r"[\s\u200b-\u200d\ufeff]*"
 _WGAP = r"[\s\u200b-\u200d\ufeff]+"
-BODY = re.compile(
-    r"(?i)(?<![A-Za-z])(?:JUDG(?:E)?MENT" + _GAP +
-    r"(?:(?:/|&|AND)" + _GAP + r")?" + _GAP + r"ORDER|ORDER)" +
-    _WGAP + r"OF" + _WGAP + r"(?:THE" + _WGAP + r")?SUPREME" +
-    _WGAP + r"COURT(?![A-Za-z])"
-    r"|(?<![A-Za-z])JUDG(?:E)?MENT" + _WGAP + r"OF" + _WGAP +
-    r"(?:THE" + _WGAP + r")?SUPREME" + _WGAP + r"COURT(?![A-Za-z])"
+# A heading must begin a physical line and occupy that line (wrapped/OCR
+# whitespace remains permitted). Inline citations and reporter prose cannot
+# establish a body boundary.
+_BODY_TEXT = (
+    r"(?:JUDG(?:E)?MENT" + _GAP + r"(?:(?:/|&|AND)" + _GAP + r")?" + _GAP + r"ORDER|ORDER)" +
+    _WGAP + r"OF" + _WGAP + r"(?:THE" + _WGAP + r")?SUPREME" + _WGAP + r"COURT"
+    r"|JUDG(?:E)?MENT" + _GAP + r"OF" + _WGAP + r"(?:THE" + _WGAP + r")?SUPREME" + _WGAP + r"COURT"
 )
+BODY = re.compile(r"(?im)^[ \\t]*" + _BODY_TEXT + r"(?=[.\\s:]|$)")
 
 # Reporter-generated material that is never substantive judicial support.
 _REPORTER_PATTERNS = (
@@ -43,9 +44,9 @@ _COSTS_PATTERNS = (
         r"(?:shall|will|would|to)\s+(?:pay|bear)\b[^.;\n]{0,100}\bcosts?\b|"
         r"\b(?:petitioner|respondent|appellant|plaintiff|defendant|claimant)s?\s+"
         r"(?:was|were|is|are)\s+directed\s+to\s+(?:pay|bear)\b[^.;\n]{0,100}\bcosts?\b|"
-        r"\bcosts?\s+(?:are|is|shall\s+be|be)\s+(?:awarded|allowed|ordered|imposed)\b|"
+        r"\bcosts?\s+(?:(?:are|were|is|shall\s+be|be)\s+)?(?:awarded|allowed|ordered|imposed)\b|"
         r"\b(?:award|allow|order)(?:ed)?\s+(?:the\s+)?costs?\b|"
-        r"\b(?:with|without)\s+costs?\b|\bcosts?\s+throughout\b", re.I)),
+        r"\b(?:appeal|petition|application)\s+(?:is\s+)?(?:dismissed|allowed|disposed of)\s+with\s+costs\b", re.I)),
 )
 _QUOTED = re.compile(r"[“\"](.*?)[”\"]", re.S)
 
@@ -203,18 +204,44 @@ def reporter_quotes(index, binding):
 def require_body_quotes(index, binding):
     info = require_boundary(index)
     claims = binding.get("claims", []) if isinstance(binding, dict) else []
-    affected, mixed, review = [], [], []
+    affected, mixed, review, offset_mismatch = [], [], [], []
+    document_text = "".join(page.get("text", "") for page in index.get("pages", [])
+                            if isinstance(page, dict) and isinstance(page.get("text"), str))
+    if not document_text and _blocks(index):
+        document_text = "".join(block.get("text", "") for block in _blocks(index)
+                                if isinstance(block, dict) and isinstance(block.get("text"), str))
     for claim in claims:
         if not isinstance(claim, dict):
             continue
         cid = claim.get("claim_id")
         location = _quote_location(info, index, claim.get("quote_offsets"))
+        quote = claim.get("quote")
+        offsets = claim.get("quote_offsets")
+        if isinstance(quote, str) and (
+            not isinstance(offsets, (list, tuple)) or len(offsets) != 2
+            or any(not isinstance(value, int) for value in offsets)
+            or offsets[0] < 0 or offsets[1] > len(document_text)
+            or offsets[0] >= offsets[1] or document_text[offsets[0]:offsets[1]] != quote
+        ):
+            offset_mismatch.append(cid)
         if location == "prebody":
             affected.append(cid)
         elif location == "mixed":
             mixed.append(cid)
         elif location != "body":
             review.append(cid)
+        offsets = claim.get("quote_offsets")
+        if isinstance(offsets, (list, tuple)) and len(offsets) == 2:
+            start, end = offsets
+            for block_id, spans in _reporter_material(index, info)[2].items():
+                block = _block_by_id(index).get(block_id)
+                if not block or not isinstance(block.get("start"), int):
+                    continue
+                if any(block["start"] + left < end and block["start"] + right > start
+                       for _, left, right in spans):
+                    review.append("NONJUDICIAL_QUOTE:" + str(cid))
+    if offset_mismatch:
+        raise ValueError("SOURCE_REVIEW_REQUIRED:QUOTE_OFFSETS_MISMATCH:" + ",".join(str(x) for x in offset_mismatch))
     if affected:
         raise ValueError("SOURCE_REVIEW_REQUIRED:USE_JUDGMENT_BODY_FOR_PRIMARY_QUOTES:" + ",".join(str(x) for x in affected))
     if mixed:
@@ -279,46 +306,72 @@ def _quoted_precedent(index, info):
 
 
 def costs_direction(index, info):
-    """Find an express costs direction/posture; never infer from silence."""
+    """Classify present-court costs directions, excluding quotations and footer text."""
     blocks = _blocks(index)
-    text_parts, ranges = [], []
+    text = "".join(b.get("text", "") for b in blocks)
+    ranges = []
     pos = 0
     for block in blocks:
-        text = block.get("text", "")
-        text_parts.append(text)
-        ranges.append((block, pos, pos + len(text)))
-        pos += len(text)
-    text = "".join(text_parts)
-    start_at = info["marker_start"] if info["ok"] and info["marker_start"] is not None else 0
+        value = block.get("text", "")
+        ranges.append((block, pos, pos + len(value)))
+        pos += len(value)
+    if not info.get("ok"):
+        return {"status": "REVIEW_REQUIRED", "matches": [], "evidence_ids": []}
+
+    excluded = []
+    pure, _, footer_spans = _reporter_material(index, info)
+    for block, start, end in ranges:
+        eid = block.get("evidence_id")
+        if eid in info["prebody"] or eid in pure:
+            excluded.append((start, end))
+        for _, left, right in footer_spans.get(eid, []):
+            excluded.append((start + left, start + right))
+    excluded.extend((m.start(), m.end()) for m in _QUOTED.finditer(text))
+
+    body_blocks = [b for b in blocks if b.get("evidence_id") in info["body"]
+                   and b.get("evidence_id") not in pure]
+    final_block_id = body_blocks[-1].get("evidence_id") if body_blocks else None
     found = []
     for status, pattern in _COSTS_PATTERNS:
         for match in pattern.finditer(text):
-            if match.start() < start_at:
+            if match.start() < info["marker_end"]:
                 continue
-            eid = None
-            local_start = None
-            for block, bstart, bend in ranges:
-                if bstart <= match.start() < bend:
-                    eid = block.get("evidence_id")
-                    local_start = match.start() - bstart
-                    break
-            found.append({"status": status, "evidence_id": eid, "start": match.start(),
-                          "end": match.end(), "text": match.group(0),
-                          "local_start": local_start})
-    out, seen = [], set()
+            if any(match.start() < right and match.end() > left for left, right in excluded):
+                continue
+            overlaps = [block.get("evidence_id") for block, left, right in ranges
+                        if match.start() < right and match.end() > left]
+            if final_block_id not in overlaps:
+                continue
+            found.append({"status": status, "evidence_id": overlaps[0],
+                          "evidence_ids": overlaps, "start": match.start(),
+                          "end": match.end(), "text": match.group(0)})
+    unique, seen = [], set()
     for item in sorted(found, key=lambda x: (x["start"], x["end"])):
         key = (item["status"], item["start"], item["end"])
-        if key in seen:
-            continue
-        seen.add(key)
-        out.append(item)
-    status = "SILENCE"
-    for preferred in ("NO_ORDER_AS_TO_COSTS", "PARTIES_BEAR_OWN_COSTS", "EXPLICIT_COSTS_ORDER"):
-        if any(x["status"] == preferred for x in out):
-            status = preferred
-            break
-    return {"status": status, "matches": out,
-            "evidence_ids": sorted({x["evidence_id"] for x in out if x["evidence_id"]})}
+        if key not in seen:
+            seen.add(key)
+            unique.append(item)
+    kinds = {item["status"] for item in unique}
+    status = "CONFLICTING_DIRECTIONS" if len(kinds) > 1 else next(iter(kinds), "SILENCE")
+    return {"status": status, "matches": unique,
+            "evidence_ids": sorted({eid for item in unique for eid in item.get("evidence_ids", [])})}
+
+
+def _costs_claim_agrees(summary, costs):
+    """Reject explicit payer or numeric-amount contradictions in a costs claim."""
+    if not costs.get("matches"):
+        return True
+    order_text = " ".join(item.get("text", "") for item in costs["matches"])
+    roles = r"petitioner|respondent|appellant|plaintiff|defendant|claimant"
+    role_re = re.compile(rf"\b({roles})s?\b(?=[^.;\n]{{0,100}}\b(?:pay|bear)\b)", re.I)
+    order_payers = {m.group(1).casefold() for m in role_re.finditer(order_text)}
+    claim_payers = {m.group(1).casefold() for m in role_re.finditer(summary)}
+    if order_payers and claim_payers and not claim_payers.issubset(order_payers):
+        return False
+    amount_re = re.compile(r"(?:₹|\bRs\.?\s*|\bINR\s*)([0-9][0-9,]*(?:\.[0-9]{1,2})?)", re.I)
+    order_amounts = [m.group(1).replace(",", "") for m in amount_re.finditer(order_text)]
+    claim_amounts = [m.group(1).replace(",", "") for m in amount_re.finditer(summary)]
+    return not claim_amounts or claim_amounts == order_amounts
 
 
 def _dedupe(items):
@@ -414,25 +467,50 @@ def inspect(index, binding, answer):
             inspect_refs("coverage." + str(row.get("topic")), row.get("evidence_ids") or [])
 
     costs = costs_direction(index, info)
-    costs_row = next((r for r in answer.get("coverage", [])
-                      if isinstance(r, dict) and r.get("topic") == "costs"), None)
-    if costs["status"] != "SILENCE":
+    if costs["status"] == "CONFLICTING_DIRECTIONS":
+        holds.append("CONFLICTING_COSTS_DIRECTIONS")
+    if costs["status"] not in {"SILENCE", "REVIEW_REQUIRED", "CONFLICTING_DIRECTIONS"}:
         order_ids = set(costs["evidence_ids"])
-        if costs_row is None:
-            holds.append("COSTS_COVERAGE_REVIEW")
-        elif costs_row.get("status") == "NOT_APPLICABLE":
+        costs_row = next((r for r in answer.get("coverage", [])
+                          if isinstance(r, dict) and r.get("topic") == "costs"), None)
+        for claim in by_id.values():
+            if "cost" not in str(claim.get("summary", "")).casefold():
+                continue
+            offsets = claim.get("quote_offsets") or []
+            refs = set(claim.get("evidence_ids") or [])
+            passage_bound = (len(offsets) == 2 and any(
+                set(match.get("evidence_ids", [match.get("evidence_id")])) & refs
+                and offsets[0] <= match["start"] and offsets[1] >= match["end"]
+                for match in costs["matches"]))
+            if not passage_bound:
+                holds.append("COSTS_PASSAGE_BINDING_REVIEW:" + str(claim.get("claim_id")))
+        candidates = [by_id.get(row.get("id")) for row in answer.get("checks", [])
+                      if isinstance(row, dict) and row.get("id") in by_id]
+        candidates = [c for c in candidates if order_ids.issubset(set(c.get("evidence_ids") or []))]
+        if costs["status"] == "NO_ORDER_AS_TO_COSTS":
+            claim_re = re.compile(r"no\s+order\s+as\s+to\s+(?:the\s+)?costs?|no\s+costs?", re.I)
+        elif costs["status"] == "PARTIES_BEAR_OWN_COSTS":
+            claim_re = re.compile(r"bear\s+(?:their|its|each party's)\s+own\s+costs?|each party.*own costs?", re.I)
+        else:
+            claim_re = re.compile(r"(?:pay|bear|award|awarded|ordered|imposed).*costs?|costs?.*(?:awarded|ordered|imposed)", re.I)
+        candidates = [c for c in candidates
+                      if claim_re.search(str(c.get("summary", "")))
+                      and _costs_claim_agrees(str(c.get("summary", "")), costs)]
+        bound_ids = {c["claim_id"] for c in candidates}
+        bound_checks = [r for r in answer.get("checks", []) if isinstance(r, dict)
+                        and r.get("id") in bound_ids and set(r.get("evidence_ids") or []) == order_ids]
+        if costs_row and costs_row.get("status") == "NOT_APPLICABLE":
             holds.append("EXPRESS_COSTS_REVIEW")
-        elif costs_row.get("status") == "COVERED":
-            bound = False
-            for cid in costs_row.get("claim_ids") or []:
-                claim = by_id.get(cid)
-                if (claim and re.search(r"\bcost", str(claim.get("summary", "")), re.I)
-                        and order_ids.intersection(claim.get("evidence_ids") or [])
-                        and order_ids.intersection(costs_row.get("evidence_ids") or [])):
-                    bound = True
-                    break
-            if not bound:
-                holds.append("COSTS_BINDING_REVIEW")
+        elif (not costs_row or costs_row.get("status") != "COVERED"
+                or set(costs_row.get("evidence_ids") or []) != order_ids
+                or not bound_checks
+                or not bound_ids.intersection(costs_row.get("claim_ids") or [])):
+            holds.append("COSTS_BINDING_REVIEW")
+    elif costs["status"] == "SILENCE":
+        costs_row = next((r for r in answer.get("coverage", [])
+                          if isinstance(r, dict) and r.get("topic") == "costs"), None)
+        if costs_row and costs_row.get("status") == "COVERED":
+            holds.append("COSTS_BINDING_REVIEW")
     final_costs_cue = bool(NO_COSTS.search("".join(b.get("text", "") for b in _blocks(index)
                                                    if b.get("page") == (_blocks(index)[-1].get("page") if _blocks(index) else None))))
     return {

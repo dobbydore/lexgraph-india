@@ -74,7 +74,7 @@ def _resolve(index, ids, cache, field):
         raise ValueError(f"{exc}:{field}") from exc
 
 
-def validate_writer(case, spec, cache, index, answer):
+def validate_writer(case, spec, cache, index, answer, *, quote_binding_version=2):
     """Validate an evidence-ID writer response and build the canonical draft."""
     if not isinstance(answer, dict) or set(answer) != {"metadata", "boxes"}:
         raise ValueError("UNEXPECTED_DRAFT_FIELDS")
@@ -172,7 +172,8 @@ def validate_writer(case, spec, cache, index, answer):
     )
 
     identity_quote, identity_block, _ = ei.select_block_quote(
-        index, meta["identity_evidence_ids"], minimum=40
+        index, meta["identity_evidence_ids"], minimum=40,
+        contract_version=quote_binding_version,
     )
 
     date_quote, date_ids, date_page = ei.select_date_evidence(index, decision_date)
@@ -206,13 +207,27 @@ def validate_writer(case, spec, cache, index, answer):
             summary = claim["summary"]
             if not isinstance(summary, str) or not summary.strip() or len(summary) > 900:
                 raise ValueError("INVALID_CLAIM")
+            required_span = None
+            if "cost" in summary.casefold():
+                direction = audit_sources.costs_direction(index, audit_sources.boundary_info(index))
+                selected_match = next((item for item in direction.get("matches", [])
+                                       if item.get("evidence_id") in set(claim["evidence_ids"])), None)
+                if selected_match:
+                    required_span = (selected_match["start"], selected_match["end"])
             quote, primary_block, resolved = ei.select_block_quote(
-                index, claim["evidence_ids"], minimum=40, avoid=used
+                index, claim["evidence_ids"], minimum=40, avoid=used,
+                required_span=required_span, contract_version=quote_binding_version,
             )
             key = ei._norm_space(quote).casefold()
             if key in used:
                 raise ValueError("EVIDENCE_PASSAGE_NOT_DISTINCT")
             used.add(key)
+            page_text = next(p["text"] for p in index["pages"] if p["page"] == primary_block["page"])
+            local_quote_start = page_text.find(quote, primary_block["page_start"], primary_block["page_end"])
+            if local_quote_start < 0 or page_text[local_quote_start:local_quote_start + len(quote)] != quote:
+                raise ValueError("EVIDENCE_PASSAGE_OFFSETS_UNVERIFIED")
+            doc_quote_start = primary_block["start"] + local_quote_start - primary_block["page_start"]
+            doc_quote_end = doc_quote_start + len(quote)
             legacy_claims.append({"summary": summary, "pinpoint": {"page": primary_block["page"], "quote": quote}})
             claims_binding.append(
                 {
@@ -230,7 +245,9 @@ def validate_writer(case, spec, cache, index, answer):
                         for block in resolved
                     ],
                     "quote_page": primary_block["page"],
-                    "quote_offsets": [primary_block["start"], primary_block["end"]],
+                    "quote_offsets": ([primary_block["start"], primary_block["end"]]
+                                      if quote_binding_version == 1
+                                      else [doc_quote_start, doc_quote_end]),
                     "quote": quote,
                 }
             )
@@ -759,7 +776,8 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
 
     def checkpoint(raw_answer, provenance):
         obj = {"case_id": case_id, "index_sha256": index["index_sha256"],
-               "answer": raw_answer, "provenance": provenance}
+               "answer": raw_answer, "provenance": provenance,
+               "quote_binding_version": 2}
         digest = writer_contract(provenance)
         if digest is not None:
             obj["writer_contract_sha256"] = digest
@@ -783,7 +801,10 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
                 or saved.get("index_sha256") != index["index_sha256"]):
             raise ValueError("REPAIR_CHECKPOINT_REVIEW_REQUIRED:CHECKPOINT_IDENTITY")
         try:
-            draft_obj, check_ids, binding = validate_writer(case, spec, cache, index, saved["answer"])
+            draft_obj, check_ids, binding = validate_writer(
+                case, spec, cache, index, saved["answer"],
+                quote_binding_version=saved.get("quote_binding_version", 1),
+            )
             provenance = saved.get("provenance") or {}
             if not isinstance(provenance, dict):
                 raise ValueError("REPAIR_CHECKPOINT_REVIEW_REQUIRED:INVALID_PROVENANCE")

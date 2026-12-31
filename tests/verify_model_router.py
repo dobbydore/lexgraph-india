@@ -392,7 +392,7 @@ class FailoverFlowTests(unittest.TestCase):
                     for claims in answer["boxes"].values():
                         for claim in claims:
                             if claim["claim_id"] == "CL4":
-                                claim["summary"] = "Corrected synthetic claim 4 for keyLegalTakeaways, including the costs direction."
+                                claim["summary"] = "The respondent shall pay costs pursuant to the final order."
                 return answer
             return auditor_answer(self.index, req["input"]["check_ids"],
                                   verdicts={req["input"]["check_ids"][-1]: "CONTRADICTED"})
@@ -468,7 +468,7 @@ class FailoverFlowTests(unittest.TestCase):
                         for claims in answer["boxes"].values():
                             for claim in claims:
                                 if claim["claim_id"] == "CL4":
-                                    claim["summary"] = "Corrected synthetic claim 4 for keyLegalTakeaways, including the costs direction."
+                                    claim["summary"] = "The respondent shall pay costs pursuant to the final order."
                     return answer
                 return auditor_answer(self.index, req["input"]["check_ids"],
                                       verdicts={req["input"]["check_ids"][-1]: "CONTRADICTED"})
