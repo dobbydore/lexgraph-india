@@ -3,6 +3,7 @@
 from pathlib import Path
 import shutil
 import sqlite3
+from contextlib import closing
 import sys
 import tempfile
 import unittest
@@ -18,7 +19,7 @@ TABLES = ['source_evidence', 'legal_nodes', 'legal_revisions', 'releases', 'rele
 
 
 def fixture(db_path, include_seed=False):
-    with sqlite3.connect(db_path) as db:
+    with closing(sqlite3.connect(db_path)) as db, db:
         db.execute('PRAGMA foreign_keys=ON')
         for path in sorted((ROOT / 'migrations').glob('*.sql')):
             db.executescript(path.read_text(encoding='utf-8'))
@@ -31,12 +32,12 @@ def fixture(db_path, include_seed=False):
 
 
 def snapshot(path):
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         return {table: sorted(db.execute(f'SELECT * FROM {table}').fetchall(), key=repr) for table in TABLES}
 
 
 def pilot_content(path):
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         return [sorted(db.execute(f"SELECT * FROM {table} WHERE release_id = 'REL_PILOT_1'").fetchall(), key=repr)
                 for table in ('release_nodes', 'release_edges', 'release_manifests', 'release_search_index')]
 

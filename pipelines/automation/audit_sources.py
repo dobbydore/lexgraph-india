@@ -290,6 +290,19 @@ def _reporter_material(index, info):
     return pure, mixed, spans
 
 
+def writer_policy(index):
+    """Constrain narrative citations only. Keep every original block for context."""
+    info = require_boundary(index)
+    pure, mixed, _ = _reporter_material(index, info)
+    eligible = info["body"] - pure
+    ids = [b["evidence_id"] for b in index["blocks"] if b["evidence_id"] in eligible]
+    if not ids:
+        raise ValueError("NO_JUDICIAL_EVIDENCE_IDS")
+    return {"version": 1, "allowed_evidence_ids": ids,
+            "check_footer": sorted(mixed & eligible),
+            "check_quoted_precedent": sorted(_quoted_precedent(index, info) & eligible)}
+
+
 def _quoted_precedent(index, info):
     """Heuristic reviewer signal for blocks dominated by quoted precedent."""
     quoted = set()
@@ -330,7 +343,18 @@ def costs_direction(index, info):
 
     body_blocks = [b for b in blocks if b.get("evidence_id") in info["body"]
                    and b.get("evidence_id") not in pure]
+    # An applications-only closing paragraph can occupy its own final block.
+    # Keep the immediately preceding order in scope without admitting earlier
+    # procedural history. Never strip content from the frozen index.
     final_block_id = body_blocks[-1].get("evidence_id") if body_blocks else None
+    if len(body_blocks) >= 2:
+        tail = body_blocks[-1]["text"]
+        for _, left, right in footer_spans.get(final_block_id, []):
+            tail = tail[:left] + " " * (right - left) + tail[right:]
+        if re.fullmatch(r"\s*(?:\d{1,3}\.\s*)?pending applications?,?\s*"
+                        r"(?:if any,?\s*)?(?:(?:shall )?stand|stands|are|is)\s+disposed of[.]?\s*",
+                        tail, re.I):
+            final_block_id = body_blocks[-2]["evidence_id"]
     found = []
     for status, pattern in _COSTS_PATTERNS:
         for match in pattern.finditer(text):

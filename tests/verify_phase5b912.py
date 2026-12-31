@@ -2,8 +2,10 @@
 import datetime as dt
 import json
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
+from pipelines.automation.pilot_guard import single_case
 from pathlib import Path
 from unittest.mock import patch
 
@@ -43,6 +45,7 @@ class Pilot(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
+        self.enterContext(single_case(self.root, fixture.CASE["id"], "cli"))
         self.http = HTTP()
         self.client = gemini.Gemini(self.root, key='synthetic', connect=lambda: self.http,
                                     sleep=lambda _: None)
@@ -50,24 +53,24 @@ class Pilot(unittest.TestCase):
         self.q = self.tasks.budget.quota
 
     def events(self):
-        with sqlite3.connect(self.q.path) as db:
+        with closing(sqlite3.connect(self.q.path)) as db, db:
             return db.execute('SELECT key,attempt,tokens FROM quota_events ORDER BY attempt').fetchall()
 
     def test_bound_inputs_only(self):
-        self.tasks.ask('writer', {})
-        self.tasks.ask('writer', {})
+        self.tasks.ask('writer', dict({}, source={"case_id": fixture.CASE["id"]}))
+        self.tasks.ask('writer', dict({}, source={"case_id": fixture.CASE["id"]}))
         self.assertEqual(self.events()[0][2], 131)
         self.assertEqual(self.client.usage_summary()['total_tokens'], 165)
         self.assertEqual(self.http.generations, 1)
 
     def test_high_water(self):
         self.http.measured = 10
-        self.tasks.ask('writer', {})
+        self.tasks.ask('writer', dict({}, source={"case_id": fixture.CASE["id"]}))
         self.assertEqual(self.events()[0][2], 100)
 
     def test_retry_physical_id(self):
         self.http.failures = 1
-        self.tasks.ask('writer', {})
+        self.tasks.ask('writer', dict({}, source={"case_id": fixture.CASE["id"]}))
         rows = self.events()
         self.assertEqual([row[1:] for row in rows], [(1,100),(2,131)])
         self.assertEqual(json.loads(self.client.usage_path.read_text())['request_id'], rows[1][0])
@@ -75,13 +78,13 @@ class Pilot(unittest.TestCase):
     def test_rejection_counted(self):
         self.http.finish = 'MAX_TOKENS'
         with self.assertRaisesRegex(agents.Pending, 'MODEL_CALL_FAILED'):
-            self.tasks.ask('writer', {})
+            self.tasks.ask('writer', dict({}, source={"case_id": fixture.CASE["id"]}))
         self.assertEqual(self.events()[0][2], 131)
 
     def test_missing_count(self):
         self.http.counted = None
         with self.assertRaisesRegex(agents.Pending, 'INPUT_COUNT_UNAVAILABLE'):
-            self.tasks.ask('writer', {})
+            self.tasks.ask('writer', dict({}, source={"case_id": fixture.CASE["id"]}))
         self.assertEqual(self.http.generations, 0)
 
     def test_stop_after_count(self):
@@ -90,7 +93,7 @@ class Pilot(unittest.TestCase):
             return 90
         with patch.object(self.client, 'count_tokens', side_effect=stop):
             with self.assertRaisesRegex(agents.Pending, 'STOPPED'):
-                self.tasks.ask('writer', {})
+                self.tasks.ask('writer', dict({}, source={"case_id": fixture.CASE["id"]}))
         self.assertEqual(self.http.generations, 0)
 
     def test_scopes(self):
@@ -101,15 +104,15 @@ class Pilot(unittest.TestCase):
         ]):
             with self.subTest(error=error), patch.dict(block, input_tokens_per_minute=90):
                 with self.assertRaisesRegex(agents.Pending, '^'+error+'$'):
-                    self.tasks.ask('writer', {'i': i})
+                    self.tasks.ask('writer', dict({'i': i}, source={"case_id": fixture.CASE["id"]}))
         self.assertEqual(self.http.generations, 0)
         self.assertEqual(len(self.events()), 3)
 
     def test_exact_boundary_no_double_charge(self):
         self.q.config['shared']['input_tokens_per_minute'] = 100
-        self.tasks.ask('writer', {})
+        self.tasks.ask('writer', dict({}, source={"case_id": fixture.CASE["id"]}))
         with self.assertRaisesRegex(agents.Pending, 'INPUT_TOKEN_LIMIT'):
-            self.tasks.ask('writer', {'b': 1})
+            self.tasks.ask('writer', dict({'b': 1}, source={"case_id": fixture.CASE["id"]}))
         self.assertEqual(self.http.generations, 1)
 
     def test_peer_ledger_counts(self):
@@ -120,7 +123,7 @@ class Pilot(unittest.TestCase):
         self.q.config['shared']['input_tokens_per_minute'] = 160
         self.assertEqual(other.reserve('peer', 'writer', WRITER, tokens=80), 'NEW')
         with self.assertRaisesRegex(agents.Pending, 'INPUT_TOKEN_LIMIT'):
-            self.tasks.ask('writer', {})
+            self.tasks.ask('writer', dict({}, source={"case_id": fixture.CASE["id"]}))
         self.assertEqual(self.http.generations, 0)
 
     def test_stale_or_unbound(self):

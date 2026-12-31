@@ -5,8 +5,10 @@ from __future__ import annotations
 import datetime as dt
 import json
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
+from pipelines.automation.pilot_guard import single_case
 from pathlib import Path
 
 from pipelines.automation import agents, gemini, indexed, model_router
@@ -50,6 +52,8 @@ class CatalogueVerificationTests(unittest.TestCase):
                 })
             raise OSError("missing")
 
+        from unittest.mock import patch
+        self.enterContext(patch.object(model_router, "require_catalogue_window"))
         verification = model_router.verify_catalogue(
             ["gemini-helium", "gemini-4-hydrogen", "gemini-iunno"],
             "test-key", folder, opener=opener,
@@ -167,6 +171,7 @@ class ModelConfigTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         folder = Path(tmp.name)
+        self.enterContext(single_case(folder, CASE["id"], "cli"))
         seen = {}
 
         class Reply:
@@ -206,7 +211,7 @@ class ModelConfigTests(unittest.TestCase):
                                sleep=lambda _: None)
         result = client.generate("gemini-helium", "auditor", "request-helium",
                                  {"version": 1, "role": "auditor", "model": "gemini-helium",
-                                  "input": {"check_ids": []}, "instructions": gemini.AUDITOR_INSTRUCTIONS})
+                                  "input": {"source": {"case_id": CASE["id"]}, "check_ids": []}, "instructions": gemini.AUDITOR_INSTRUCTIONS})
         self.assertEqual(result, {"checks": []})
         cfg = seen["body"]["generationConfig"]
         self.assertEqual(cfg["temperature"], 0)
@@ -234,6 +239,7 @@ class CrossModelCacheAndProviderTests(unittest.TestCase):
                 return {"seen_model": model, "key": key}
         folder = self.out / "cache"
         folder.mkdir(mode=0o700)
+        self.enterContext(single_case(folder, "CASE_CACHE", "cli"))
         write_verification(folder)
         client = Client()
         tasks = agents.Tasks(folder, ["M1", "M2"], limit=8, client=client)
@@ -310,6 +316,7 @@ class FailoverFlowTests(unittest.TestCase):
         self.index = build_index()
 
     def tasks(self, model, limit=8):
+        self.enterContext(single_case(self.out, CASE["id"], "cli"))
         return agents.Tasks(self.out, ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"],
                             limit=limit, client=model)
 
@@ -334,7 +341,7 @@ class FailoverFlowTests(unittest.TestCase):
         self.assertEqual(model.calls, [("writer", "gemini-3.1-flash-lite"),
                                        ("auditor", "gemini-3.5-flash-lite"),
                                        ("auditor", "gemini-3.6-flash")])
-        with sqlite3.connect(self.out / "usage.sqlite") as db:
+        with closing(sqlite3.connect(self.out / "usage.sqlite")) as db, db:
             rows = db.execute("SELECT role FROM calls ORDER BY rowid").fetchall()
         self.assertEqual(rows, [("writer",), ("auditor",), ("auditor",)])
         keys = sorted(p.stem for p in (self.out / "tasks").glob("*.json"))
@@ -368,7 +375,8 @@ class FailoverFlowTests(unittest.TestCase):
                 return auditor_answer(self.index, req["input"]["check_ids"])
             model.generate = generate
             tasks = agents.Tasks(out, ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"], limit=8, client=model)
-            metrics = indexed.process_indexed(JOB, tasks, None, out, CASE["id"])[1]
+            with single_case(out, CASE["id"], "cli"):
+                metrics = indexed.process_indexed(JOB, tasks, None, out, CASE["id"])[1]
             self.assertEqual(metrics["auditor_model"], "gemini-3.6-flash", detail)
         for number, detail in enumerate(("GEMINI_HTTP_400: bad schema", "GEMINI_HTTP_429")):
             out = self.out / f"no-{number}"
@@ -377,7 +385,8 @@ class FailoverFlowTests(unittest.TestCase):
             model = self.Model(self.index, failures={"gemini-3.5-flash-lite": detail})
             tasks = agents.Tasks(out, ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"], limit=8, client=model)
             with self.assertRaises(agents.Pending):
-                indexed.process_indexed(JOB, tasks, None, out, CASE["id"])
+                with single_case(out, CASE["id"], "cli"):
+                    indexed.process_indexed(JOB, tasks, None, out, CASE["id"])
             self.assertEqual([m for role, m in model.calls if role == "auditor"], ["gemini-3.5-flash-lite"])
 
     def test_legal_disagreement_never_switches_model(self):
@@ -500,7 +509,7 @@ class FailoverFlowTests(unittest.TestCase):
         tasks = self.tasks(model, limit=2)  # writer + failed primary fills the day
         with self.assertRaisesRegex(agents.Pending, "DAILY_LIMIT"):
             indexed.process_indexed(JOB, tasks, None, self.out, CASE["id"])
-        with sqlite3.connect(self.out / "usage.sqlite") as db:
+        with closing(sqlite3.connect(self.out / "usage.sqlite")) as db, db:
             self.assertEqual(db.execute("SELECT count(*) FROM calls").fetchone()[0], 2)
 
 

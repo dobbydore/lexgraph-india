@@ -15,7 +15,7 @@ from pipelines.cases import review
 from .agents import Pending, Tasks, dump, process, write_private, initial_size_check
 from .evidence import packet, sources, statute_report
 from . import privacy
-from .report import render
+from .pilot_guard import single_case
 from . import operations
 
 PROJECT = Path(__file__).resolve().parents[2]
@@ -148,6 +148,23 @@ def check_cases(rows, jobs, agents, folder, only, screens=None, gemini=False):
         )
 
 
+def require_machine_result(rows, jobs, folder, case_id, *, audit_only=False):
+    """A child process can exit successfully only after the selected case replays."""
+    from .audit_replay import recover
+    matches = [r for r in rows if r["id"] == case_id]
+    prefix = "AUDIT_ONLY" if audit_only else "GEMINI_CASE"
+    if len(matches) != 1 or matches[0]["state"] != "AUTO_VERIFIED":
+        raise ValueError(prefix + "_NOT_ACCEPTED")
+    result = recover(jobs[case_id], folder, case_id)
+    if (result["case_id"] != case_id or result["mode"] != "HASH_BOUND"
+            or result["coverage_recorded"] is not True or result.get("terminal") is not False
+            or not matches[0].get("draft_sha256")
+            or result["receipt"]["draft_sha256"] != matches[0]["draft_sha256"]
+            or ("audit_sha256" in matches[0]
+                and result["receipt"]["audit_sha256"] != matches[0]["audit_sha256"])):
+        raise ValueError(prefix + "_REPLAY_FAILED")
+
+
 def run(args):
     audit_key = getattr(args, "audit_only_key", None)
     if audit_key is not None and (args.mode != "gemini" or len(args.case) != 1):
@@ -194,6 +211,8 @@ def run(args):
         raise ValueError("Specify the port of the authorized local inference server")
     if args.port and (args.mode != "local" or not 1 <= args.port <= 65535):
         raise ValueError("Invalid local model port")
+    if args.mode == "gemini" and len(args.case) != 1:
+        raise ValueError("GEMINI_REQUIRES_ONE_EXPLICIT_CASE")
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     if folder.stat().st_mode & 0o077:
         raise ValueError("Output directory permissions must be private (0700)")
@@ -275,17 +294,27 @@ def run(args):
                     reasons=[exc.code],
                     action="Privacy screening blocked API transmission. Review locally.",
                 )
-    check_cases(rows, eligible, agents, folder, set(args.case), screens, gemini=(args.mode == "gemini"))
-    if audit_key is not None:
-        from .audit_replay import recover
-        row = next(r for r in rows if r["id"] == args.case[0])
-        if row["state"] != "AUTO_VERIFIED":
-            raise ValueError("AUDIT_ONLY_NOT_ACCEPTED " + str(row.get("reasons", [])))
-        result = recover(jobs[args.case[0]], folder, args.case[0])
-        if result["mode"] != "HASH_BOUND" or not result["coverage_recorded"]:
-            raise ValueError("AUDIT_ONLY_REPLAY_FAILED")
-        print("AUDIT_ONLY_HASH_BOUND · private machine check only")
-        return
+    if args.mode == "local":
+        if len(args.case) != 1:
+            raise ValueError("LOCAL_REQUIRES_ONE_EXPLICIT_CASE")
+        with single_case(folder, args.case[0], "cli"):
+            check_cases(rows, eligible, agents, folder, set(args.case), screens)
+            if not any(r["id"] == args.case[0] and r["state"] == "AUTO_VERIFIED" for r in rows):
+                raise ValueError("LOCAL_CASE_NOT_ACCEPTED")
+    elif args.mode != "gemini":
+        check_cases(rows, eligible, agents, folder, set(args.case), screens)
+    else:
+        with single_case(folder, args.case[0], "cli"):
+            try:
+                check_cases(rows, eligible, agents, folder, set(args.case), screens, gemini=True)
+                require_machine_result(rows, jobs, folder, args.case[0], audit_only=audit_key is not None)
+            finally:
+                print("This CLI invocation · countTokens POST attempts "
+                      f"{client.count_posts} · generateContent POST attempts {client.generation_posts}")
+        if audit_key is not None:
+            print("AUDIT_ONLY_HASH_BOUND · private machine check only")
+            return
+        print("GEMINI_CASE_HASH_BOUND · private machine check only")
     proposed = review.assess()[0]["proposed_treatments"]
     links = {row["id"]: row for row in rows}
     for edge in proposed:
@@ -333,15 +362,14 @@ def run(args):
         r["id"] for r in rows + statutes if r["state"] in {"FLAGGED", "TEXT_CHANGE"}
     ]
     report["snapshot"] = review.digest(report)
-    dump(folder / "triage.json", report)
-    write_private(folder / "index.html", render(report))
+    save_report(folder, report, html=getattr(args, "html", False))
     print(
         f"Local checks · {len(jobs)} PDF/text pairs, {len(statutes)} statutes, {len(sample)} audit samples"
     )
     print(
         f"Exceptions {len(report['exceptions'])} · {report['case_counts']} · pending tasks {len(report['tasks'])}"
     )
-    print(f"Report {folder / 'index.html'} · RELEASE BLOCKED")
+    print(f"Report {folder / 'triage.json'} · RELEASE BLOCKED")
     if args.mode == "gemini":
         usage = client.usage_summary()
         print(
@@ -349,6 +377,13 @@ def run(args):
             + f"{usage['requests']} responses · {usage['prompt_tokens']} prompt tokens · "
             + f"{usage['candidate_tokens']} output tokens · {usage['thought_tokens']} thinking tokens"
         )
+
+
+def save_report(folder, report, *, html=False):
+    dump(folder / "triage.json", report)
+    if html:
+        from .report import render
+        write_private(folder / "index.html", render(report))
 
 
 def main():
@@ -366,6 +401,7 @@ def main():
     p.add_argument("--max-calls", type=int)
     p.add_argument("--sample-seed")
     p.add_argument("--labels", type=Path)
+    p.add_argument("--html", action="store_true", help="Also export optional private HTML")
     args = p.parse_args()
     try:
         if args.mode == "gemini":

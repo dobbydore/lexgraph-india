@@ -17,6 +17,8 @@ class GemmaExperimentalTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.folder = Path(self.tmp.name)
+        from pipelines.automation.pilot_guard import single_case
+        self.enterContext(single_case(self.folder, "CASE_GEMMA", "cli"))
         cfg = quota._deep_merge(quota.DEFAULT_CONFIG, {
             "shared": {"requests_per_day": 100, "requests_per_minute": 100,
                        "input_tokens_per_minute": 500000, "confirmed": False},
@@ -31,10 +33,10 @@ class GemmaExperimentalTests(unittest.TestCase):
 
     def blocks(self):
         return [
-            {"evidence_id": "P001_B001", "page": 1, "text": "Supreme Court of India"},
-            {"evidence_id": "P001_B002", "page": 1,
+            {"case_id": "CASE_GEMMA", "evidence_id": "P001_B001", "page": 1, "text": "Supreme Court of India"},
+            {"case_id": "CASE_GEMMA", "evidence_id": "P001_B002", "page": 1,
              "text": "MacPherson v Appanna, 9 February 1951, AIR 1951 SC 184"},
-            {"evidence_id": "P002_B003", "page": 2,
+            {"case_id": "CASE_GEMMA", "evidence_id": "P002_B003", "page": 2,
              "text": "The Indian Contract Act, 1872 section 25 discussion."},
         ]
 
@@ -181,7 +183,9 @@ class FakeClient:
         self.payloads = []
         self.usage = []
 
-    def _post(self, path, payload):
+    def _post(self, path, payload, *, case_id):
+        if case_id != "CASE_GEMMA":
+            raise AssertionError(case_id)
         self.payloads.append(json.loads(json.dumps(payload)))
         item = self.responses.pop(0)
         if isinstance(item, Exception):

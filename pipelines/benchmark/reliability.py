@@ -55,6 +55,8 @@ def _trial_summary(result: dict, fixture: dict) -> dict:
 def run_reliability(*, out: Path, catalogue_path: Path, models: list[str],
                     repeats: int = 1, timeout: int = 240,
                     tag: str = "repeat1") -> dict:
+    from pipelines.benchmark import common
+    common.require_benchmark_window()
     catalogue = load_catalogue(catalogue_path)
     quota = ensure_quota(out, catalogue)
     fixture = next(f for f in load_fixtures(None) if f["id"] == "legal_core_suite")

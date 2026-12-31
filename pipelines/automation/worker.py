@@ -23,6 +23,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from .quota import QuotaManager
+from .pilot_guard import single_case
 
 STATES = (
     "PENDING",
@@ -337,7 +338,7 @@ class JobStore:
                 raise
 
     def claim(self, worker_id, lease_seconds=120, now=None, lane=None,
-              aging_per_hour=DEFAULT_AGING_PER_HOUR, aging_cap=AGING_CAP):
+              aging_per_hour=DEFAULT_AGING_PER_HOUR, aging_cap=AGING_CAP, case_id=None):
         now = now or dt.datetime.now(dt.UTC)
         if not worker_id or lease_seconds <= 0:
             raise ValueError("INVALID_LEASE")
@@ -352,11 +353,12 @@ class JobStore:
                     WHERE j.state IN ('PENDING','RETRY_WAIT') AND j.attempt < j.max_attempts
                       AND (j.next_attempt_at IS NULL OR j.next_attempt_at <= ?)
                       AND (? IS NULL OR j.lane = ?)
+                      AND (? IS NULL OR j.case_id = ?)
                       AND (j.depends_on IS NULL OR EXISTS (
                            SELECT 1 FROM jobs d WHERE d.job_key = j.depends_on
                              AND d.state = 'COMPLETED'))
                     """,
-                    (now_text, lane, lane),
+                    (now_text, lane, lane, case_id, case_id),
                 ).fetchall()
                 if not rows:
                     db.commit()
@@ -524,7 +526,7 @@ class AdaptiveConcurrency:
 class Worker:
     def __init__(self, folder, handler, *, worker_id=None, workers=None,
                  max_workers=None, lease_seconds=120, now_fn=None, adaptive=True,
-                 lane=None, aging_per_hour=DEFAULT_AGING_PER_HOUR):
+                 lane=None, aging_per_hour=DEFAULT_AGING_PER_HOUR, case_id=None):
         self.folder = Path(folder)
         self.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.handler = handler
@@ -542,7 +544,13 @@ class Worker:
         if lease_seconds <= 0:
             raise ValueError("INVALID_LEASE")
         self.lease_seconds = lease_seconds
-        self.lane = lane
+        # Generic batch workers must never drain legal inference jobs implicitly.
+        self.lane = lane or "deterministic"
+        self.case_id = case_id
+        self.last_outcome = None
+        if getattr(handler, "legal_pilot", False) is True and (
+                self.lane != "inference" or not case_id):
+            raise ValueError("LEGAL_WORKER_REQUIRES_ONE_CASE")
         self.aging_per_hour = aging_per_hour
         self.now = now_fn or (lambda: dt.datetime.now(dt.UTC))
         self.store = JobStore(self.folder)
@@ -578,6 +586,16 @@ class Worker:
                 result = await self.handler(job, progress)
             else:
                 result = await asyncio.to_thread(self.handler, job, progress)
+            if self.lane == "inference":
+                if not isinstance(result, dict) or not result or any(
+                    result[key] != "AUTO_VERIFIED" for key in ("state", "status") if key in result
+                ):
+                    raise FlagJob("PILOT_AMBIGUOUS_RESULT")
+                if getattr(self.handler, "legal_pilot", False) is True and (
+                    result.get("case_id") != job["case_id"] or result.get("replay") != "HASH_BOUND"
+                    or not result.get("draft_sha256") or not result.get("audit_sha256")
+                ):
+                    raise FlagJob("PILOT_MISSING_RECEIPT")
             payload = result if isinstance(result, dict) else {"value": result}
             return "OK" if self.store.complete(job_id, owner, payload, now=self.now()) else "LEASE_LOST"
         except RetryLater as retry:
@@ -593,7 +611,44 @@ class Worker:
             pulse.cancel()
             await asyncio.gather(pulse, return_exceptions=True)
 
+    async def _one_inference(self, stop_event):
+        def stopped():
+            return self._stop_requested() or (stop_event is not None and stop_event.is_set())
+
+        self.last_outcome = None
+        if stopped():
+            return 0
+        candidates = [j for j in self.store.list_jobs()
+                      if j["lane"] == "inference" and j["state"] in ("PENDING", "RETRY_WAIT")
+                      and (self.case_id is None or j["case_id"] == self.case_id)]
+        if not candidates:
+            return 0
+        if len(candidates) != 1:
+            raise ValueError("PILOT_AMBIGUOUS_QUEUE")
+        cid = candidates[0]["case_id"]
+        with single_case(self.folder, cid, "worker"):
+            if stopped():
+                return 0
+            job = self.store.claim(
+                f"{self.worker_id}-{secrets.token_hex(16)}", self.lease_seconds, now=self.now(),
+                lane="inference", case_id=cid, aging_per_hour=self.aging_per_hour,
+            )
+            if job is None:
+                return 0
+            if stopped() or job["id"] != candidates[0]["id"]:
+                self.store.requeue(job["id"], job["lease_owner"], now=self.now())
+                return 0
+            outcome = await self._execute(job)
+            self.last_outcome = outcome
+            if outcome != "OK" or stopped():
+                raise ValueError("PILOT_WORKER_NOT_ACCEPTED")
+            return 1
+
     async def run_until_idle(self, *, stop_event=None, max_jobs=None, poll_interval=0.0):
+        if self.lane == "inference":
+            if max_jobs is not None and max_jobs <= 0:
+                return 0
+            return await self._one_inference(stop_event)
         self.recover()
         processed = 0
         active = {}
@@ -674,8 +729,18 @@ def make_legal_handler(folder, evidence_dir, ledger, models=None, client=None):
                 jobs[case_id], tasks, screen, output_folder, case_id,
                 router=model_router_for(output_folder), progress=progress,
             )
+            # A model result alone cannot complete a legal job.
+            from .run import require_machine_result
+            from pipelines.cases import review
+            if (review.digest(_draft) != metrics["draft_sha256"]
+                    or not metrics.get("audit_sha256")):
+                raise FlagJob("PILOT_DRAFT_OR_AUDIT_MISMATCH")
+            row = dict(metrics, id=case_id, state="AUTO_VERIFIED")
+            require_machine_result([row], jobs, output_folder, case_id)
             return {
                 "case_id": case_id,
+                "replay": "HASH_BOUND",
+                "audit_sha256": metrics["audit_sha256"],
                 "claims_checked": metrics.get("claims_checked"),
                 "attempts": metrics.get("attempts"),
                 "auditor_model": metrics.get("auditor_model"),
@@ -699,6 +764,7 @@ def make_legal_handler(folder, evidence_dir, ledger, models=None, client=None):
         except (ValueError, KeyError, TypeError) as error:
             raise FlagJob(str(error)[:300])
 
+    handler.legal_pilot = True
     return handler
 
 
@@ -713,12 +779,16 @@ def main(argv=None):
     parser.add_argument("--workers", type=int, default=None)
     parser.add_argument("--max-workers", type=int, default=None)
     parser.add_argument("--once", action="store_true")
+    parser.add_argument("--case", action="append", default=[])
     parser.add_argument("--evidence-dir", type=Path, default=None)
     parser.add_argument("--ledger", type=Path, default=None)
     parser.add_argument("--models", nargs="+", default=None)
     parser.add_argument("--lane", choices=["deterministic", "inference"], default=None)
     args = parser.parse_args(argv)
 
+    if len(args.case) != 1:
+        print("Worker requires one explicit --case.", file=sys.stderr)
+        return 2
     if (args.lane == "deterministic" or not args.evidence_dir or not args.ledger
             or not args.evidence_dir.is_dir() or not args.ledger.is_file()):
         print("Worker requires an inference handler, evidence directory and ledger.", file=sys.stderr)
@@ -751,12 +821,18 @@ def main(argv=None):
             handler=handler,
             workers=args.workers,
             max_workers=args.max_workers,
-            lane="inference",
+            lane="inference", case_id=args.case[0],
         )
         try:
-            loop.run_until_complete(
-                worker.run_until_idle(stop_event=stop_event, max_jobs=None if not args.once else 1)
+            processed = loop.run_until_complete(
+                worker.run_until_idle(stop_event=stop_event, max_jobs=1)
             )
+            if processed != 1 or worker.last_outcome != "OK" or stop_event.is_set():
+                print("Worker blocked: no accepted result.", file=sys.stderr)
+                return 2
+        except (ValueError, OSError, KeyError, TypeError):
+            print("Worker blocked: private review required.", file=sys.stderr)
+            return 2
         finally:
             worker.close()
     finally:

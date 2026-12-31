@@ -12,6 +12,7 @@ import http.client
 import json
 import math
 import os
+from pipelines import host_io
 import ssl
 import tempfile
 import time
@@ -28,7 +29,17 @@ def utc_now() -> str:
     return dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
 
 
+def require_benchmark_window():
+    """Live benchmarks are paused pending a dedicated execution policy.
+
+    No environment setting, credential, test key, or custom callback grants a
+    window. Offline fixture tests replace this function in their own process.
+    """
+    raise PermissionError("BENCHMARK_LIVE_HOLD")
+
+
 def get_api_key() -> str:
+    require_benchmark_window()
     for name in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
         value = (os.environ.get(name) or "").strip()
         if value:
@@ -73,7 +84,7 @@ def append_private(path: Path, entry: dict) -> None:
     line = json.dumps(entry, ensure_ascii=False, sort_keys=True) + "\n"
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
     try:
-        os.fchmod(fd, 0o600)
+        host_io.private_fd(fd, path)
         os.write(fd, line.encode("utf-8"))
     finally:
         os.close(fd)
@@ -96,6 +107,7 @@ def estimate_tokens(text: str) -> int:
 def api_request(method: str, path: str, key: str, payload=None, *, timeout=120,
                 connect=None):
     """One HTTP request with no proxy, no redirects and no hidden retries."""
+    require_benchmark_window()
     body = None
     headers = {"x-goog-api-key": key, "User-Agent": USER_AGENT}
     if payload is not None:
@@ -133,6 +145,7 @@ def api_request(method: str, path: str, key: str, payload=None, *, timeout=120,
 
 def read_key_from_env_file(path: Path) -> str:
     """Convenience for tests only: read GOOGLE_API_KEY without printing it."""
+    require_benchmark_window()
     if not path.is_file():
         raise ValueError("KEY_FILE_MISSING")
     for line in path.read_text(encoding="utf-8").splitlines():

@@ -174,6 +174,8 @@ class AutomationTests(unittest.TestCase):
         self.assertFalse((self.out / "usage.sqlite").exists())
 
     def test_failed_local_attempt_does_not_repeat(self):
+        from pipelines.automation.pilot_guard import single_case
+        self.enterContext(single_case(self.out, CASE["id"], "cli"))
         obj = agents.Tasks(self.out, ["A", "B"], port=8000)
         with patch.object(agents, "local_model", side_effect=OSError("offline")) as m:
             for code in ["MODEL_CALL_FAILED", "CHECK_PREVIOUS_ATTEMPT"]:
@@ -182,6 +184,8 @@ class AutomationTests(unittest.TestCase):
             self.assertEqual(m.call_count, 1)
 
     def test_replay_local_response(self):
+        from pipelines.automation.pilot_guard import single_case
+        self.enterContext(single_case(self.out, CASE["id"], "cli"))
         obj = agents.Tasks(self.out, ["A", "B"], port=8000)
         with patch.object(agents, "local_model", return_value=writer()) as m:
             for _ in range(2):

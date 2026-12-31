@@ -5,8 +5,10 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
+from pipelines.automation.pilot_guard import single_case
 from pathlib import Path
 
 from pipelines.automation import agents, audit_sources, evidence_index as ei, indexed, metadata, privacy
@@ -423,6 +425,7 @@ class IndexedProcessTests(unittest.TestCase):
         self.context = tempfile.TemporaryDirectory()
         self.addCleanup(self.context.cleanup)
         self.out = Path(self.context.name)
+        self.enterContext(single_case(self.out, CASE["id"], "cli"))
         self.index = build_index()
 
     def tasks(self, model, limit=4):
@@ -476,7 +479,7 @@ class IndexedProcessTests(unittest.TestCase):
         tasks = self.tasks(model, limit=2)
         with self.assertRaisesRegex(Exception, "BUDGET_RESERVED_FOR_AUDITOR|COURT_CONFLICT"):
             indexed.process_indexed(JOB, tasks, None, self.out, CASE["id"])
-        with sqlite3.connect(self.out / "usage.sqlite") as db:
+        with closing(sqlite3.connect(self.out / "usage.sqlite")) as db, db:
             used = db.execute("SELECT count(*) FROM calls").fetchone()[0]
         self.assertLessEqual(used, 2)
         # Limit 1 refuses the writer entirely because an auditor could not run.

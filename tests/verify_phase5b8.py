@@ -7,6 +7,7 @@ import json
 import sqlite3
 import tempfile
 import unittest
+from pipelines.automation.pilot_guard import single_case
 from pathlib import Path
 
 from pipelines.automation import agents, indexed, model_router, quota, worker
@@ -156,6 +157,7 @@ class RoutingAndCorrectionTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         out = Path(tmp.name)
+        self.enterContext(single_case(out, CASE["id"], "cli"))
         write_verification(out)
         index = build_index()
         calls = []

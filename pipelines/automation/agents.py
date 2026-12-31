@@ -107,7 +107,9 @@ class Budget:
         )
 
 
-def local_model(port, model, request):
+def local_model(port, model, request, *, folder):
+    from .pilot_guard import require_input
+    require_input(folder, request.get("input"))
     # Only operator-configured local models. No credentials, redirects or proxies.
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=180)
     body = dict(
@@ -157,7 +159,9 @@ def task_request(role, model, data, client=None):
     req = dict(version=1, role=role, model=model, input=data, instructions=instructions)
     contract = getattr(client, "contract_digest", None)
     if callable(contract):
-        req.update(version=2, contract_sha256=contract(model, role))
+        effective = getattr(client, "request_contract", None)
+        digest = effective(model, role, data) if callable(effective) else contract(model, role)
+        req.update(version=2, contract_sha256=digest)
     return req
 
 
@@ -207,6 +211,11 @@ class Tasks:
 
     def ask(self, role, data, model=None):
         model = model or self.models[role]
+        if self.client is not None or self.port is not None:
+            if (self.folder / "STOP").exists():
+                raise Pending("STOPPED")
+            from .pilot_guard import require_input
+            require_input(self.folder, data)
         req = task_request(role, model, data, self.client)
         size_check(req)
         key = review.digest(req)
@@ -231,6 +240,8 @@ class Tasks:
             if (self.folder / "STOP").exists():
                 raise Pending("STOPPED")
             tokens_estimate = max(1, len(json.dumps(data, ensure_ascii=False)) // 4)
+            if self.client is not None or self.port is not None:
+                require_input(self.folder, data)
             state = self.budget.reserve(
                 key, role, model, tokens=tokens_estimate, logical_key=key, attempt=1
             )
@@ -253,6 +264,7 @@ class Tasks:
                 if state == "RESERVED":
                     raise Pending("CHECK_PREVIOUS_ATTEMPT")
                 def reserve_attempt(attempt_index):
+                    require_input(self.folder, data)
                     """Reserve a distinct physical attempt before each retry HTTP call."""
                     if attempt_index == 0:
                         return key  # first physical attempt already reserved above
@@ -272,6 +284,7 @@ class Tasks:
                     raise Pending(attempt_state)
 
                 try:
+                    require_input(self.folder, data)
                     if getattr(self.client, "per_attempt_reservation", False):
                         result = self.client.generate(
                             model, role, key, req, reserve_attempt=reserve_attempt,
@@ -304,7 +317,8 @@ class Tasks:
                 if state == "RESERVED":
                     raise Pending("CHECK_PREVIOUS_ATTEMPT")
                 try:
-                    result = local_model(self.port, model, req)
+                    require_input(self.folder, data)
+                    result = local_model(self.port, model, req, folder=self.folder)
                 except (
                     OSError,
                     ValueError,
@@ -350,6 +364,8 @@ class SingleAuditTasks(Tasks):
     def ask(self, role, data, model=None):
         if role != "auditor" or not self.audit_key or model != self.models["auditor"]:
             raise Pending("AUDIT_ONLY_SCOPE")
+        from .pilot_guard import require_input
+        require_input(self.folder, data)
         key = review.digest(task_request(role, model, data, self.client))
         if key != self.audit_key:
             raise Pending("AUDIT_ONLY_KEY_MISMATCH")

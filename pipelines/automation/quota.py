@@ -14,11 +14,11 @@ mistaken for additional provider capacity.
 from __future__ import annotations
 
 import datetime as dt
-import fcntl
 import hashlib
 import json
 import math
 import os
+from pipelines import host_io
 import sqlite3
 import tempfile
 from contextlib import contextmanager
@@ -244,12 +244,9 @@ class QuotaManager:
         lock_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
         try:
-            os.fchmod(fd, 0o600)
-            fcntl.flock(fd, fcntl.LOCK_EX)
-            try:
+            host_io.private_fd(fd, lock_path)
+            with host_io.exclusive(fd, wait=True):
                 yield
-            finally:
-                fcntl.flock(fd, fcntl.LOCK_UN)
         finally:
             os.close(fd)
 

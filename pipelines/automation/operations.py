@@ -8,6 +8,7 @@ import math
 import os
 import shutil
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 from .quota import QuotaManager
@@ -38,7 +39,7 @@ def _jobs_snapshot(folder: Path):
     if not path.is_file():
         return result
     now = dt.datetime.now(dt.UTC)
-    with sqlite3.connect(path, timeout=30) as db:
+    with closing(sqlite3.connect(path, timeout=30)) as db, db:
         db.row_factory = sqlite3.Row
         rows = [dict(row) for row in db.execute("SELECT * FROM jobs")]
     by_state, by_lane = {}, {}
@@ -115,7 +116,7 @@ def _cache_snapshot(folder: Path):
     path = folder / "stage-cache.sqlite"
     if path.is_file():
         try:
-            with sqlite3.connect(path, timeout=30) as db:
+            with closing(sqlite3.connect(path, timeout=30)) as db, db:
                 for kind, value in db.execute("SELECT kind,value FROM stage_cache_metrics"):
                     if kind == "hits":
                         stage_hits = int(value)
@@ -127,7 +128,7 @@ def _cache_snapshot(folder: Path):
     path = folder / "metrics.sqlite"
     if path.is_file():
         try:
-            with sqlite3.connect(path, timeout=30) as db:
+            with closing(sqlite3.connect(path, timeout=30)) as db, db:
                 values = {k: int(v) for k, v in db.execute("SELECT key,value FROM metrics")}
             response_hits = values.get("response_cache_hits", 0)
             response_misses = values.get("response_cache_misses", 0)
@@ -200,25 +201,39 @@ def _models(folder: Path, now=None):
     return {"availability": availability, "circuit_breakers": breaker}
 
 
-def _vps():
+def _vps(folder=None):
     memory = {}
-    for line in Path("/proc/meminfo").read_text(encoding="utf-8").splitlines():
-        parts = line.split(":")
-        if len(parts) == 2:
-            key, value = parts
-            memory[key] = int(value.strip().split()[0]) * 1024
-    total_mem = memory.get("MemTotal", 0)
-    available_mem = memory.get("MemAvailable", 0)
-    load1, load5, load15 = os.getloadavg()
+    try:
+        lines = Path("/proc/meminfo").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        lines = ()
+    for line in lines:
+        key, _, value = line.partition(":")
+        if key in ("MemTotal", "MemAvailable"):
+            parts = value.split()
+            if len(parts) == 2 and parts[0].isdecimal() and parts[1] == "kB":
+                memory[key] = int(parts[0]) * 1024
+    total_mem, available_mem = memory.get("MemTotal"), memory.get("MemAvailable")
+    if total_mem is None or (available_mem is not None and available_mem > total_mem):
+        available_mem = None
+    try:
+        load = os.getloadavg()
+    except (AttributeError, OSError):
+        load = None
     cores = os.cpu_count() or 1
-    disk = shutil.disk_usage("/")
+    volume = Path(folder or ".").resolve()
+    while not volume.exists() and volume != volume.parent:
+        volume = volume.parent
+    disk = shutil.disk_usage(volume)
     return {
         "cpu_cores": cores,
-        "load_average": {"1m": round(load1, 2), "5m": round(load5, 2), "15m": round(load15, 2)},
-        "load_pct_of_cores": round((load1 / cores) * 100.0, 1),
+        "load_average": {k: round(load[i], 2) if load else None
+                         for i, k in enumerate(("1m", "5m", "15m"))},
+        "load_pct_of_cores": round(load[0] * 100.0 / cores, 1) if load else None,
         "ram_total_bytes": total_mem,
         "ram_available_bytes": available_mem,
-        "ram_used_pct": round(100.0 * (total_mem - available_mem) / total_mem, 1) if total_mem else None,
+        "ram_used_pct": (round(100.0 * (total_mem - available_mem) / total_mem, 1)
+                         if total_mem and available_mem is not None else None),
         "disk_total_bytes": disk.total,
         "disk_used_bytes": disk.used,
         "disk_free_bytes": disk.free,
@@ -260,6 +275,6 @@ def snapshot(folder, quota_folder=None, now=None):
             },
         },
         "models": models,
-        "vps": _vps(),
+        "vps": _vps(folder),
         "benchmarks": benchmarks,
     }

@@ -203,7 +203,7 @@ def build(out: Path, base: Path, registry: dict, reviewed: list[dict], require_f
     sql_dir = out / 'sql'
     sql_dir.mkdir()
     sql = '\n'.join(writes) + '\n'
-    (sql_dir / 'stage-local-candidate.sql').write_text(sql, encoding='utf-8')
+    (sql_dir / 'stage-local-candidate.sql').write_text(sql, encoding='utf-8', newline='\n')
     artifact_hash = digest(index)
     report = dict(phase='5B', release_id=CANDIDATE, base_manifest_sha256=BASE_MANIFEST, manifest=pointer,
                   counts=manifest['counts'], edges=dict(Counter(e['rel_type'] for e in edges)),

@@ -12,7 +12,7 @@ import json
 import time
 from pathlib import Path
 
-from . import agents, gemini, quota as quota_mod
+from . import agents, gemini, pilot_guard, quota as quota_mod
 
 GEMMA_26B = "gemma-4-26b-a4b-it"
 GEMMA_31B = "gemma-4-31b-it"
@@ -376,6 +376,11 @@ class GemmaExperimental:
             raise ValueError("GEMMA_UNMODEL_ALLOWED")
         if task not in MODEL_TASKS[model]:
             raise ValueError("GEMMA_TASK_MODEL_MISMATCH")
+        if not blocks:
+            raise ValueError("GEMMA_NO_EVIDENCE")
+        case_id = pilot_guard.require_input(self.folder, {"source": blocks[0]})
+        if any(block.get("case_id") != case_id for block in blocks):
+            raise ValueError("GEMMA_CROSS_CASE_INPUT")
         self._check_quota()
         allowed = [block["evidence_id"] for block in blocks]
         if not allowed:
@@ -395,6 +400,7 @@ class GemmaExperimental:
             saved = json.loads(response_path.read_text(encoding="utf-8"))
             if saved.get("request_id") == request_id:
                 return saved
+        pilot_guard.require_current(self.folder, case_id)
         state = self.quota.reserve(request_id, "gemma_experimental", model,
                                    tokens=token_estimate)
         if state == "RESERVED":
@@ -425,15 +431,25 @@ class GemmaExperimental:
             "generationConfig": generation,
         }
         fallback_used = False
+        physical_id = request_id
+        pilot_guard.require_current(self.folder, case_id)
         try:
-            answer = self.client._post(f"models/{model}:generateContent", payload)
+            answer = self.client._post(f"models/{model}:generateContent", payload, case_id=case_id)
         except ValueError as error:
             if native_schema and "GEMINI_HTTP_400" in str(error):
                 native_schema = False
                 fallback_used = True
                 generation.pop("responseSchema", None)
                 payload["generationConfig"] = generation
-                answer = self.client._post(f"models/{model}:generateContent", payload)
+                pilot_guard.require_current(self.folder, case_id)
+                self._check_quota()
+                physical_id = hashlib.sha256((request_id + "/fallback").encode()).hexdigest()
+                state = self.quota.reserve(physical_id, "gemma_experimental", model,
+                                           tokens=token_estimate, logical_key=request_id, attempt=2)
+                if state != "NEW":
+                    raise GemmaQuotaReserved(state)
+                pilot_guard.require_current(self.folder, case_id)
+                answer = self.client._post(f"models/{model}:generateContent", payload, case_id=case_id)
             else:
                 raise
         latency_ms = int((time.monotonic() - started) * 1000)
@@ -466,7 +482,7 @@ class GemmaExperimental:
         }
         self.client.record_usage({
             "time_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "request_id": request_id, "role": "gemma_experimental", "model": model,
+            "request_id": physical_id, "role": "gemma_experimental", "model": model,
             "prompt_tokens": record["usage"]["prompt_tokens"],
             "candidate_tokens": record["usage"]["candidate_tokens"],
             "thought_tokens": record["usage"]["thought_tokens"],

@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 import sqlite3
+from contextlib import closing
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -94,7 +95,7 @@ def apply(db_path: Path, artifact: Path, base: Path, expected: str, operation: s
     report, sql = validate_artifact(artifact)
     manifest = read_json(artifact / 'r2' / report['manifest']['r2_key'])
     when = manifest['published_at']
-    with sqlite3.connect(f'{db_path.resolve().as_uri()}?mode=rw', uri=True, isolation_level=None) as db:
+    with closing(sqlite3.connect(f'{db_path.resolve().as_uri()}?mode=rw', uri=True, isolation_level=None)) as db, db:
         db.execute('PRAGMA foreign_keys = ON')
         db.execute('BEGIN IMMEDIATE')
         try:

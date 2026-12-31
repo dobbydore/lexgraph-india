@@ -2,8 +2,10 @@
 import copy
 import json
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
+from pipelines.automation.pilot_guard import single_case
 from pathlib import Path
 from unittest.mock import patch
 
@@ -27,6 +29,7 @@ class Offline(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.out = Path(tmp.name)
+        self.enterContext(single_case(self.out, v.CASE["id"], "cli"))
         for name in ("tasks", "responses", "private-drafts"):
             (self.out / name).mkdir()
         self.client = gemini.Gemini(self.out, key="synthetic", connect=self.fail)
@@ -39,16 +42,16 @@ class Offline(unittest.TestCase):
     def used(self):
         if not (self.out / "usage.sqlite").is_file():
             return 0
-        with sqlite3.connect(self.out / "usage.sqlite") as conn:
+        with closing(sqlite3.connect(self.out / "usage.sqlite")) as conn, conn:
             return conn.execute("select count(*) from calls").fetchone()[0]
 
     def cache_check(self, role):
         with patch.object(self.client, "generate", side_effect=[{"test": 1}, {"test": 2}]) as generate:
-            old = self.tasks.ask(role, {"x": "unchanged"})
-            self.assertEqual(old, self.tasks.ask(role, {"x": "unchanged"}))
+            old = self.tasks.ask(role, {"source": {"case_id": v.CASE["id"]}, "x": "unchanged"})
+            self.assertEqual(old, self.tasks.ask(role, {"source": {"case_id": v.CASE["id"]}, "x": "unchanged"}))
             with patch.dict(gemini.SCHEMAS[role], {"description": "changed contract"}):
-                self.assertEqual(self.tasks.ask(role, {"x": "unchanged"}), {"test": 2})
-            self.assertEqual(old, self.tasks.ask(role, {"x": "unchanged"}))
+                self.assertEqual(self.tasks.ask(role, {"source": {"case_id": v.CASE["id"]}, "x": "unchanged"}), {"test": 2})
+            self.assertEqual(old, self.tasks.ask(role, {"source": {"case_id": v.CASE["id"]}, "x": "unchanged"}))
             self.assertEqual(generate.call_count, 2)
             self.assertEqual(self.used(), 2)
 
@@ -85,13 +88,13 @@ class Offline(unittest.TestCase):
 
     def test_other_role_does_not_evict(self):
         def key():
-            return review.digest(agents.task_request("writer", "w", {}, self.client))
+            return review.digest(agents.task_request("writer", "w", {"source": {"case_id": v.CASE["id"]}}, self.client))
         old = key()
         with patch.dict(gemini.SCHEMAS["auditor"], {"description": "new"}):
             self.assertEqual(key(), old)
 
     def test_change_between_ask_and_generation(self):
-        req = agents.task_request("writer", "w", {}, self.client)
+        req = agents.task_request("writer", "w", {"source": {"case_id": v.CASE["id"]}}, self.client)
         with patch.dict(gemini.SCHEMAS["writer"], {"description": "changed"}), \
              patch.object(self.client, "_post") as post:
             with self.assertRaisesRegex(ValueError, "GEMINI_REQUEST_CONTRACT_CHANGED"):
@@ -104,7 +107,7 @@ class Offline(unittest.TestCase):
                                    input={"a": 2}, instructions=agents.WRITER))
 
     def test_legacy_response_is_preserved_and_not_used(self):
-        data = {"value": "same"}
+        data = {"source": {"case_id": v.CASE["id"]}, "value": "same"}
         model = self.tasks.models["writer"]
         old = dict(version=1, role="writer", model=model, input=data,
                    instructions=gemini.WRITER_INSTRUCTIONS)
@@ -146,7 +149,7 @@ class Offline(unittest.TestCase):
         with patch.object(self.client, "generate") as gen:
             for role in ("writer", "auditor"):
                 with self.assertRaisesRegex(ValueError, "CONTEXT_TOO_LONG"):
-                    self.tasks.ask(role, {"attempt": 2, "draft": "₹"*61000})
+                    self.tasks.ask(role, {"source": {"case_id": v.CASE["id"]}, "attempt": 2, "draft": "₹"*61000})
             gen.assert_not_called()
         self.assertEqual(self.used(), 0)
 

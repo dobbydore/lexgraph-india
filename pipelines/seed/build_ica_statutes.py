@@ -966,7 +966,7 @@ def build_artifacts(out_dir: Path) -> dict:
         f"WHERE release_id = {sql_literal(RELEASE_ID)};"
     )
     sql_text = "\n".join(sql_lines) + "\n"
-    (out_dir / "sql" / f"{RELEASE_ID}.sql").write_text(sql_text, encoding="utf-8")
+    (out_dir / "sql" / f"{RELEASE_ID}.sql").write_text(sql_text, encoding="utf-8", newline="\n")
 
     activation_sql = (
         "-- Activate the Phase 5A seed release locally (also works when a pilot release is already active).\n"
@@ -979,7 +979,7 @@ def build_artifacts(out_dir: Path) -> dict:
         f"    change_reason = {sql_literal('Activate Phase 5A statutory seed release')}, updated_at = {sql_literal(PUBLISHED_AT)}\n"
         f"WHERE id = 1 AND release_id != {sql_literal(RELEASE_ID)};\n"
     )
-    (out_dir / "sql" / "activate_rel_seed_statutes_1.sql").write_text(activation_sql, encoding="utf-8")
+    (out_dir / "sql" / "activate_rel_seed_statutes_1.sql").write_text(activation_sql, encoding="utf-8", newline="\n")
 
     # Corpus index.
     corpus = {
@@ -1025,13 +1025,13 @@ def build_artifacts(out_dir: Path) -> dict:
         "children_manifest": children_manifest,
     }
     (out_dir / "corpus.json").write_text(
-        json.dumps(corpus, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        json.dumps(corpus, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n"
     )
 
     tree: dict[str, str] = {}
     for path in sorted(out_dir.rglob("*")):
         if path.is_file():
-            tree[str(path.relative_to(out_dir))] = sha256_hex(path.read_bytes())
+            tree[path.relative_to(out_dir).as_posix()] = sha256_hex(path.read_bytes())
     report = {
         "phase": "5A",
         "release_id": RELEASE_ID,
@@ -1052,7 +1052,7 @@ def build_artifacts(out_dir: Path) -> dict:
         "files": tree,
     }
     (out_dir / "build_report.json").write_text(
-        json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n"
     )
     return report
 

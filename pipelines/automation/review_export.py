@@ -11,6 +11,7 @@ import hashlib
 from html import escape, unescape
 import json
 import os
+from pipelines import host_io
 from pathlib import Path
 import re
 import tempfile
@@ -290,15 +291,17 @@ def safe_code(error):
 def export_private(path, content):
     # Create once, including on interrupted writes and concurrent attempts.
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
-        tmp = Path(stream.name)
-        try:
+    stream = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
+    tmp = Path(stream.name)
+    try:
+        with stream:
+            host_io.private_fd(stream.fileno(), tmp)
             stream.write(content.encode("utf-8"))
             stream.flush()
             os.fsync(stream.fileno())
-            os.link(tmp, path)
-        finally:
-            tmp.unlink(missing_ok=True)
+        os.link(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def main():

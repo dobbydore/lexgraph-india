@@ -12,6 +12,7 @@ import datetime as dt
 import hashlib
 import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 
@@ -34,7 +35,7 @@ class StageCache:
         return db
 
     def _initialize(self):
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             db.execute(
                 """
                 CREATE TABLE IF NOT EXISTS stage_cache (
@@ -56,7 +57,7 @@ class StageCache:
             db.commit()
 
     def _bump(self, kind):
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             db.execute(
                 "CREATE TABLE IF NOT EXISTS stage_cache_metrics ("
                 "kind TEXT PRIMARY KEY, value INTEGER NOT NULL DEFAULT 0)"
@@ -69,7 +70,7 @@ class StageCache:
             db.commit()
 
     def stats(self):
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             rows = db.execute("SELECT kind,value FROM stage_cache_metrics").fetchall()
         data = {row["kind"]: row["value"] for row in rows}
         hits, misses = data.get("hits", 0), data.get("misses", 0)
@@ -85,7 +86,7 @@ class StageCache:
 
     def get(self, stage: str, inputs: dict, versions: dict):
         key = self.stage_key(stage, inputs, versions)
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             row = db.execute(
                 "SELECT output, output_sha256 FROM stage_cache WHERE stage=? AND cache_key=?",
                 (stage, key),
@@ -100,7 +101,7 @@ class StageCache:
         key = self.stage_key(stage, inputs, versions)
         serialized = json.dumps(output, ensure_ascii=False, sort_keys=True)
         digest = hashlib.sha256(serialized.encode("utf-8")).hexdigest()
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             db.execute(
                 """
                 INSERT INTO stage_cache(stage, cache_key, inputs, versions,
@@ -133,10 +134,10 @@ class StageCache:
         return output, False, key
 
     def clear(self):
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             db.execute("DELETE FROM stage_cache")
             db.commit()
 
     def count(self):
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             return db.execute("SELECT count(*) FROM stage_cache").fetchone()[0]

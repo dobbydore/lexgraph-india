@@ -7,10 +7,12 @@ import concurrent.futures
 import datetime as dt
 import json
 import sqlite3
+from contextlib import closing
 import tempfile
 import threading
 import time
 import unittest
+from pipelines.automation.pilot_guard import single_case
 from pathlib import Path
 
 from pipelines.automation import agents, cache, legal_aliases, model_router, quota, worker as worker_mod
@@ -115,6 +117,7 @@ class QuotaTests(unittest.TestCase):
     def test_tasks_use_quota_manager_for_rpm_and_model_id(self):
         folder = Path(self.tmp.name) / "tasks"
         folder.mkdir()
+        self.enterContext(single_case(folder, "CASE_C1", "cli"))
         write_verification(folder)
         cfg = {
             "shared": {"requests_per_day": 50, "requests_per_minute": 1,
@@ -127,10 +130,10 @@ class QuotaTests(unittest.TestCase):
                 return {"ok": model}
         tasks = agents.Tasks(folder, ["gemini-3.5-flash-lite", "gemini-3.8-flash"],
                              limit=8, client=Client())
-        tasks.ask("writer", {"source": {"case_id": "C1"}})
+        tasks.ask("writer", {"source": {"case_id": "CASE_C1"}})
         with self.assertRaisesRegex(agents.Pending, "RATE_LIMIT_RPM"):
-            tasks.ask("writer", {"source": {"case_id": "C1"}, "attempt": 2})
-        with sqlite3.connect(folder / "usage.sqlite") as db:
+            tasks.ask("writer", {"source": {"case_id": "CASE_C1"}, "attempt": 2})
+        with closing(sqlite3.connect(folder / "usage.sqlite")) as db, db:
             models = [row[0] for row in db.execute("SELECT model FROM quota_events")]
         self.assertEqual(models, ["gemini-3.5-flash-lite"])
 
@@ -143,7 +146,10 @@ class WorkerTests(unittest.TestCase):
         self.now = dt.datetime(2026, 12, 28, 12, 0, tzinfo=dt.UTC)
 
     def store(self):
-        return worker_mod.JobStore(self.folder)
+        store = worker_mod.JobStore(self.folder)
+        # unittest runs cleanups last-in first-out, even if a test raises.
+        self.addCleanup(store.close)
+        return store
 
     def test_states_deduplication_priority_pilot_dependencies_and_separation(self):
         store = self.store()
@@ -304,7 +310,6 @@ class WorkerTests(unittest.TestCase):
         store.complete(low_id, "w1", {"ok": True}, now=self.now)
         claimed2 = store.claim("w2", now=self.now)
         self.assertEqual(claimed2["id"], high_id)
-        store.close()
 
     def test_lane_separation_runs_deterministic_while_inference_outage(self):
         store = self.store()
@@ -372,7 +377,6 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(len(claimed), 8)
         self.assertEqual(len(set(claimed)), 8)
         self.assertEqual(set(claimed), set(ids))
-        store.close()
 
 
 class CacheAndDictionaryTests(unittest.TestCase):
@@ -504,6 +508,7 @@ class JitterTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         folder = Path(tmp.name)
+        self.enterContext(single_case(folder, "CASE_C1", "cli"))
         sleeps = []
         conn = FakeConnection([
             FakeReply(payload={"totalTokens": 1}),
@@ -514,7 +519,7 @@ class JitterTests(unittest.TestCase):
                                delays=(1.0,), jitter=lambda: 0.2)
         result = client.generate("gemini-3.5-flash-lite", "writer", "req", {
             "version": 1, "role": "writer", "model": "gemini-3.5-flash-lite",
-            "input": {"source": {}}, "instructions": gemini.WRITER_INSTRUCTIONS,
+            "input": {"source": {"case_id": "CASE_C1"}}, "instructions": gemini.WRITER_INSTRUCTIONS,
         }, reserve_attempt=lambda index: f"synthetic-attempt-{index + 1}")
         self.assertEqual(result, {"metadata": {}, "boxes": {}})
         self.assertEqual(sleeps, [1.2])
@@ -526,6 +531,7 @@ class JitterTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         folder = Path(tmp.name)
+        self.enterContext(single_case(folder, "CASE_C1", "cli"))
         sleeps = []
         conn = FakeConnection([
             FakeReply(payload={"totalTokens": 1}),
@@ -536,7 +542,7 @@ class JitterTests(unittest.TestCase):
                                delays=(2.0,))
         client.generate("gemini-3.5-flash-lite", "writer", "req", {
             "version": 1, "role": "writer", "model": "gemini-3.5-flash-lite",
-            "input": {"source": {}}, "instructions": gemini.WRITER_INSTRUCTIONS,
+            "input": {"source": {"case_id": "CASE_C1"}}, "instructions": gemini.WRITER_INSTRUCTIONS,
         }, reserve_attempt=lambda index: f"synthetic-attempt-{index + 1}")
         self.assertEqual(len(sleeps), 1)
         self.assertGreaterEqual(sleeps[0], 2.0)

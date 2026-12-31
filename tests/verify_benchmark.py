@@ -207,6 +207,10 @@ class DiscoveryAndSchemaTests(unittest.TestCase):
 
 class BenchmarkControlTests(unittest.TestCase):
     def setUp(self):
+        # Synthetic fixtures retain their routing/ledger tests behind the hold.
+        self.enterContext(mock.patch("pipelines.benchmark.common.require_benchmark_window"))
+        self.enterContext(mock.patch("pipelines.benchmark.common.http.client.HTTPSConnection",
+                                     side_effect=AssertionError("NO_NETWORK_IN_FIXTURES")))
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.out = Path(self.tmp.name)

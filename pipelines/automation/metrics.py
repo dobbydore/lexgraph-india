@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 
@@ -19,7 +20,7 @@ def _connect(folder):
 
 def increment(folder, key, amount=1):
     try:
-        with _connect(folder) as db:
+        with closing(_connect(folder)) as db, db:
             db.execute(
                 "INSERT INTO metrics(key,value) VALUES (?,?) "
                 "ON CONFLICT(key) DO UPDATE SET value=value+excluded.value",
@@ -35,7 +36,7 @@ def load(folder):
     if not path.is_file():
         return {}
     try:
-        with sqlite3.connect(path, timeout=30) as db:
+        with closing(sqlite3.connect(path, timeout=30)) as db, db:
             rows = db.execute("SELECT key,value FROM metrics").fetchall()
         return {key: int(value) for key, value in rows}
     except sqlite3.Error:

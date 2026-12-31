@@ -8,6 +8,8 @@ import sqlite3
 import tempfile
 import threading
 import unittest
+from unittest import mock
+from pipelines.automation.pilot_guard import single_case
 from pathlib import Path
 
 from pipelines.automation import agents, indexed, model_router, quota
@@ -323,6 +325,7 @@ class AdverseAuditPreservationTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         out = Path(tmp.name)
+        self.enterContext(single_case(out, CASE["id"], "cli"))
         write_verification(out)
         index = build_index()
         calls = []
@@ -455,6 +458,12 @@ class UnscoredAndReportTests(unittest.TestCase):
 
 
 class ContextLengthCalibrationTests(unittest.TestCase):
+    def setUp(self):
+        # Synthetic fixtures retain their routing/ledger tests behind the hold.
+        self.enterContext(mock.patch("pipelines.benchmark.common.require_benchmark_window"))
+        self.enterContext(mock.patch("pipelines.benchmark.common.http.client.HTTPSConnection",
+                                     side_effect=AssertionError("NO_NETWORK_IN_FIXTURES")))
+
     def test_count_tokens_targets_within_five_percent(self):
         calls = []
 

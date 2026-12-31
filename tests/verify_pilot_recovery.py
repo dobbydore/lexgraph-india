@@ -3,6 +3,7 @@
 import json
 import tempfile
 import unittest
+from pipelines.automation.pilot_guard import single_case
 from pathlib import Path
 from unittest.mock import patch
 
@@ -21,6 +22,7 @@ class PilotRecoveryTests(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
+        self.enterContext(single_case(self.root, CASE["id"], "cli"))
         self.model = FakeModels()
         self.filename = CASE["id"] + ".json"
         self.validated = self.root / "validated-writers" / self.filename

@@ -12,8 +12,10 @@ All inputs are synthetic. Each test gets its own temporary stores.
 import json
 import os
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
+from pipelines.automation.pilot_guard import single_case
 from pathlib import Path
 from unittest.mock import patch
 
@@ -112,6 +114,7 @@ class PilotGuards(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.out = Path(tmp.name)
+        self.enterContext(single_case(self.out, CASE["id"], "cli"))
         write_verification(self.out)
         net = patch("socket.socket.connect", side_effect=AssertionError("Live network disabled"))
         net.start()
@@ -138,7 +141,7 @@ class PilotGuards(unittest.TestCase):
             tasks.ask("writer", {"source": {"case_id": CASE["id"]}})
         except (agents.Pending, agents.QuotaExhausted):
             pass
-        with sqlite3.connect(self.out / "usage.sqlite") as db:
+        with closing(sqlite3.connect(self.out / "usage.sqlite")) as db, db:
             events = db.execute("SELECT count(*) FROM quota_events").fetchone()[0]
         self.assertEqual(events, 1)
         self.assertEqual(http.generations, 1, "A retry must reserve quota before dispatch")

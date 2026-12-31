@@ -11,6 +11,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
+from pipelines import host_io
 import re
 import unicodedata
 
@@ -452,7 +453,7 @@ def _audit_log(folder, entry):
     data = (json.dumps(entry, ensure_ascii=False, sort_keys=True) + "\n").encode("utf-8")
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
     try:
-        os.fchmod(fd, 0o600)
+        host_io.private_fd(fd, path)
         os.write(fd, data)
     finally:
         os.close(fd)
@@ -467,7 +468,7 @@ def _audit_history(folder, case_id, entry):
     data = (json.dumps(entry, ensure_ascii=False, sort_keys=True) + "\n").encode("utf-8")
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
     try:
-        os.fchmod(fd, 0o600)
+        host_io.private_fd(fd, path)
         os.write(fd, data)
     finally:
         os.close(fd)
@@ -589,8 +590,37 @@ def indexed_source(job, screen, metadata_record):
     return index, view
 
 
-def writer_input(view, attempt, feedback):
-    return {"source": view, "attempt": attempt, "feedback": feedback}
+def writer_input(view, attempt, feedback, *, policy=None):
+    data = {"source": view, "attempt": attempt, "feedback": feedback}
+    if policy is not None:
+        data["citation_policy"] = policy
+    return data
+
+
+def reference_errors(answer, policy):
+    """Return only locations. Never invent replacements or echo invalid references."""
+    boxes = answer.get("boxes") if isinstance(answer, dict) else None
+    if not isinstance(boxes, dict):
+        return []
+    allowed = set(policy["allowed_evidence_ids"])
+    errors = []
+    for box in review.CASE_BOXES:
+        rows = boxes.get(box)
+        if not isinstance(rows, list):
+            continue
+        for i, row in enumerate(rows):
+            ids = row.get("evidence_ids") if isinstance(row, dict) else None
+            if not isinstance(ids, list) or not ids:
+                errors.append(f"{box}[{i}].evidence_ids")
+                continue
+            errors.extend(f"{box}[{i}].evidence_ids[{j}]" for j, eid in enumerate(ids)
+                          if not isinstance(eid, str) or eid not in allowed)
+    return errors
+
+
+def require_writer_references(answer, policy):
+    if reference_errors(answer, policy):
+        raise ValueError("INELIGIBLE_NARRATIVE_REFERENCE")
 
 
 def auditor_input(view, draft, check_ids, attempt):
@@ -598,12 +628,12 @@ def auditor_input(view, draft, check_ids, attempt):
             "coverage_topics": list(coverage_review.TOPICS), "coverage_version": 1}
 
 
-def size_plan(view, document_chars):
+def size_plan(view, document_chars, *, policy=None):
     """Exact writer sizes and labelled planning scenarios. No credentials or I/O."""
     from .gemini import Gemini
     requests = {}
     for model in model_router.WRITER_CHAIN:
-        req = agents.task_request("writer", model, writer_input(view, 1, []), Gemini)
+        req = agents.task_request("writer", model, writer_input(view, 1, [], policy=policy), Gemini)
         requests[model] = {
             "request_bytes": agents.request_bytes(req),
             "body_bytes": agents.request_bytes(Gemini.provider_payload(model, "writer", req)),
@@ -624,7 +654,7 @@ def size_plan(view, document_chars):
         audit = max(agents.request_bytes(agents.task_request("auditor", m, data, Gemini))
                     for m in model_router.AUDITOR_CHAIN) + 1800 + n * audit_bytes
         feedback = {"previous_draft": {}, "disputes": [], "checks": ""}
-        data = writer_input(view, 2, feedback)
+        data = writer_input(view, 2, feedback, policy=policy)
         repair = max(agents.request_bytes(agents.task_request("writer", m, data, Gemini))
                      for m in model_router.WRITER_CHAIN) + 2600 + n * repair_bytes
         plan[label] = {"assumed_claims": n, "audit_estimate": audit,
@@ -772,6 +802,9 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
         authors = provenance.get("repair_models") or provenance.get("generator_models")
         if not isinstance(authors, list) or not authors or not isinstance(authors[-1], str):
             raise ValueError("REPAIR_CHECKPOINT_REVIEW_REQUIRED:INVALID_PROVENANCE")
+        effective = getattr(client, "request_contract", None)
+        if policy is not None and callable(effective):
+            return effective(authors[-1], "writer", writer_input(view, 1, [], policy=policy))
         return contract(authors[-1], "writer")
 
     def checkpoint(raw_answer, provenance):
@@ -902,6 +935,8 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
     correction_round = repair_state["correction_attempts"]
     if type(correction_round) is not int or not 0 <= correction_round <= agents.REPAIR_LIMIT:
         raise ValueError("REPAIR_CHECKPOINT_REVIEW_REQUIRED:BAD_COUNT")
+    # Missing markers still get an independent size diagnosis before the hold.
+    policy = audit_sources.writer_policy(index) if audit_sources.boundary_info(index)["ok"] else None
     resume = load_validated()
     pending = pending_path()
     if resume is None and (correction_round or repair_state.get("last_dispute")
@@ -948,7 +983,7 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
     else:
         # Only a fresh start is subject to projections. An existing checkpoint
         # resumes with its real payload and the exact per-request guard.
-        enforce_size_plan(size_plan(view, index["document_chars"]))
+        enforce_size_plan(size_plan(view, index["document_chars"], policy=policy))
         audit_sources.require_boundary(index)
         provenance = {"generator_models": [], "repair_models": []}
         feedback = []
@@ -957,12 +992,13 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
                 raise agents.Pending("BUDGET_RESERVED_FOR_AUDITOR")
             notify("WRITING", {"stage": "writer", "attempt": attempt + 1})
             received, writer_model = ask_writer(
-                writer_input(view, attempt + 1, feedback), attempt + 1
+                writer_input(view, attempt + 1, feedback, policy=policy), attempt + 1
             )
             provenance["generator_models"].append(writer_model)
             raw = screen.restore(received) if screen is not None else received
             try:
                 notify("VALIDATING", {"stage": "writer_validation", "attempt": attempt + 1})
+                require_writer_references(raw, policy)
                 draft_obj, check_ids, binding = validate_writer(case, spec, cache, index, raw)
                 audit_sources.require_body_quotes(index, binding)
             except (ValueError, KeyError, TypeError, AttributeError, IndexError) as error:
@@ -973,6 +1009,17 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
                 })
                 if attempt == agents.REPAIR_LIMIT:
                     raise
+                locations = reference_errors(raw, policy)
+                if locations:
+                    feedback = {
+                        "issue": "INELIGIBLE_NARRATIVE_REFERENCE",
+                        "invalid_locations": locations[:48],
+                        "total_invalid": len(locations),
+                        "checks": "Re-read the source. Rebuild all boxes using only "
+                                  "allowed_evidence_ids. Never infer a missing ID or "
+                                  "substitute a nearby block without reading it.",
+                    }
+                    continue
                 feedback = {
                     "issue": "WRITER_VALIDATION",
                     "failed_validation": str(error)[:160],
@@ -1021,7 +1068,7 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
             correction_attempt = 2 + correction_round - (1 if correction_round else 0)
             notify("REPAIRING", {"stage": "writer_correction", "attempt": correction_attempt})
             received, correction_model = ask_writer(
-                writer_input(view, correction_attempt, feedback),
+                writer_input(view, correction_attempt, feedback, policy=policy),
                 correction_attempt,
             )
             # Persist the consumed correction allowance as soon as a real
@@ -1035,6 +1082,7 @@ def process_indexed(job, agents_tasks, screen, folder, case_id, router=None, pro
             try:
                 notify("VALIDATING", {"stage": "writer_correction_validation",
                                       "attempt": correction_attempt})
+                require_writer_references(raw, policy)
                 draft_obj, check_ids, binding = validate_writer(case, spec, cache, index, raw)
                 audit_sources.require_body_quotes(index, binding)
                 validate_targeted_correction(

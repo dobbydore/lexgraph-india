@@ -270,6 +270,8 @@ def execute_task(*, model_id: str, fixture: dict, mode: str, out: Path, quota: Q
         write_private(result_path, result)
         return result
 
+    from pipelines.benchmark import common
+    common.require_benchmark_window()
     tokens_estimated = estimate_tokens(prompt)
     decision, waited = wait_for_stop_or_reserve(
         quota, quota_key, model_id, tokens_estimated, stop_file,
@@ -530,6 +532,8 @@ def run_benchmark(*, out: Path, catalogue_path: Path, fixtures: list[dict],
     import threading
     from concurrent.futures import ThreadPoolExecutor
 
+    from pipelines.benchmark import common
+    common.require_benchmark_window()
     catalogue = load_catalogue(catalogue_path)
     out.mkdir(mode=0o700, parents=True, exist_ok=True)
     quota = quota or ensure_quota(out, catalogue)

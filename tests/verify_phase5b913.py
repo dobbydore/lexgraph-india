@@ -1,6 +1,7 @@
 """Synthetic evidence, fake provider and temporary private store only."""
 import tempfile
 import unittest
+from pipelines.automation.pilot_guard import single_case
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -109,6 +110,7 @@ class Restricted(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.folder = Path(tmp.name)
+        self.enterContext(single_case(self.folder, v.CASE["id"], "cli"))
         self.models = [WRITER,AUDITOR]
         self.http = FakeHTTP()
         self.client = gemini.Gemini(self.folder,key="synthetic",delays=(),connect=lambda: self.http)
@@ -125,7 +127,7 @@ class Restricted(unittest.TestCase):
 
     def test_wrong_role_model_hash(self):
         for role,model,data in [("writer",WRITER,self.data), ("auditor",WRITER,self.data),
-                                ("auditor",AUDITOR,{"changed":True})]:
+                                ("auditor",AUDITOR,dict(self.data, changed=True))]:
             with self.assertRaises(agents.Pending):
                 self.tasks.ask(role,data,model=model)
         self.assertFalse(self.tasks.budget.path.exists())

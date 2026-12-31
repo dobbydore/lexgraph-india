@@ -4,12 +4,14 @@ import copy
 import datetime as dt
 import hashlib
 import io
+import os
 import json
 from pathlib import Path
 import sqlite3
 import subprocess
 import tempfile
 import unittest
+from pipelines.automation.pilot_guard import single_case
 from unittest.mock import patch
 
 from pipelines.automation import (agents, audit_replay, evidence_index as ei,
@@ -171,6 +173,7 @@ class Limits(PrivateFixture):
 class ReadOnlyReplay(PrivateFixture):
     def setUp(self):
         super().setUp()
+        self.enterContext(single_case(self.root, CID, "cli"))
         v.write_verification(self.root)
         self.model = v.IndexedProcessTests.FakeModel(v.build_index())
         tasks = agents.Tasks(self.root, ["gemini-3.5-flash-lite", "gemini-3.8-flash"],
@@ -263,7 +266,11 @@ class ReadOnlyReplay(PrivateFixture):
         with self.assertRaises(FileExistsError):
             review_export.export_private(output, "second")
         self.assertEqual(output.read_text(), "first")
-        self.assertEqual(output.stat().st_mode & 0o777, 0o600)
+        if os.name == "nt":
+            from pipelines.host_io import verify_windows_private
+            verify_windows_private(output)
+        else:
+            self.assertEqual(output.stat().st_mode & 0o777, 0o600)
 
 
 class OfflineReadiness(PrivateFixture):

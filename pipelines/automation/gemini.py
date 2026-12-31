@@ -14,6 +14,7 @@ import datetime as dt
 import http.client
 import json
 import os
+from pipelines import host_io
 import random
 import re
 import ssl
@@ -21,7 +22,7 @@ import time
 
 from pipelines.cases import review
 
-from . import agents, coverage_review
+from . import agents, coverage_review, pilot_guard
 from .model_router import generation_config
 
 HOST = "generativelanguage.googleapis.com"
@@ -106,7 +107,13 @@ Distinguish submissions and dissent from the court's decision. Do not guess miss
 
 You receive the complete judgment as physical pages of addressable evidence blocks.
 Never invent evidence IDs, never modify evidence and never repeat quotations or page numbers:
-select evidence IDs only. Every claim must carry a unique claim_id, an original concise summary
+select evidence IDs only. For every entry in boxes, copy evidence_ids exactly from
+citation_policy.allowed_evidence_ids. This list restricts references, not reading.
+Use reporter headings for metadata only. Never cite a footer. Confirm quoted precedents
+are distinguished from the present court's findings. Read the complete final order,
+including any interest, deadline, costs and pending applications. Express each costs
+direction in its own claim using the actual order. Do not invent one from silence.
+Every claim must carry a unique claim_id, an original concise summary
 (<=900 characters) and one or more supporting evidence_ids from the same case.
 
 Use the judgment body for factual and legal support. Cover, where the judgment supplies them:
@@ -218,6 +225,8 @@ class Gemini:
         if not key or not key.strip():
             raise ValueError("GEMINI_API_KEY_MISSING")
         self._key = key.strip()
+        # In-process attempt counters only. They are separate from quota reservations.
+        self.count_posts = self.generation_posts = 0
         self.folder = folder
         self.timeout = timeout
         self._sleep = sleep
@@ -246,18 +255,45 @@ class Gemini:
             return daily and not short
         return False
 
-    def _post(self, path: str, payload: dict, before_attempt=None) -> dict:
+    def _post(self, path: str, payload: dict, before_attempt=None, *, case_id=None) -> dict:
+        if (self.folder / "STOP").exists():
+            raise agents.Pending("STOPPED")
+        pilot_guard.require_current(self.folder, case_id)
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        # Bind the serialized request, including direct transport entry points.
+        try:
+            content, = json.loads(body)["contents"]
+            data = json.loads(content["parts"][-1]["text"])
+            if "source" in data:
+                matched = data["source"]["case_id"] == case_id
+            else:
+                blocks = data["blocks"]
+                matched = isinstance(blocks, list) and blocks and all(
+                    block["case_id"] == case_id for block in blocks
+                )
+        except (KeyError, IndexError, ValueError, TypeError) as exc:
+            raise ValueError("PILOT_INVALID_WIRE_INPUT") from exc
+        if not matched:
+            raise ValueError("PILOT_WIRE_CASE_MISMATCH")
         last_status, last_text = None, ""
         # Retries are only permitted when the caller can reserve each physical
         # HTTP attempt (generateContent). Without that hook, fail after one try.
         max_attempts = len(self._delays) + 1 if before_attempt is not None else 1
         for attempt in range(max_attempts):
+            if (self.folder / "STOP").exists():
+                raise agents.Pending("STOPPED")
+            pilot_guard.require_current(self.folder, case_id)
             if before_attempt is not None:
                 before_attempt(attempt)
             conn = None
             try:
+                pilot_guard.require_current(self.folder, case_id)
                 conn = self._connect()
+                pilot_guard.require_current(self.folder, case_id)
+                if path.endswith(":countTokens"):
+                    self.count_posts += 1
+                elif path.endswith(":generateContent"):
+                    self.generation_posts += 1
                 conn.request(
                     "POST",
                     f"/{API_VERSION}/{path}",
@@ -323,7 +359,7 @@ class Gemini:
         data = json.dumps(entry, ensure_ascii=False, sort_keys=True) + "\n"
         fd = os.open(self.usage_path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
         try:
-            os.fchmod(fd, 0o600)
+            host_io.private_fd(fd, self.usage_path)
             os.write(fd, data.encode("utf-8"))
         finally:
             os.close(fd)
@@ -354,6 +390,7 @@ class Gemini:
             raise ValueError("INVALID_MODEL_ID")
 
     def count_tokens(self, model: str, request: dict) -> int:
+        case_id = pilot_guard.require_input(self.folder, request.get("input"))
         self._model_id(model)
         # countTokens in v1beta has no systemInstruction field; send both text
         # blocks as user parts so the system prompt is included in the count.
@@ -368,7 +405,7 @@ class Gemini:
                 }
             ]
         }
-        answer = self._post(f"models/{model}:countTokens", payload)
+        answer = self._post(f"models/{model}:countTokens", payload, case_id=case_id)
         total = answer.get("totalTokens")
         if type(total) is not int or total < 0:
             raise ValueError("GEMINI_TOKEN_COUNT_INVALID")
@@ -453,8 +490,33 @@ class Gemini:
                               "model": model, "generationConfig": config})
 
     @classmethod
-    def provider_payload(cls, model, role, request):
+    def request_settings(cls, model, role, data):
         config = cls.generation_settings(model, role)
+        if role != "writer" or not isinstance(data, dict) or "citation_policy" not in data:
+            return config
+        policy = data["citation_policy"]
+        ids = policy.get("allowed_evidence_ids") if isinstance(policy, dict) else None
+        if (not isinstance(ids, list) or not ids or policy.get("version") != 1
+                or not all(isinstance(eid, str) and re.fullmatch(r"P[0-9]{3,}_B[0-9]{3,}", eid)
+                           for eid in ids) or len(ids) != len(set(ids))):
+            raise ValueError("INVALID_CITATION_POLICY")
+        available = {b["evidence_id"] for p in data["source"]["pages"] for b in p["blocks"]}
+        if not set(ids) <= available:
+            raise ValueError("INVALID_CITATION_POLICY")
+        boxes = config["responseSchema"]["properties"]["boxes"]["properties"]
+        for box in boxes.values():
+            field = box["items"]["properties"]["evidence_ids"]
+            field["items"]["enum"] = list(ids)
+            field["minItems"] = 1
+        return config
+
+    @classmethod
+    def request_contract(cls, model, role, data):
+        return cls.contract_digest(model, role, cls.request_settings(model, role, data))
+
+    @classmethod
+    def provider_payload(cls, model, role, request):
+        config = cls.request_settings(model, role, request["input"])
         if request.get("version") == 2 or "contract_sha256" in request:
             if (request.get("model") != model or request.get("role") != role or
                     request.get("contract_sha256") != cls.contract_digest(model, role, config)):
@@ -472,6 +534,7 @@ class Gemini:
         if role not in SCHEMAS:
             raise ValueError("INVALID_ROLE")
         self._model_id(model)
+        case_id = pilot_guard.require_input(self.folder, request.get("input"))
         payload = self.provider_payload(model, role, request)
         if quota is not None and reserve_attempt is None:
             raise ValueError("RESERVATION_HOOK_REQUIRED")
@@ -498,7 +561,7 @@ class Gemini:
                         raise agents.Pending(blocked)
                 return physical
         answer = self._post(f"models/{model}:generateContent", payload,
-                            before_attempt=callback)
+                            before_attempt=callback, case_id=case_id)
         duration_ms = int((time.monotonic() - started) * 1000)
         # Charge measured input even for a truncated or subsequently rejected answer.
         usage = answer.get("usageMetadata") if isinstance(answer, dict) else None

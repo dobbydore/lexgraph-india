@@ -126,8 +126,14 @@ def _parse_ts(value):
     return stamp
 
 
+def require_catalogue_window():
+    """Metadata refresh is a separate operation from legal case execution."""
+    raise PermissionError("CATALOGUE_REFRESH_HOLD")
+
+
 def verify_catalogue(models, api_key: str, folder: Path, *, opener=urllib.request.urlopen) -> dict:
     """Query the official catalogue and persist exact model verification facts."""
+    require_catalogue_window()
     if not api_key:
         raise ValueError("GEMINI_API_KEY_MISSING")
     verification = {"verified_utc": _now().isoformat(timespec="seconds"), "models": {}}

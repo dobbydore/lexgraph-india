@@ -141,6 +141,8 @@ def build_fixture(target_tokens: int, *, chars_per_token: float = 3.0) -> dict:
 def count_prompt_tokens(model_id: str, prompt: str, api_key: str, *,
                         request_fn=None, timeout: int = 60) -> int:
     """Measure prompt tokens with Google countTokens (no generation quota)."""
+    from pipelines.benchmark import common
+    common.require_benchmark_window()
     request = request_fn or api_request
     reply = request(
         "POST", f"models/{model_id}:countTokens", api_key,
@@ -224,6 +226,8 @@ def evaluate(data: dict, fixture: dict) -> dict:
 def run(*, out: Path, catalogue_path: Path, models: list[str], tiers: list[int],
         timeout: int = 300, retry_tag: str | None = None,
         compact_eval: bool = True, count_tokens_fn=None, api_key: str | None = None) -> dict:
+    from pipelines.benchmark import common
+    common.require_benchmark_window()
     catalogue = load_catalogue(catalogue_path)
     quota = ensure_quota(out, catalogue)
     sub = out / "long_context"
